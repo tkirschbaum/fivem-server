@@ -28,40 +28,55 @@ Core.RegisterCallback('rp_injuries:examine', function(src, target)
     return { target = target, own = target == src, medic = medic, down = not alive(target), health = math.max(0, math.min(100, GetEntityHealth(ped) - 100)), bleeding = Injuries.bleeding(target) > 0, injuries = list, held = held }
 end)
 
-Core.RegisterCallback('rp_injuries:treat', function(src, target, id)
-    target = math.tointeger(tonumber(target))
+-- Alles, was vor und nach der Geschicklichkeit stimmen muss
+local function check(src, target, id, expected)
+    if not mayAct(src) then return nil, 'not_now' end
+    local entry = target and Injuries.all[target]
+    if not entry or not near(src, target) then return nil, 'nobody_near' end
+    if GetVehiclePedIsIn(GetPlayerPed(src), false) ~= 0 and target ~= src then return nil, 'in_vehicle' end
+    local injury
+    for _, candidate in ipairs(entry.list) do if candidate.id == id then injury = candidate end end
+    local name = injury and Injuries.step(injury)
+    if not name or expected and expected ~= name then return nil, 'already_done' end
+    local step = Config.Steps[name]
+    if step.medic and (target == src or not isMedic(src)) then return nil, 'need_medic' end
+    if (exports.rp_inventory:GetItemCount(src, step.item) or 0) < 1 then return nil, 'no_' .. step.item end
+    return injury, name
+end
+
+local working = {} -- [src] = { target, id, name, at }: angefangene Behandlung
+
+Core.RegisterCallback('rp_injuries:begin', function(src, target, id)
     if busy[src] then return false, 'busy' end
-    -- Alles, was vor und nach der Bewegung stimmen muss
-    local function check(expected)
-        if not mayAct(src) then return nil, 'not_now' end
-        local entry = target and Injuries.all[target]
-        if not entry or not near(src, target) then return nil, 'nobody_near' end
-        if GetVehiclePedIsIn(GetPlayerPed(src), false) ~= 0 and target ~= src then return nil, 'in_vehicle' end
-        local injury
-        for _, candidate in ipairs(entry.list) do if candidate.id == id then injury = candidate end end
-        local name = injury and Injuries.step(injury)
-        if not name or expected and expected ~= name then return nil, 'already_done' end
-        local step = Config.Steps[name]
-        if step.medic and (target == src or not isMedic(src)) then return nil, 'need_medic' end
-        if (exports.rp_inventory:GetItemCount(src, step.item) or 0) < 1 then return nil, 'no_' .. step.item end
-        return injury, name
-    end
-    local injury, name = check()
+    target = math.tointeger(tonumber(target))
+    local injury, name = check(src, target, id)
     if not injury then return false, name end
     local step = Config.Steps[name]
-    busy[src] = true
-    TriggerClientEvent('rp_injuries:client:work', src, step.label, step.seconds * 1000, target == src)
-    Wait(step.seconds * 1000)
-    busy[src] = nil
-    local now, err = check(name)
+    working[src] = { target = target, id = id, name = name, at = GetGameTimer() }
+    return { game = step.game, label = step.label, seconds = step.seconds, part = injury.part, place = Config.Parts[injury.part] }
+end)
+
+-- success: geschafft | slips: so oft abgerutscht. Misslingt es, ist das Material trotzdem verbraucht.
+Core.RegisterCallback('rp_injuries:finish', function(src, success, slips)
+    local work = working[src]
+    working[src] = nil
+    if busy[src] then return false, 'busy' end
+    if not work or GetGameTimer() - work.at > Config.GameSeconds * 1000 then return false, 'too_slow' end
+    local step, target = Config.Steps[work.name], work.target
+    if GetGameTimer() - work.at < step.seconds * 1000 then return false, 'not_now' end
+    local now, err = check(src, target, work.id, work.name)
     if not now then return false, err end
+    slips = math.max(0, math.min(3, math.tointeger(tonumber(slips)) or 0))
+    if success ~= true then slips = math.max(1, slips) end
     if not step.keep then
         local ok, why = exports.rp_inventory:RemoveItem(src, step.item, 1)
         if not ok then return false, why end
     end
+    if slips > 0 and step.game then TriggerClientEvent('rp_injuries:client:slip', target, slips * Config.SlipDamage) end
+    if success ~= true then return false, 'slipped' end
     local entry, kind = Injuries.all[target], Config.Kinds[now.kind]
     now.step = now.step + 1
-    if name == 'pills' then entry.painUntil = GetGameTimer() + Config.PainSeconds * 1000 end
+    if work.name == 'pills' then entry.painUntil = GetGameTimer() + Config.PainSeconds * 1000 end
     if now.step > #kind.steps then
         now.left = kind.rest
         if not kind.rest then for index, other in ipairs(entry.list) do if other == now then table.remove(entry.list, index) break end end end
@@ -71,7 +86,7 @@ Core.RegisterCallback('rp_injuries:treat', function(src, target, id)
     if target ~= src then Notice(target, ('%s: %s ist erledigt.'):format(Injuries.label(now), step.label)) end
     return true
 end)
-AddEventHandler('playerDropped', function() busy[source] = nil end)
+AddEventHandler('playerDropped', function() busy[source], working[source] = nil, nil end)
 
 -- Schmerztablette aus dem Inventar: Man spürt eine Weile nichts, geheilt ist damit nichts.
 AddEventHandler('rp_inventory:server:use', function(src, item)

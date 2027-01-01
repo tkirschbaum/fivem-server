@@ -33,12 +33,12 @@ end
 function Injuries.send(src)
     local entry = Injuries.all[src]
     if not entry then return end
-    local effects = { bleed = Injuries.bleeding(src), pain = entry.painUntil and math.max(0, entry.painUntil - GetGameTimer()) or 0, count = #entry.list }
+    local effects = { bleed = Injuries.bleeding(src), pain = entry.painUntil and math.max(0, entry.painUntil - GetGameTimer()) or 0, count = #entry.list, parts = {}, levels = { head = 0, torso = 0, arm = 0, leg = 0 } }
     for _, injury in ipairs(entry.list) do
-        local soft = injury.kind == 'bruise' or injury.kind == 'burn'
-        if injury.kind == 'concussion' then effects.dizzy = true
-        elseif not soft and injury.part:find('^leg') then effects.limp = true
-        elseif not soft and injury.part:find('^arm') then effects.shaky = true end
+        local kind, area = Config.Kinds[injury.kind], injury.part:match('^(%a+)')
+        local level = Injuries.step(injury) and kind.level or 1 -- fertig behandelt tut es nur noch wenig weh
+        effects.levels[area] = math.max(effects.levels[area], level)
+        if injury.step == 1 and kind.bleed then effects.parts[injury.part] = 'bleed' elseif not effects.parts[injury.part] then effects.parts[injury.part] = 'hurt' end
     end
     TriggerClientEvent('rp_injuries:client:state', src, effects)
 end
@@ -61,6 +61,7 @@ function Injuries.add(src, kind, part)
         table.insert(entry.list, { id = Injuries.newId(), kind = kind, part = part, step = 1, count = 1, left = Config.Kinds[kind].self })
     end
     Injuries.changed(src)
+    TriggerClientEvent('rp_injuries:client:new', src, { text = ('%s: %s'):format(Config.Parts[part], Config.Kinds[kind].label), area = part:match('^(%a+)'), level = Config.Kinds[kind].level })
     return true
 end
 

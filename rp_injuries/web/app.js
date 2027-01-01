@@ -19,10 +19,15 @@ let error = null;
 
 const condition = () => (data.down ? 'Bewusstlos' : data.health >= 100 ? 'Bei Bewusstsein' : `Bei Bewusstsein, ${data.health} % Leben`);
 
-function figure() {
+function silhouette() {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 140 290');
     svg.innerHTML = Object.entries(SHAPES).map(([part, shape]) => `<g data-part="${part}">${shape}</g>`).join('');
+    return svg;
+}
+
+function figure() {
+    const svg = silhouette();
     for (const node of svg.children) {
         const { part } = node.dataset;
         const here = list(data.injuries).filter((injury) => injury.part === part);
@@ -72,7 +77,24 @@ UI.on('patient', (value) => {
     render();
 });
 UI.on('close', () => { data = null; $('window').hidden = true; });
-UI.on('bleed', (level) => { $('bleed').hidden = !level; });
+// Solange man verletzt ist: kleine Figur am Rand und roter Bildrand, je stärker man blutet, desto kräftiger
+UI.on('body', ({ bleed, parts }) => {
+    $('bleed').hidden = !bleed;
+    $('bleed').style.setProperty('--strength', Math.min(1, .45 + bleed * .1));
+    $('body').hidden = !parts;
+    if (!parts) return;
+    const svg = silhouette();
+    for (const node of svg.children) node.firstChild.setAttribute('class', `part ${parts[node.dataset.part] ? `part--${parts[node.dataset.part]}` : ''}`);
+    $('body').replaceChildren(svg);
+});
+UI.on('sting', () => {
+    $('sting').hidden = false;
+    $('sting').animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 0 }], { duration: 1100 }).onfinish = () => { $('sting').hidden = true; };
+});
+UI.on('game', async (value) => {
+    if (!value) return Game.stop();
+    UI.post('game', await Game.run(value.kind, value.title));
+});
 UI.on('hint', (text) => {
     $('hint').hidden = !text;
     if (text) $('hint').replaceChildren(el('span', { class: 'key' }, 'E'), text);

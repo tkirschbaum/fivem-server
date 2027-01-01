@@ -119,8 +119,20 @@ local function takeCall(id)
 end
 
 ACTIONS.examine = function(id) exports.rp_injuries:Open(id) end
-ACTIONS.revive = function(id) done('revive', 'Die Person ist wieder bei Bewusstsein.', id) end
-ACTIONS.heal = function(id) done('heal', 'Die Person ist versorgt.', id) end
+-- Mit rp_injuries erst die Geschicklichkeit, der Server prüft danach alles noch einmal.
+local function treat(name, game, title, message, id)
+    if GetResourceState('rp_injuries') == 'started' then
+        if run(name .. ':start', id) == nil then return end
+        local ok, aborted = exports.rp_injuries:Check(game, title)
+        if not ok then
+            if not aborted then Notice('Das hat nicht geklappt. Versuche es noch einmal.') end
+            return
+        end
+    end
+    done(name, message, id)
+end
+ACTIONS.revive = function(id) treat('revive', 'cpr', 'Herzdruckmassage', 'Die Person ist wieder bei Bewusstsein.', id) end
+ACTIONS.heal = function(id) treat('heal', 'bandage', 'Verletzungen versorgen', 'Die Person ist versorgt.', id) end
 
 local VIEWS = { police = policeEntries, medic = medicEntries }
 local function entries(context)

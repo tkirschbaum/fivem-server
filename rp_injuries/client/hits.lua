@@ -29,32 +29,46 @@ local Hits = { fellAt = -5000, last = nil, ped = nil }
 -- Leben, das dieses Skript selbst abzieht, ist kein Treffer.
 function IgnoreHealth(value) Hits.last = value end
 
-local function causeOf(ped, now)
-    if now - hit.at < 400 then return hit.cause end
-    if now - Hits.fellAt < 1500 then return 'fall' end
-    if IsEntityOnFire(ped) then return 'fire' end
-    if IsPedInAnyVehicle(ped, false) then return 'vehicle' end
-    if HasEntityBeenDamagedByAnyVehicle(ped) then return 'vehicle' end
+-- Hohe Stürze laufen ohne die Sturzbewegung des Spiels, deshalb zählt auch das Tempo nach unten.
+local function falling(ped)
+    if IsPedInAnyVehicle(ped, false) or IsEntityInWater(ped) then return false end
+    return IsPedFalling(ped) or GetEntityVelocity(ped).z < -5.0
 end
+
+local function causeOf(ped, loss)
+    if hit.at > loss.at - 500 then return hit.cause end
+    if loss.at - Hits.fellAt < 2500 then return 'fall' end
+    if IsEntityOnFire(ped) then return 'fire' end
+    if IsPedInAnyVehicle(ped, false) or HasEntityBeenDamagedByAnyVehicle(ped) then return 'vehicle' end
+    -- Ursache unbekannt: ein kräftiger Schlag. Hunger und Ertrinken ziehen wenig oder unter Wasser ab.
+    if loss.lost >= 8 and not IsPedSwimmingUnderWater(ped) then return 'blunt' end
+end
+
+-- Das Spiel nennt die Ursache manchmal erst kurz nach dem Lebensverlust. Deshalb sammeln und dann entscheiden.
+local SETTLE = 250
+local loss -- { at, lost }
 
 CreateThread(function()
     while true do
         local ped, now = PlayerPedId(), GetGameTimer()
         local health = GetEntityHealth(ped)
-        if IsPedFalling(ped) then Hits.fellAt = now end
+        if falling(ped) then Hits.fellAt = now end
         if not IsPlaying() or ped ~= Hits.ped or not Hits.last then
-            Hits.ped = ped
+            Hits.ped, loss = ped, nil
         elseif health < Hits.last and Hits.last > 100 then
             local lost = math.floor(math.min(Hits.last, 200) - math.max(health, 100))
-            local cause = lost > 0 and causeOf(ped, now)
-            if cause then
-                local found, bone = GetPedLastDamageBone(ped)
-                TriggerServerEvent('rp_injuries:server:hit', cause, found and BONES[bone] or 'torso', lost)
-                ClearEntityLastDamageEntity(ped)
-                hit = { at = -1000 }
-            end
+            if lost > 0 then loss = { at = loss and loss.at or now, lost = (loss and loss.lost or 0) + lost } end
         end
         Hits.last = health
+        if loss and now - loss.at >= SETTLE then
+            local cause = causeOf(ped, loss)
+            if cause then
+                local found, bone = GetPedLastDamageBone(ped)
+                TriggerServerEvent('rp_injuries:server:hit', cause, found and BONES[bone] or 'torso', loss.lost)
+                ClearEntityLastDamageEntity(ped)
+            end
+            loss, hit = nil, { at = -1000 }
+        end
         Wait(IsPlaying() and 50 or 1000)
     end
 end)

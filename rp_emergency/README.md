@@ -1,4 +1,4 @@
-# rp_emergency 1.9.0
+# rp_emergency 1.10.0
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
@@ -42,7 +42,7 @@ Strafzettel und Rechnungen liegen in `police_tickets`, die Spalte `job` trennt s
 - Geld aus der Kasse gibt es nur bar für die Zwecke in `payouts` und mit Begründung. Auszahlen darf im Chefbüro der Chief, ist er nicht im Dienst der Nächsthöhere, und so weiter. Alle Kollegen im Dienst bekommen eine Meldung. Offene Bußgelder aus Version 1.0 werden weiter von selbst abgebucht.
 - Gefängnis: höchstens 60 echte Minuten, es zählt nur Zeit im Spiel. Die Zellentür schließt beim Einsperren von selbst ab und geht auf, wenn die letzte Person darin frei ist. Die Polizei kann jede Zelle an der Tür auf- und abschließen (E oder Rad). Wer schon in einer Zelle steht, bleibt in dieser.
 - Mit Handschellen sind Inventar und Handy gesperrt.
-- Bewusstlos: ist ein Medic im Dienst, kann man nach 5 Minuten selbst im Krankenhaus aufwachen, sonst nach 20 Sekunden. Wiederbeleben braucht einen Verbandskasten, Versorgen einen Verband.
+- Bewusstlos: ist ein Medic im Dienst, kann man nach 5 Minuten selbst im Krankenhaus aufwachen, sonst nach 20 Sekunden. Wiederbeleben braucht einen Verbandskasten, Versorgen einen Verband. Mit `rp_injuries` gehört Geschicklichkeit dazu (Herzdruckmassage im Takt, Verband wickeln); misslingt sie, wird nichts verbraucht.
 
 Ein eigener Ort `armory` oder `desk` in der Config trennt Waffenkammer und Dienstwagen vom Spind. Orte, Ränge, Ausrüstung, Fahrzeuge, Uniformen, Strafen und Zeiten stehen in `shared/config.lua`.
 
