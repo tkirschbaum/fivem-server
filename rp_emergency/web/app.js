@@ -23,7 +23,6 @@ let tab = null;
 let error = null;
 let done = null;
 let waiting = false;
-let near = { person: false, vehicle: false };
 let view = null;  // Inhalt des Reiters
 let sub = null;   // Unterseite: 'penalty', 'search', 'record'
 let extra = null; // Daten der Unterseite
@@ -105,7 +104,7 @@ function lockerBody() {
             data.duty ? button('Dienst beenden', () => lockerAct('duty', false), '', { 'data-id': 'duty' }) : button('Dienst beginnen', () => lockerAct('duty', true), 'ui-btn--confirm', { 'data-id': 'duty' }),
             data.duty && button(uniform ? 'Uniform ausziehen' : 'Uniform anziehen', async () => { uniform = (await UI.post('uniform')).data?.on === true; render(); }, '', { 'data-id': 'uniform' }),
             data.duty && data.store && button(`${data.store} öffnen`, () => UI.post('ask', { name: 'store' }), '', { 'data-id': 'store' }),
-            el('p', { class: 'ui-muted note' }, data.duty ? 'Geliehene Ausrüstung geht bei Dienstende von selbst zurück. Im Dienst öffnet F5 das Einsatzmenü.' : 'Ausrüstung und Dienstwagen gibt es im Dienst.'),
+            el('p', { class: 'ui-muted note' }, data.duty ? 'Geliehene Ausrüstung geht bei Dienstende von selbst zurück. Im Dienst hast du im Rad (Alt) die Kategorie Job.' : 'Ausrüstung und Dienstwagen gibt es im Dienst.'),
         ];
     }
     if (!data.duty) return [empty(data.place ? 'Zieh dich zuerst in der Umkleide um, damit beginnt dein Dienst.' : 'Beginne zuerst deinen Dienst.')];
@@ -122,23 +121,7 @@ function lockerBody() {
             button('Ausleihen', () => takeVehicle(entry.model), '', { 'data-id': `v-${entry.model}`, disabled: entry.rank > data.grade || data.hasVehicle }))))];
 }
 
-// Einsatzmenü ------------------------------------------------------------------------------------------
-
-async function load() {
-    view = sub = extra = null;
-    const at = tab;
-    near = (await UI.post('nearest')).data || near;
-    let result = null;
-    if (at === 'person' && near.person) result = await ask('person', near.person);
-    if (at === 'calls') {
-        result = await ask('calls');
-        for (const call of list(result)) call.street = (await UI.post('street', call)).data?.name || '';
-    }
-    if (tab !== at || kind !== 'tools') return;
-    if (error === 'nobody_near') error = null;
-    view = result;
-    render();
-}
+// Seiten aus dem Rad ------------------------------------------------------------------------------------------
 
 async function personAct(name, value, message) {
     if (waiting) return null;
@@ -152,7 +135,6 @@ async function personAct(name, value, message) {
     return result;
 }
 
-const leave = (name, value) => { if (!waiting) UI.post('ask', { name, a: view.id, b: value }); }; // schließt das Fenster
 const back = () => button(data.page ? 'Schließen' : 'Zurück', () => { if (data.page) return close(); sub = extra = null; error = done = null; render(); }, '', { 'data-id': 'back' });
 
 const STATUS = { open: 'Offen', overdue: 'Überfällig', paid: 'Bezahlt', void: 'Storniert' };
@@ -198,37 +180,11 @@ function searchNodes() {
             }, '', { 'data-id': `t-${item.id}` })))) : empty('Die Person hat nichts weiter dabei.'), back()];
 }
 
-/* Seiten, die das Rad öffnet */
 function pageBody() {
     if (sub === 'search') return searchNodes();
     if (sub === 'record') return [...recordNodes(extra), back()];
     if (sub === 'vehicle') return [facts([['Kennzeichen', view.plate], ['Fahrzeug', view.label || 'Unbekannt'], ['Halter', view.unknown ? 'Nicht gemeldet' : view.owner], view.wanted && ['Fahndung', 'Der Halter wird gesucht'], !view.unknown && ['Schloss', view.locked ? 'Abgeschlossen' : 'Offen']].filter(Boolean)), back()];
     return penaltyNodes();
-}
-
-const medicPerson = () => [
-    facts([['Zustand', view.down ? 'Bewusstlos' : view.health >= 100 ? 'Nicht verletzt' : `Verletzt, ${view.health} % Leben`]]),
-    ...notices(),
-    button('Wiederbeleben', () => leave('revive'), 'ui-btn--confirm', { 'data-id': 'revive', disabled: !view.down }),
-    button('Verletzungen versorgen', () => leave('heal'), '', { 'data-id': 'heal', disabled: view.down || view.health >= 100 }),
-    el('p', { class: 'ui-muted note' }, 'Wiederbeleben verbraucht einen Verbandskasten, Versorgen einen Verband.'),
-];
-
-function callNodes() {
-    const calls = list(view);
-    if (!calls.length) return [...notices(), empty('Keine Notrufe.')];
-    return [...notices(), rows(calls.map((call) => el('div', { class: 'row' },
-        text(call.title, [call.text, call.street, call.minutes < 1 ? 'gerade eben' : `vor ${call.minutes} Min.`, call.takenBy && `übernommen von ${call.takenBy}`].filter(Boolean).join(', ')),
-        !call.takenBy && button('Übernehmen', async () => { if (waiting) return; if (await ask('calls:take', call.id) !== null) UI.post('route', { x: call.x, y: call.y }); else render(); }, 'ui-btn--confirm', { 'data-id': `c-${call.id}` }),
-        button('Route', () => UI.post('route', { x: call.x, y: call.y }), '', { 'data-id': `m-${call.id}` }))))];
-}
-
-function toolsBody() {
-    if (data.page) return pageBody();
-    if (waiting && !view) return [empty('Einen Moment …')];
-    if (tab === 'calls') return callNodes();
-    if (!view) return [...notices(), empty('Stell dich direkt neben die Person.'), button('Noch einmal schauen', load, '', { 'data-id': 'again' })];
-    return medicPerson();
 }
 
 // Strafzettel am Rand: bleibt beim Laufen, in der Bank und am Handy offen ------------------------------------------------------------------
@@ -254,7 +210,7 @@ UI.on('ticket', (ticket) => {
 const TABS = {
     // Mit eigenem Ort (Umkleide, Waffenkammer, Garage) zeigt das Fenster nur das Passende.
     locker: () => (data.place ? [[{ locker: 'duty', armory: 'equip', desk: 'cars' }[data.place], '']] : [['duty', 'Dienst'], ['equip', 'Ausrüstung'], ['cars', 'Dienstwagen']]),
-    tools: () => (data.page ? [[data.page, '']] : [['person', 'Person'], ['calls', 'Notrufe']]),
+    tools: () => [[data.page, '']], // Seiten, die das Rad öffnet
 };
 
 function choose(key) {
@@ -264,11 +220,10 @@ function choose(key) {
     form = {};
     render();
     if (data.page) { sub = data.page; extra = data.view; view = key === 'penalty' || key === 'vehicle' ? data.view : { id: data.person, cuffed: true }; render(); return; }
-    if (kind === 'tools') load();
 }
 
 const SUBTITLES = { locker: 'Umkleide', armory: 'Waffenkammer', desk: 'Dienstwagen', penalty: 'Einsperren', search: 'Durchsuchung', record: 'Personalien', vehicle: 'Fahrzeug' };
-const subtitle = () => SUBTITLES[data.place || data.page] || (kind === 'locker' ? 'Spind' : 'Einsatzmenü');
+const subtitle = () => SUBTITLES[data.place || data.page] || 'Spind';
 
 function render() {
     if (!kind) return;
@@ -276,7 +231,7 @@ function render() {
     const scroll = node.querySelector('.ui-body')?.scrollTop || 0;
     const same = node.dataset.page === `${tab}${sub}`;
     const active = document.activeElement?.dataset?.id;
-    const body = kind === 'locker' ? lockerBody() : toolsBody();
+    const body = kind === 'locker' ? lockerBody() : pageBody();
     node.replaceChildren(...[
         el('header', { class: 'ui-header' }, el('div', { class: 'ui-heading' }, el('h1', { class: 'ui-title' }, data.label), el('p', { class: 'ui-subtitle' }, subtitle())),
             el('button', { class: 'ui-btn ui-btn--icon', type: 'button', 'aria-label': 'Schließen', onclick: close }, UI.icon('close'))),

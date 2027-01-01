@@ -25,7 +25,7 @@ local unknown = {} setmetatable(_G, { __index = function(_, k) if type(k) == 'st
 -- Ab hier: rp_wheel
 Core.GetCharacter = function() return { id = 1, gender = 'male' } end
 GetResourceState = function() return 'started' end
-local called = {} exports = setmetatable({}, { __index = function(_, r) return setmetatable({}, { __index = function(_, n) return function(_, ...) called[#called + 1] = { r .. '.' .. n, ... } end end }) end })
+local called = {} exports = setmetatable({}, { __index = function(_, r) return setmetatable({}, { __index = function(_, n) return function(_, ...) if n == 'GetModes' then return { { label = 'Flüstern' }, { label = 'Normal', active = true } } end called[#called + 1] = { r .. '.' .. n, ... } end end }) end })
 local function did(n, v) for i = #called, 1, -1 do if called[i][1] == n then return v == nil or called[i][2] == v end end return false end
 local localEv = TriggerEvent TriggerEvent = function(n, ...) localEv(n, ...) if n ~= 'rp_inventory:client:notice' then called[#called + 1] = { n, ... } end end
 local dead, attached, keys = false, nil, {} function IsEntityDead(e) return e == ME and dead end function SetTimeout(ms, f) CreateThread(function() Wait(ms) f() end) end
@@ -57,6 +57,7 @@ E[CAR].state.rpLocked = true open() pick 'vehicle' is(wheel 'lock'.label, 'Aufsc
 SetPedIntoVehicle(ME, CAR, -1) open() pick 'vehicle' is(wheel 'engine'.label, 'Motor an') pick 'engine' is(engine, true) open() pick 'vehicle' assert(not wheel 'trunk') pick 'seats' is(wheel 'seat:-1'.off, 'Hier sitzt du') pick 'seat:0' is(E[ME].seat, 0) TaskLeaveVehicle(ME) E[CAR].pos = vector3(900, 0, 0)
 -- Ich
 open() pick 'self' pick 'gestures' pick 'anim:handsup' assert(notices[#notices]:find 'Mit X') open() pick 'self' pick 'gestures' assert(wheel 'stop') pick 'stop' open() pick 'self' pick 'gestures' assert(not wheel 'stop') press 'rad' open() pick 'self' pick 'phone' is(ran[#ran], 'handy') open() pick 'self' pick 'inventory' is(ran[#ran], 'inventar')
+open() pick 'self' pick 'voice' is(wheel 'voice:2'.off, 'Ist eingestellt') pick 'voice:1' is(ran[#ran], 'sprachreichweite 1')
 -- Kategorie eines anderen Skripts, auch wenn sie kaputt ist
 local got own.Register('job', { label = 'Job', order = 40, entries = function(c) return { { id = 'x', label = 'X' }, { id = 'y', label = 'Y', off = 'Nein' } } end, select = function(id, c) got = id end }) open() is(last('wheel').entries[4].id, 'job') pick 'job' click('select', { id = 'y' }) assert(focus) pick 'x' is(got, 'x') is(own.Register('job', {}), false) own.Register('job', { label = 'Job', entries = function() error 'kaputt' end, select = function() end }) open() is(#last('wheel').entries, 3) own.SetBlocked(true) run(300) assert(not focus) press 'rad' assert(not focus) own.SetBlocked(false)
 fire('onClientResourceStop', 'rp_test') open() fire 'rp_core:client:characterUnloaded' assert(not focus) press 'rad' assert(not focus)

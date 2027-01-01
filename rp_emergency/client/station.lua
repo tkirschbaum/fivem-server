@@ -139,6 +139,7 @@ local function street(call)
     local name = GetStreetNameFromHashKey((GetStreetNameAtCoord(call.x + 0.0, call.y + 0.0, call.z + 0.0)))
     return name ~= '' and name or 'Los Santos'
 end
+Station.street = street
 RegisterNUICallback('street', function(data, cb) cb({ ok = true, data = { name = street(data) } }) end)
 
 RegisterNetEvent('rp_emergency:client:call', function(call)

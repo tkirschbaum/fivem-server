@@ -76,49 +76,18 @@ function OpenLocker(place)
     Show('locker', data)
 end
 
-RegisterCommand('einsatz', function()
-    if opened or IsNuiFocused() or Police.isCuffed() then return end
-    if State.job.name ~= 'medic' then return end -- die Polizei nutzt das Rad
-    if not OnDuty() then return Notice('off_duty') end
-    Show('tools', { job = 'medic', label = Dept().label }, true)
-end, false)
-RegisterKeyMapping('einsatz', 'Einsatzmenü (Rettungsdienst)', 'keyboard', 'F5')
-
 RegisterNUICallback('ready', function(_, cb) uiReady = true cb({ ok = true }) end)
 RegisterNUICallback('close', function(_, cb) cb({ ok = true }) HideWindow() end)
 
--- Wer und was steht neben mir? Der Server prüft es noch einmal.
-function Nearest()
-    local ped = PlayerPedId()
-    local own, person, personGap = GetEntityCoords(ped), nil, nil
-    for _, player in ipairs(GetActivePlayers()) do
-        if player ~= PlayerId() then
-            local other = GetPlayerPed(player)
-            local gap = #(own - GetEntityCoords(other))
-            if gap < (IsPedInAnyVehicle(other, false) and 6.0 or 3.2) and (not personGap or gap < personGap) then person, personGap = GetPlayerServerId(player), gap end
-        end
-    end
-    local vehicle, vehicleGap
-    for _, candidate in ipairs(GetGamePool('CVehicle')) do
-        local gap = #(own - GetEntityCoords(candidate))
-        if gap < 6.0 and (not vehicleGap or gap < vehicleGap) and NetworkGetEntityIsNetworked(candidate) then vehicle, vehicleGap = candidate, gap end
-    end
-    return { person = person or false, vehicle = vehicle and NetworkGetNetworkIdFromEntity(vehicle) or false }
-end
-RegisterNUICallback('nearest', function(_, cb) cb({ ok = true, data = Nearest() }) end)
-
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
-for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'cuff', 'escort', 'seat', 'search', 'take', 'identify', 'license', 'jail', 'free',
-    'vehicle:check', 'vehicle:unlock', 'vehicle:impound', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'mdt:tickets', 'mdt:ticket', 'mdt:ticket:print', 'mdt:ticket:reprint', 'mdt:ticket:void', 'mdt:payments', 'mdt:payment', 'mdt:payment:assign', 'mdt:funds', 'mdt:wanted', 'mdt:wanted:set', 'mdt:wanted:clear', 'calls', 'calls:take' }) do ALLOWED[name] = true end
--- Hier verschwindet das Fenster zuerst, das Ergebnis kommt als Hinweis.
-local CLOSES = { escort = true, seat = true, store = true, revive = true, heal = true }
+for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'take', 'jail', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'mdt:tickets', 'mdt:ticket', 'mdt:ticket:print', 'mdt:ticket:reprint', 'mdt:ticket:void', 'mdt:payments', 'mdt:payment', 'mdt:payment:assign', 'mdt:funds', 'mdt:wanted', 'mdt:wanted:set', 'mdt:wanted:clear', 'calls', 'calls:take' }) do ALLOWED[name] = true end
 local RESULTS = {
     no_handcuffs = 'Du hast keine Handschellen dabei. Die gibt es in der Waffenkammer.', has_license = 'Die Person hat schon einen Waffenschein dabei.', rank_locked = 'Dafür ist dein Rang noch zu niedrig.',
     not_jailed = 'Die Person sitzt nicht in Haft.', not_registered = 'Dieses Fahrzeug ist nicht gemeldet.', occupied = 'Im Fahrzeug sitzt noch jemand.', is_service = 'Dienst- und Firmenfahrzeuge kannst du nicht beschlagnahmen.',
     no_space = 'Die Person hat keinen Platz dafür.',
     no_medkit = 'Du brauchst einen Verbandskasten. Den gibt es am Spind.', no_bandage = 'Du brauchst einen Verband. Den gibt es am Spind.', healthy = 'Die Person ist nicht verletzt.',
-    not_down = 'Die Person ist bei Bewusstsein.', person_down = 'Die Person ist bewusstlos.', nobody_near = 'Die Person ist nicht mehr neben dir.', in_vehicle = 'Das geht nur zu Fuß.',
+    not_down = 'Die Person ist bei Bewusstsein.', person_down = 'Die Person ist bewusstlos.', nobody_near = 'Die Person ist nicht mehr neben dir.', in_vehicle = 'Das geht nur zu Fuß.', call_taken = 'Den Einsatz hat schon jemand übernommen.', call_gone = 'Diesen Notruf gibt es nicht mehr.',
     no_vehicle = 'Hier steht kein Fahrzeug.', hands_busy = 'Du führst schon jemanden.', not_cuffed = 'Die Person trägt keine Handschellen.',
 }
 
@@ -126,14 +95,6 @@ function Fail(err) Notice(RESULTS[err] or err) end
 
 RegisterNUICallback('ask', function(data, cb)
     local name = tostring(data.name)
-    if CLOSES[name] then
-        cb({ ok = true })
-        HideWindow()
-        Wait(300)
-        local ok, err = Core.Await('rp_emergency:' .. name, data.a, data.b)
-        if not ok then Notice(RESULTS[err] or err) elseif name == 'revive' or name == 'heal' then Notice(name == 'revive' and 'Die Person ist wieder bei Bewusstsein.' or 'Die Person ist versorgt.', false) end
-        return
-    end
     if not ALLOWED[name] then return cb({ ok = false, error = 'invalid_data' }) end
     local result, err = Core.Await('rp_emergency:' .. name, data.a, data.b)
     cb({ ok = result ~= false and result ~= nil, data = result, error = (result == false or result == nil) and (err or 'internal_error') or nil })

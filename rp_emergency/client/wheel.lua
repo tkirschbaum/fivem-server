@@ -1,4 +1,4 @@
--- Die Kategorie "Job" der Polizei im Rad (rp_wheel). Der Server prüft jede Aktion selbst.
+-- Die Kategorie "Job" von Polizei und Rettungsdienst im Rad (rp_wheel). Der Server prüft jede Aktion selbst.
 local person, asking, askedAt = nil, nil, 0
 
 local function run(name, ...)
@@ -38,11 +38,10 @@ local ACTIONS = {
     mdt = function() Mdt.open() end,
 }
 
-local function entries(context)
-    if State.job.name ~= 'police' then return false end
-    if not OnDuty() then return false, 'Du bist nicht im Dienst' end
+local function add(target, id, label, icon, off, children) target[#target + 1] = { id = id, label = label, icon = icon, off = off or nil, entries = children } end
+
+local function policeEntries(context)
     local p, vehicle, list = about(context.person), context.vehicle, {}
-    local function add(target, id, label, icon, off, children) target[#target + 1] = { id = id, label = label, icon = icon, off = off or nil, entries = children } end
     local nobody = not context.person and 'Niemand steht neben dir' or not p and 'Einen Moment …' or nil
     local cuffed = p and p.cuffed
     local free = nobody or not cuffed and 'Erst Handschellen anlegen' or nil
@@ -71,7 +70,64 @@ local function entries(context)
     return list
 end
 
+-- Rettungsdienst -------------------------------------------------------------------------------------------
+
+local SHOWN = 6 -- so viele Notrufe passen lesbar ins Rad
+local calls, callsAt, callsAsked = nil, -5000, false
+local function recentCalls()
+    if not callsAsked and GetGameTimer() - callsAt > 2000 then
+        callsAsked = true
+        CreateThread(function()
+            calls = Core.Await('rp_emergency:calls') or calls
+            callsAsked, callsAt = false, GetGameTimer()
+        end)
+    end
+    return calls
+end
+
+local function medicEntries(context)
+    local p, known, list, open = about(context.person), recentCalls(), {}, {}
+    local nobody = context.seated and 'Steig dafür aus' or not context.person and 'Niemand steht neben dir' or not p and 'Einen Moment …' or nil
+    add(list, 'revive', 'Wiederbeleben', 'heart', nobody or not p.down and 'Die Person ist bei Bewusstsein')
+    add(list, 'heal', 'Verletzungen versorgen', 'hand', nobody or p.down and 'Die Person ist bewusstlos' or p.health >= 100 and 'Die Person ist nicht verletzt')
+    local sorted = {}
+    for _, taken in ipairs({ false, true }) do -- freie Einsätze zuerst
+        for _, call in ipairs(known or {}) do if (call.takenBy ~= nil) == taken then sorted[#sorted + 1] = call end end
+    end
+    for index = 1, math.min(SHOWN, #sorted) do
+        local call = sorted[index]
+        add(open, 'call:' .. call.id, ('%s, %s%s'):format(Station.street(call), call.minutes < 1 and 'gerade eben' or ('vor %d Min.'):format(call.minutes), call.takenBy and ' (übernommen)' or ''), call.takenBy and 'check' or 'pin')
+    end
+    add(list, 'calls', 'Notrufe', 'phone', not known and 'Einen Moment …' or #open == 0 and 'Keine Notrufe', open)
+    return list
+end
+
+-- Übernehmen und Route setzen. Hat ihn schon jemand, gibt es nur die Route.
+local function takeCall(id)
+    for _, call in ipairs(calls or {}) do
+        if call.id == id then
+            if not call.takenBy and run('calls:take', id) == nil then return end
+            callsAt = -5000
+            SetNewWaypoint(call.x + 0.0, call.y + 0.0)
+            return Notice(call.takenBy and 'Der Einsatzort ist auf deiner Karte markiert.' or 'Einsatz übernommen. Der Ort ist auf deiner Karte markiert.', false)
+        end
+    end
+end
+
+ACTIONS.revive = function(id) done('revive', 'Die Person ist wieder bei Bewusstsein.', id) end
+ACTIONS.heal = function(id) done('heal', 'Die Person ist versorgt.', id) end
+
+local VIEWS = { police = policeEntries, medic = medicEntries }
+local function entries(context)
+    local view = VIEWS[State.job.name]
+    if not view then return false end
+    if not OnDuty() then return false, 'Du bist nicht im Dienst' end
+    return view(context)
+end
+
 local function choose(id, context)
+    local call = tonumber(id:match('^call:(%d+)$'))
+    if call then return takeCall(call) end
     local fee = Config.ImpoundFees[tonumber(id:match('^fee:(%d+)$'))]
     if fee then return done('vehicle:impound', 'Das Fahrzeug wurde abgeschleppt.', context.vehicle, { fee = fee }) end
     if ACTIONS[id] then ACTIONS[id](context.person, context.vehicle) end

@@ -122,14 +122,18 @@ add('self', {
         if Animations.isPlaying() then table.insert(gestures, 1, entry('stop', 'Geste beenden', 'close')) end
         local list = { entry('gestures', 'Gesten', 'hand', context.seated and 'Steig dafür aus', gestures), entry('inventory', 'Inventar', 'bag') }
         if GetResourceState('rp_phone') == 'started' then list[#list + 1] = entry('phone', 'Handy', 'phone') end
-        if GetResourceState('rp_voice') == 'started' then list[#list + 1] = entry('voice', 'Sprachreichweite', 'mic') end
+        if GetResourceState('rp_voice') == 'started' then 
+            local modes = {}
+            for index, mode in ipairs(exports.rp_voice:GetModes() or {}) do modes[index] = entry('voice:' .. index, mode.label, 'mic', mode.active and 'Ist eingestellt') end
+            list[#list + 1] = entry('voice', 'Sprachreichweite', 'mic', nil, modes)
+        end
         return list
     end,
     select = function(id)
         if id == 'stop' then Animations.stop()
         elseif id == 'inventory' then ExecuteCommand('inventar')
         elseif id == 'phone' then ExecuteCommand('handy')
-        elseif id == 'voice' then ExecuteCommand('sprachreichweite')
+        elseif id:find('^voice:') then ExecuteCommand('sprachreichweite ' .. id:sub(7))
         elseif id:find('^anim:') then Animations.play(id:sub(6)) end
     end,
 })

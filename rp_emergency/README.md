@@ -1,4 +1,4 @@
-# rp_emergency 1.4.1
+# rp_emergency 1.5.0
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
@@ -11,7 +11,7 @@ Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.13.0, rp_vehicles 1.4
 - **E** bei der Polizei: in der Umkleide nur Kleidung (Uniform oder Zivil beginnt den Dienst, eigene Kleidung beendet ihn), in der Waffenkammer Ausrüstung und Asservatenkammer, hinten an der Garage Dienstwagen ausleihen. Im Wagen auf dem Hof: zurückgeben.
 - **E** beim Rettungsdienst: alles am Spind.
 - **Alt**: Das Rad aus `rp_wheel`. Im Dienst hat die Polizei dort die Kategorie „Job“ mit allen Aktionen für die Person oder das Fahrzeug neben dir.
-- **F5** (nur Rettungsdienst): Einsatzmenü. Die Rechte prüft immer der Server.
+  Der Rettungsdienst hat dort: Wiederbeleben, Verletzungen versorgen, Notrufe (Auswählen übernimmt den Einsatz und setzt die Route). Die Rechte prüft immer der Server.
 - **G**: letzten Notruf auf der Karte markieren. Wer bewusstlos ist, ruft damit den Rettungsdienst.
 - Notruf im Handy: 911 Polizei, 912 Rettungsdienst.
 

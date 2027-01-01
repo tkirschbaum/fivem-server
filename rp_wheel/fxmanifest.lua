@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_wheel'
 description 'Das Rad für alle Spieler: Person, Fahrzeug, Ich und der eigene Beruf'
-version '1.0.0'
+version '1.1.0'
 
 dependencies {
     '/onesync',

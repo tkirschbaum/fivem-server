@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_jobs'
 description 'Berufe mit Rang, Dienst, Lohn, Rechten und Firmenkasse. Dazu Paketbote, Müllabfuhr, Taxi und Trucker'
-version '1.3.0'
+version '1.4.0'
 
 dependencies {
     '/onesync',
@@ -45,6 +45,7 @@ client_scripts {
     'client/taxi.lua',
     'client/yard.lua',
     'client/truck.lua',
+    'client/wheel.lua',
 }
 
 ui_page 'web/index.html'

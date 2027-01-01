@@ -140,7 +140,7 @@ Kartenzahlung läuft über `rp_bank` (bis 100 $ ohne PIN), Vorbild ist `rp_shops
 TriggerClientEvent('rp_inventory:client:notice', src, { text = 'Aufgeschlossen.', error = false })
 ```
 
-**Tasten** mit `RegisterKeyMapping`, damit Spieler sie ändern können. Belegt: `E` Aktion am Ort (viele Skripte, deshalb nur reagieren, wenn der Spieler bei dir steht und kein Fenster offen ist), `TAB` Inventar, `1` bis `6` Schnellzugriff, `R` Nachladen, `X` Abbrechen, `U` Fahrzeugschloss, `K` Kofferraum, `G` Notruf-Route, `F1` Handy, `F2` Sprachreichweite, `F5` Einsatzmenü (Medic), `Alt` Rad (`rp_wheel`, neue Aktionen dort anmelden statt neue Tasten zu belegen), `F6` Schicht.
+**Tasten** mit `RegisterKeyMapping`, damit Spieler sie ändern können. Belegt: `E` Aktion am Ort (viele Skripte, deshalb nur reagieren, wenn der Spieler bei dir steht und kein Fenster offen ist), `TAB` Inventar, `1` bis `6` Schnellzugriff, `R` Nachladen, `X` Abbrechen, `U` Fahrzeugschloss, `K` Kofferraum, `G` Notruf-Route, `F1` Handy, `F2` Sprachreichweite, `Alt` Rad (`rp_wheel`, neue Aktionen dort anmelden statt neue Tasten zu belegen). Keine neuen F-Tasten.
 
 **Gefesselt, tot, im Gefängnis:** Vor Aktionen prüfen, ob der Spieler handeln darf: `exports.rp_inventory:IsRestrained(src)`, `exports.rp_emergency:IsJailed(src)`.
 

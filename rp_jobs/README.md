@@ -1,4 +1,4 @@
-# rp_jobs 1.2.0
+# rp_jobs 1.4.0
 
 Berufe mit Rang, Dienst, Lohn, Rechten und Firmenkasse. Dazu vier freie Jobs: Paketbote, Müllabfuhr, Taxi, Trucker.
 In der `server.cfg` nach `rp_phone`. Braucht rp_core ab 1.2.0, rp_inventory ab 1.7.0, rp_vehicles ab 1.3.0. Ohne rp_phone läuft alles außer dem Taxi-Ruf, ohne rp_shops (ab 1.1.0) beliefern Trucker keine Läden. Tabellen legt das Skript selbst an.
@@ -6,7 +6,7 @@ In der `server.cfg` nach `rp_phone`. Braucht rp_core ab 1.2.0, rp_inventory ab 1
 ## Im Spiel
 
 - Jobcenter (Karte: „Jobcenter“): Job annehmen oder kündigen. Ein Beruf gleichzeitig, Wechsel jederzeit, der Rang je Beruf bleibt.
-- Am Depot `E`: Schicht beginnen (250 $ Kaution, Konto oder bar), Neue Tour, Schicht beenden. Unterwegs zeigt `F6` die laufende Schicht.
+- Am Depot `E`: Schicht beginnen (250 $ Kaution, Konto oder bar), Neue Tour, Schicht beenden. Alles unterwegs läuft über das Rad (`Alt`, Kategorie „Job“): die Aktion am Ort, Halt überspringen, Gruppe, Übersicht, Schicht beenden oder abbrechen. Dafür braucht es `rp_wheel`.
 - **Paketbote:** 8 Adressen je Tour. Paket hinten aus dem Transporter nehmen, zur Haustür tragen. Das Paket ist ein echtes Item.
 - **Müllabfuhr:** 6 Halte zu je 5 Säcken. Tonnen in der Nähe sind mit Pfeilen markiert, Säcke hinten einwerfen.
 - **Taxi:** `E` im Taxi holt den nächsten Fahrgast. Spieler schreiben im Handy an „Taxi“ (8294), ihr Standort kommt mit. Mit echten Fahrgästen läuft das Taxameter (10 $ + 40 $ je km), am Ende zahlt der Fahrgast oder lehnt ab.
@@ -26,7 +26,7 @@ Alle Zahlen stehen in `shared/config.lua`, die Orte in `shared/places.lua`, die 
 
 ## Trucker
 
-- Ablauf: Zugmaschine am Depot wählen (weitere ab Rang 2, 3 und 5), in der Frachtbörse (`E` im stehenden Truck oder `F6`) eine von sechs Frachten annehmen, Auflieger abholen, rückwärts ankuppeln, fahren, an der Rampe abstellen. Nur allein.
+- Ablauf: Zugmaschine am Depot wählen (weitere ab Rang 2, 3 und 5), in der Frachtbörse (`E` im stehenden Truck oder über das Rad) eine von sechs Frachten annehmen, Auflieger abholen, rückwärts ankuppeln, fahren, an der Rampe abstellen. Nur allein.
 - Zugmaschinen: Phantom, Packer (Rang 2), Hauler Custom (3), Phantom Custom (5). `pull` in der Config gibt ihnen mehr Kraft als im Spiel üblich.
 - Der Auflieger entsteht erst, wenn der Truck näher als 45 m ist (`placeReach`), und verschwindet nach dem Abliefern, sobald man wegfährt, spätestens nach 2 Minuten. Nie mehr als einer je Fahrer, außer dem eben abgestellten.
 - Ankuppeln: Ab 1,3 m zwischen Sattelplatte und Zapfen hängt das Skript den Auflieger selbst an, bis 5 m mit `E`, auch wenn der Rahmen nicht darunter passt (`AUTO`, `MANUAL` in `client/truck.lua`).
