@@ -68,3 +68,4 @@
 #ticket { position: absolute; left: 1.5rem; top: 42%; width: 19rem; display: grid; gap: 1rem; padding: 1rem; transform: translateY(-50%); }
 .slip { display: grid; gap: .25rem; padding: 1rem; border-radius: var(--ui-radius); background: var(--ui-surface); text-align: center; }
 .slip strong { font-size: 1.5rem; letter-spacing: .04em; }
+.body-input { font-family: inherit; }

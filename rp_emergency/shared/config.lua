@@ -10,6 +10,7 @@ Config.Departments = {
         accepted = 'Eine Streife ist unterwegs.',
         blip = { sprite = 60, colour = 29, label = 'Polizeiwache' },
         account = true, -- Firmenkasse, hier landen die Bußgelder
+        bill = { item = 'police_ticket', prefix = 'SZ', word = 'Strafzettel', max = 25000, iban = 10000911, name = 'Polizei Los Santos' }, -- iban muss unter 20000000 liegen
         payouts = { 'Geiselnahme', 'Sondereinsatz' }, -- nur dafür gibt es Geld aus der Kasse, immer mit Begründung. Auszahlen darf der ranghöchste Polizist im Dienst.
         locker = { x = 452.6, y = -992.8, z = 30.69 },
         armoryLabel = 'Waffenkammer',
@@ -50,6 +51,9 @@ Config.Departments = {
     },
     medic = {
         label = 'Rettungsdienst',
+        account = true, -- hier landen bezahlte Rechnungen
+        payouts = { 'Medizinisches Material', 'Sondereinsatz' },
+        bill = { item = 'medical_bill', prefix = 'RE', word = 'Rechnung', max = 5000, iban = 10000912, name = 'Krankenhaus Los Santos' },
         service = { number = 912, label = 'Rettungsdienst' },
         accepted = 'Ein Rettungswagen ist unterwegs.',
         blip = { sprite = 61, colour = 1, label = 'Krankenhaus' },
@@ -72,7 +76,7 @@ Config.Departments = {
             { label = 'Sanitäter', wage = 2800 },
             { label = 'Notfallsanitäter', wage = 3200 },
             { label = 'Notarzt', wage = 3600, rights = { 'hire' } },
-            { label = 'Chefarzt', wage = 4000, rights = { 'hire' } },
+            { label = 'Chefarzt', wage = 4000, rights = { 'hire', 'funds' } },
         },
         equipment = {
             { item = 'medkit', count = 4, loan = true }, { item = 'bandage', count = 10 }, { item = 'forceps', count = 1, loan = true }, { item = 'suture_kit', count = 5, loan = true },
@@ -108,9 +112,13 @@ Config.Offences = {
     { label = 'Versuchter Mord', fine = 5000, minutes = 35 },
     { label = 'Mord', fine = 8000, minutes = 50 },
 }
-Config.MaxFine = 25000
-Config.PoliceAccount = { number = 10000911, name = 'Polizei Los Santos' } -- IBAN für Strafzettel, muss unter 20000000 liegen
-Config.TicketMaxDays = 14       -- längste Zahlungsfrist in echten Tagen
+
+-- Rechnungen des Rettungsdienstes: Vorschläge, der Medic darf den Betrag ändern
+Config.Treatments = {
+    { label = 'Erste Hilfe', fine = 150 }, { label = 'Wiederbelebung', fine = 600 }, { label = 'Schusswunde behandelt', fine = 800 }, { label = 'Schnittwunde genäht', fine = 300 },
+    { label = 'Knochenbruch geschient', fine = 500 }, { label = 'Verbrennung versorgt', fine = 250 }, { label = 'Transport ins Krankenhaus', fine = 200 },
+}
+Config.TicketMaxDays = 14       -- längste Zahlungsfrist in echten Tagen, auch für Rechnungen
 Config.MaxJailMinutes = 60      -- echte Minuten, zählen nur im Spiel
 Config.ImpoundFees = { 250, 500, 1000 }
 

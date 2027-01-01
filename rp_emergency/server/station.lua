@@ -11,6 +11,8 @@ local function at(src, dept, place)
     return Near(src, dept[place] or dept.locker, LOCKER_REACH) or outside ~= nil and Near(src, outside, LOCKER_REACH)
 end
 
+Station.at = at
+
 local function held(src, entry)
     local items = exports.rp_inventory:GetItems(src, entry.item) or {}
     local count = 0

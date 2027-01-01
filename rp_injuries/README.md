@@ -1,4 +1,4 @@
-# rp_injuries 1.0.1
+# rp_injuries 1.0.2
 
 Verletzungen nach Körperteil, ihre Folgen und die Behandlung. Zahlen, Schritte und Orte stehen in `shared/config.lua`.
 

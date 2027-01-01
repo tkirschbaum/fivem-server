@@ -49,6 +49,7 @@ Items = {
     splint = { label = 'Schiene', description = 'Hält einen gebrochenen Arm oder ein Bein ruhig. Für den Rettungsdienst.', weight = 300, stack = 5, size = 'large' },
     burn_gel = { label = 'Brandsalbe', description = 'Kühlt Verbrennungen. Für den Rettungsdienst.', weight = 100, stack = 5, size = 'small' },
     painkillers = { label = 'Schmerztabletten', description = 'Danach spürst du eine Weile nichts. Ein Bruch heilt davon nicht.', weight = 30, stack = 5, size = 'small', use = { label = 'Nehmen', external = true } },
+    medical_bill = { label = 'Krankenhausrechnung', description = 'Hier stehen IBAN und Verwendungszweck für die Überweisung.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Ansehen', external = true } },
     police_ticket = { label = 'Strafzettel', description = 'Hier stehen IBAN und Verwendungszweck für die Überweisung. Nach Ablauf der Frist sucht dich die Polizei.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Ansehen', external = true } },
     handcuffs = { label = 'Handschellen', description = 'Aus Stahl. Benutzen kann sie nur die Polizei im Dienst.', weight = 300, size = 'small', belt = true },
     ducttape = { label = 'Klebeband', description = 'Hält fast alles.', weight = 200, stack = 5, size = 'large' },

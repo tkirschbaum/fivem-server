@@ -22,7 +22,7 @@ AddEventHandler('playerDropped', function() helped[source] = nil end)
 function Bleeding(src) return GetResourceState('rp_injuries') == 'started' and exports.rp_injuries:IsBleeding(src) == true end
 
 -- Erst die Bewegung, dann prüft der Server alles noch einmal und verbraucht das Material.
-local function treat(name, item, seconds, wanted, apply)
+local function treat(name, item, seconds, entry, wanted, apply)
     Do.on('medic', name, function(src, _, _, target)
         local function check()
             local id, err = Person(src, target)
@@ -43,16 +43,17 @@ local function treat(name, item, seconds, wanted, apply)
         local ok, why = exports.rp_inventory:RemoveItem(src, item, 1)
         if not ok then return false, why end
         apply(id)
+        Patients.treated(src, id, entry)
         return true
     end)
 end
 
-treat('revive', 'medkit', Config.Down.reviveSeconds, function(id) return not IsDown(id) and 'not_down' or Bleeding(id) and 'bleeding' or nil end, function(id)
+treat('revive', 'medkit', Config.Down.reviveSeconds, 'Wiederbelebt', function(id) return not IsDown(id) and 'not_down' or Bleeding(id) and 'bleeding' or nil end, function(id)
     helped[id] = nil
     TriggerClientEvent('rp_emergency:client:revive', id, Config.Down.reviveHealth)
     Notice(id, 'Du wurdest wiederbelebt.')
 end)
-treat('heal', 'bandage', Config.Down.healSeconds, function(id)
+treat('heal', 'bandage', Config.Down.healSeconds, 'Verletzungen versorgt', function(id)
     if IsDown(id) then return 'person_down' end
     local _, ped = Position(id)
     return GetEntityHealth(ped) >= 200 and 'healthy' or nil

@@ -1,4 +1,4 @@
--- Polizeicomputer: Personen, Fahrzeuge, Waffen, Einsatzberichte, Karte. Personen, Autos und gekaufte Waffen stehen von selbst drin.
+-- Computer beider Berufe: Personen, Fahrzeuge, Waffen, Einsatzberichte, Karte. Personen, Autos und gekaufte Waffen stehen von selbst drin.
 local LIMIT = 30
 
 function Trim(text, max)
@@ -52,7 +52,13 @@ function Records.weapons(filter, limit)
     return exports.rp_shops:FindWeapons(filter, limit) or {}
 end
 
-Do.on('police', 'mdt:people', function(_, _, _, text) return Records.people(text) end)
+-- Berichte, in denen die Person vorkommt
+function Records.reports(id, job)
+    local ok, rows = DB.run('query', "SELECT r.id, r.title, DATE_FORMAT(r.created_at, '%d.%m.%Y') AS day FROM police_reports r JOIN police_report_people p ON p.report_id = r.id WHERE p.character_id = ? AND r.job = ? AND r.deleted_at IS NULL ORDER BY r.id DESC LIMIT 20", { id, job })
+    return ok and rows or {}
+end
+
+Do.on('duty', 'mdt:people', function(_, _, _, text) return Records.people(text) end)
 
 Do.on('police', 'mdt:person', function(_, _, _, id)
     id = math.tointeger(tonumber(id))
@@ -60,8 +66,7 @@ Do.on('police', 'mdt:person', function(_, _, _, id)
     local view, err = Records.view(id)
     if not view then return false, err end
     view.id, view.vehicles, view.weapons = id, Records.vehicles(id), Records.weapons({ characterId = id })
-    local ok, reports = DB.run('query', "SELECT r.id, r.title, DATE_FORMAT(r.created_at, '%d.%m.%Y') AS day FROM police_reports r JOIN police_report_people p ON p.report_id = r.id WHERE p.character_id = ? AND r.deleted_at IS NULL ORDER BY r.id DESC LIMIT 20", { id })
-    view.reports = ok and reports or {}
+    view.reports = Records.reports(id, 'police')
     return view
 end)
 
@@ -91,13 +96,13 @@ end)
 
 -- Einsatzberichte ---------------------------------------------------------------------------------
 
-Do.on('police', 'mdt:reports', function(_, _, _, text)
+Do.on('duty', 'mdt:reports', function(_, _, job, text)
     text = Trim(text, 60)
-    local sql = "SELECT r.id, r.title, CONCAT(c.firstname, ' ', c.lastname) AS officer, DATE_FORMAT(r.created_at, '%d.%m.%Y') AS day FROM police_reports r JOIN characters c ON c.id = r.officer_id WHERE r.deleted_at IS NULL"
-    local params = {}
+    local sql = "SELECT r.id, r.title, CONCAT(c.firstname, ' ', c.lastname) AS officer, DATE_FORMAT(r.created_at, '%d.%m.%Y') AS day FROM police_reports r JOIN characters c ON c.id = r.officer_id WHERE r.job = ? AND r.deleted_at IS NULL"
+    local params = { job.name }
     if text ~= '' then
         sql = sql .. " AND (r.title LIKE ? OR CONCAT(c.firstname, ' ', c.lastname) LIKE ? OR r.id = ?)"
-        params = { like(text), like(text), math.tointeger(tonumber(text)) or 0 }
+        params = { job.name, like(text), like(text), math.tointeger(tonumber(text)) or 0 }
     end
     local ok, rows = DB.run('query', sql .. ' ORDER BY r.id DESC LIMIT ' .. LIMIT, params)
     if not ok then return false, 'database_error' end
@@ -106,23 +111,23 @@ end)
 
 local function mayEdit(src, row) return row.officer_id == CharacterId(src) or exports.rp_jobs:HasRight(src, 'hire') == true end
 
-local function report(id)
+local function report(id, job)
     id = math.tointeger(tonumber(id))
     if not id then return nil, 'invalid_data' end
-    local ok, row = DB.run('single', "SELECT r.id, r.title, r.body, r.officer_id, CONCAT(c.firstname, ' ', c.lastname) AS officer, DATE_FORMAT(r.created_at, '%d.%m.%Y, %H:%i') AS day FROM police_reports r JOIN characters c ON c.id = r.officer_id WHERE r.id = ? AND r.deleted_at IS NULL", { id })
+    local ok, row = DB.run('single', "SELECT r.id, r.title, r.body, r.officer_id, CONCAT(c.firstname, ' ', c.lastname) AS officer, DATE_FORMAT(r.created_at, '%d.%m.%Y, %H:%i') AS day FROM police_reports r JOIN characters c ON c.id = r.officer_id WHERE r.id = ? AND r.job = ? AND r.deleted_at IS NULL", { id, job.name })
     if not ok then return nil, 'database_error' end
     if not row then return nil, 'report_gone' end
     return row
 end
 
-Do.on('police', 'mdt:report', function(src, _, _, id)
-    local row, err = report(id)
+Do.on('duty', 'mdt:report', function(src, _, job, id)
+    local row, err = report(id, job)
     if not row then return false, err end
     local ok, people = DB.run('query', "SELECT c.id, CONCAT(c.firstname, ' ', c.lastname) AS name FROM police_report_people p JOIN characters c ON c.id = p.character_id WHERE p.report_id = ? ORDER BY c.lastname", { row.id })
     return { id = row.id, title = row.title, body = row.body, officer = row.officer, day = row.day, people = ok and people or {}, edit = mayEdit(src, row) }
 end)
 
-Do.on('police', 'mdt:report:save', function(src, _, _, data)
+Do.on('duty', 'mdt:report:save', function(src, _, job, data)
     data = type(data) == 'table' and data or {}
     local title, body = Trim(data.title, 80), Trim(data.body, 6000)
     if #title < 3 then return false, 'report_title' end
@@ -135,7 +140,7 @@ Do.on('police', 'mdt:report:save', function(src, _, _, data)
     local known = Records.names(seen)
     local id = data.id
     if id then
-        local row, err = report(id)
+        local row, err = report(id, job)
         if not row then return false, err end
         if not mayEdit(src, row) then return false, 'not_yours' end
         id = row.id
@@ -143,7 +148,7 @@ Do.on('police', 'mdt:report:save', function(src, _, _, data)
         DB.run('update', 'DELETE FROM police_report_people WHERE report_id = ?', { id })
     else
         local ok
-        ok, id = DB.run('insert', 'INSERT INTO police_reports (officer_id, title, body) VALUES (?, ?, ?)', { CharacterId(src), title, body })
+        ok, id = DB.run('insert', 'INSERT INTO police_reports (officer_id, title, body, job) VALUES (?, ?, ?, ?)', { CharacterId(src), title, body, job.name })
         if not ok then return false, 'database_error' end
     end
     for _, person in ipairs(people) do
@@ -152,8 +157,8 @@ Do.on('police', 'mdt:report:save', function(src, _, _, data)
     return { id = id }
 end)
 
-Do.on('police', 'mdt:report:delete', function(src, _, _, id)
-    local row, err = report(id)
+Do.on('duty', 'mdt:report:delete', function(src, _, job, id)
+    local row, err = report(id, job)
     if not row then return false, err end
     if not mayEdit(src, row) then return false, 'not_yours' end
     return DB.run('update', 'UPDATE police_reports SET deleted_at = NOW() WHERE id = ?', { row.id })
@@ -161,9 +166,9 @@ end)
 
 -- Karte ---------------------------------------------------------------------------------------------
 
-Do.on('police', 'mdt:units', function(src)
+Do.on('duty', 'mdt:units', function(src, _, job)
     local units = {}
-    for _, other in ipairs(exports.rp_jobs:GetOnDuty('police')) do
+    for _, other in ipairs(exports.rp_jobs:GetOnDuty(job.name)) do
         local character, coords = Core.GetCharacter(other), Position(other)
         if character and coords then
             local entity = VehicleOf(other)

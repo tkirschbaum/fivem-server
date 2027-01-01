@@ -33,7 +33,7 @@ function Records.view(characterId)
     if not person then return false, 'nobody_found' end
     local okRows, rows = DB.run('query', "SELECT id, kind, reason, amount, paid, DATE_FORMAT(created_at, '%d.%m.%Y') AS day FROM police_records WHERE character_id = ? ORDER BY id DESC LIMIT 25", { characterId })
     local okSum, open = DB.run('scalar', "SELECT COALESCE(SUM(amount), 0) AS n FROM police_records WHERE character_id = ? AND kind = 'fine' AND paid = 0", { characterId })
-    local tickets = Tickets.of(characterId)
+    local tickets = Tickets.of(characterId, 'police')
     if not okRows or not okSum or not tickets then return false, 'database_error' end
     local src = Core.GetSourceByCharacterId(characterId)
     local entries = {}

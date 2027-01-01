@@ -67,6 +67,7 @@ Core.RegisterCallback('rp_injuries:treat', function(src, target, id)
         if not kind.rest then for index, other in ipairs(entry.list) do if other == now then table.remove(entry.list, index) break end end end
     end
     Injuries.changed(target)
+    if isMedic(src) and target ~= src then TriggerEvent('rp_injuries:server:treated', src, target, ('%s, %s: %s'):format(Injuries.label(now), Config.Parts[now.part], step.label)) end
     if target ~= src then Notice(target, ('%s: %s ist erledigt.'):format(Injuries.label(now), step.label)) end
     return true
 end)

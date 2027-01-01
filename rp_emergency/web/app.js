@@ -187,7 +187,7 @@ function pageBody() {
     return penaltyNodes();
 }
 
-// Strafzettel am Rand: bleibt beim Laufen, in der Bank und am Handy offen ------------------------------------------------------------------
+// Strafzettel oder Rechnung am Rand: bleibt beim Laufen, in der Bank und am Handy offen ------------------------------------------------------------------
 
 const ibanText = (number) => String(number).replace(/(\d{4})(\d{4})/, '$1 $2');
 UI.on('ticket', (ticket) => {
@@ -199,7 +199,7 @@ UI.on('ticket', (ticket) => {
         open_ && facts([['IBAN', ibanText(ticket.iban)], ['Zu zahlen', UI.money(ticket.left)], ['Zahlen bis', `${ticket.due} Uhr`]]),
         ticket.status === 'overdue' && el('p', { class: 'ui-notice ui-notice--error' }, 'Die Frist ist vorbei.'),
         ticket.status === 'paid' && el('p', { class: 'ui-notice' }, 'Bezahlt'), ticket.status === 'void' && el('p', { class: 'ui-notice' }, 'Storniert'),
-        facts([['Für', ticket.name], ['Grund', ticket.reason], ['Strafe', UI.money(ticket.amount)], ['Ausgestellt von', ticket.officer], ['Am', ticket.day]]),
+        facts([['Für', ticket.name], [ticket.medical ? 'Behandlung' : 'Grund', ticket.reason], [ticket.medical ? 'Betrag' : 'Strafe', UI.money(ticket.amount)], ['Ausgestellt von', ticket.officer], ['Am', ticket.day]]),
         ticket.note && el('p', { class: 'body-text' }, ticket.note),
         el('p', { class: 'ui-muted note' }, el('span', { class: 'key' }, 'X'), ' Weglegen'),
     ].filter(Boolean));

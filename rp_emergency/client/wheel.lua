@@ -102,6 +102,7 @@ local function medicEntries(context)
         add(open, 'call:' .. call.id, ('%s, %s%s'):format(Station.street(call), call.minutes < 1 and 'gerade eben' or ('vor %d Min.'):format(call.minutes), call.takenBy and ' (übernommen)' or ''), call.takenBy and 'check' or 'pin')
     end
     add(list, 'calls', 'Notrufe', 'phone', not known and 'Einen Moment …' or #open == 0 and 'Keine Notrufe', open)
+    add(list, 'mdt', 'Medic-Computer', 'computer')
     return list
 end
 
