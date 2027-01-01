@@ -25,7 +25,7 @@ local function n(q) return tonumber(sql(q).n) end
 local function items(src, name) return ex('GetItemCount', src, name) end
 local function hello(src) FX.net(src, 'rp_emergency:server:hello') FX.run(500) end
 local id = {} for s = 1, 4 do join(s) id[s] = play(s) hello(s) end
-local L, O = D.police.locker, D.police.office
+local L, O, W1, G1 = D.police.locker, D.police.office, D.police.armory, D.police.desk
 -- Chefbüro
 ok(X('rp_jobs', 'SetJob', id[1], 'police', 5), 'Chief') eq(X('rp_jobs', 'GetJob', 1).office.x, O.x, 'Büro bekannt')
 at(1, L) err('weit weg', 'too_far', B(1, 'boss')) at(1, O) at(2, O, 1) local b = ok(B(1, 'boss'), 'Büro') eq(#b.employees, 1, 'nur Chef') eq(#b.visitors, 1, 'Besucher') eq(b.balance, 0, 'Kasse')
@@ -36,12 +36,12 @@ at(3, O) ok(B(2, 'boss:hire', id[3]), 'Lt stellt ein') ok(B(3, 'answer', true), 
 local b1 = core('GetMoney', 1, 'bank') ok(B(1, 'boss:deposit', { account = 'bank', amount = 100 }), 'einzahlen') ok(B(1, 'boss:withdraw', { account = 'bank', amount = 40 }), 'abheben') eq(core('GetMoney', 1, 'bank'), b1 - 60, 'Konto') eq(B(1, 'boss').balance, 60, 'Stand') err('minus', 'invalid_amount', B(1, 'boss:withdraw', { account = 'bank', amount = -5 }))
 ok(B(1, 'boss:grade', { id = id[2], grade = 1 }), 'Anwärter')
 -- Spind
-err('kein Mitarbeiter', 'no_department', A(4, 'locker')) err('weit', 'too_far', A(2, 'locker')) at(1, L) at(2, L) local lk = ok(A(2, 'locker'), 'Spind') eq(lk.duty, false, 'frei') err('ohne Dienst', 'off_duty', A(2, 'equip', 'vest'))
-ok(A(2, 'duty', true), 'Dienst') ok(A(1, 'duty', true), 'Dienst') ok(A(2, 'equip', 'weapon_belt'), 'Gurt') for _, i in ipairs { 'handcuffs','weapon_combatpistol','weapon_stungun','vest','ammo_9mm' } do local r, e = A(2, 'equip', i) ok(r, i .. tostring(e)) end
-err('genug', 'have_enough', A(2, 'equip', 'handcuffs')) err('Rang', 'rank_locked', A(2, 'equip', 'weapon_carbinerifle')) ok(ex('RemoveItem', 2, 'ammo_9mm', 60), 'weg') err('warten', 'restock', A(2, 'equip', 'ammo_9mm')) ok(A(1, 'store'), 'Asservate')
+err('kein Mitarbeiter', 'no_department', A(4, 'locker')) err('weit', 'too_far', A(2, 'locker')) at(1, L) at(2, L) local lk = ok(A(2, 'locker'), 'Spind') eq(lk.duty, false, 'frei') eq(lk.place, 'locker', 'Umkleide') at(2, W1) err('ohne Dienst', 'off_duty', A(2, 'equip', 'vest'))
+err('Umziehen nur dort', 'too_far', A(2, 'duty', true)) at(2, L) ok(A(2, 'duty', true), 'Dienst') ok(A(1, 'duty', true), 'Dienst') err('Waffen nur dort', 'too_far', A(2, 'equip', 'vest')) at(2, W1) at(1, W1) eq(A(2, 'locker', 'armory').place, 'armory', 'Waffenkammer') ok(A(2, 'equip', 'weapon_belt'), 'Gurt') for _, i in ipairs { 'handcuffs','weapon_combatpistol','weapon_stungun','vest','ammo_9mm' } do local r, e = A(2, 'equip', i) ok(r, i .. tostring(e)) end
+err('genug', 'have_enough', A(2, 'equip', 'handcuffs')) err('Rang', 'rank_locked', A(2, 'equip', 'weapon_carbinerifle')) ok(ex('RemoveItem', 2, 'ammo_9mm', 60), 'weg') err('warten', 'restock', A(2, 'equip', 'ammo_9mm')) ok(A(1, 'store'), 'Asservate') err('Wagen nur an der Garage', 'too_far', A(2, 'vehicle', 'police', {})) at(1, L) at(2, G1) eq(A(2, 'locker', 'desk').place, 'desk', 'Garage')
 -- Dienstwagen
 err('Rang', 'rank_locked', A(2, 'vehicle', 'police3', {})) local car = ok(A(2, 'vehicle', 'police', {}), 'Wagen') applyAll() ok(car.plate:match '^LSPD %d%d%d$', 'Kennzeichen') err('zweiter', 'has_vehicle', A(2, 'vehicle', 'police', {}))
-local ent for e, c in pairs(W.cars) do ent = e end FX.players[1].vehicle, FX.players[1].driving = ent, true ok(ask(1, 'rp_vehicles:drive', ent - 5000), 'Kollege fährt') ok(A(1, 'vehicle:return'), 'zurück') eq(W.cars[ent], nil, 'weg') at(1, L) ok(A(2, 'vehicle', 'police', {}), 'neuer') applyAll() for e in pairs(W.cars) do ent = e end
+local ent for e, c in pairs(W.cars) do ent = e end FX.players[1].vehicle, FX.players[1].driving = ent, true ok(ask(1, 'rp_vehicles:drive', ent - 5000), 'Kollege fährt') ok(A(1, 'vehicle:return'), 'zurück') eq(W.cars[ent], nil, 'weg') at(1, L) ok(A(2, 'vehicle', 'police', {}), 'neuer') applyAll() for e in pairs(W.cars) do ent = e end at(2, L)
 -- Handschellen
 at(4, L, 1) at(3, L, 9) local p = ok(A(2, 'person', 4), 'Person') eq(p.cuffed, false, 'frei') err('weit', 'nobody_near', A(2, 'person', 3)) err('selbst', 'nobody_near', A(2, 'person', 2)) err('Zivilist', 'no_department', A(4, 'cuff', 2)) err('ohne Fesseln', 'not_cuffed', A(2, 'search', 4)) err('keine dabei', 'no_handcuffs', A(1, 'cuff', 4))
 ok(A(2, 'cuff', 4), 'anlegen') eq(last('rp_emergency:client:cuffed', 4), true, 'Client') err('Inventar zu', 'restrained', view(4)) err('Handy zu', 'restrained', ask(4, 'rp_phone:open', {}))
@@ -71,10 +71,10 @@ ok(A(2, 'calls:take', call.id), 'übernehmen') err('schon', 'call_taken', A(1, '
 -- Dienstende: Geliehenes weg, letzter Polizist löst Handschellen
 ok(A(2, 'cuff', 4), 'an') ok(A(1, 'duty', false), 'Chef geht') eq(X('rp_inventory', 'IsRestrained', 4), true, 'noch fest') ok(A(2, 'duty', false), 'Ende') eq(X('rp_inventory', 'IsRestrained', 4), false, 'gelöst') for _, i in ipairs { 'handcuffs','weapon_combatpistol','weapon_stungun' } do eq(items(2, i), 0, i) end for _, i in ipairs(ex('GetItems', 2)) do ok(not i.meta.issue, 'zurück') end eq(items(2, 'weapon_knife'), 1, 'Eigenes bleibt')
 -- Ohne Abmelden weg
-ok(A(2, 'duty', true), 'wieder') FX.run(5 * 60000) ok(A(2, 'equip', 'handcuffs'), 'neu') leave(2) join(2) play(2) hello(2) FX.run(500) eq(items(2, 'handcuffs'), 0, 'eingesammelt') eq(X('rp_jobs', 'GetJob', 2).name, 'police', 'Beruf bleibt')
+ok(A(2, 'duty', true), 'wieder') FX.run(5 * 60000) at(2, W1) ok(A(2, 'equip', 'handcuffs'), 'neu') leave(2) join(2) play(2) hello(2) FX.run(500) eq(items(2, 'handcuffs'), 0, 'eingesammelt') eq(X('rp_jobs', 'GetJob', 2).name, 'police', 'Beruf bleibt')
 -- Medic
 local H = D.medic.locker ok(X('rp_jobs', 'SetJob', id[3], 'medic', 1), 'Medic') at(3, H) ok(A(3, 'duty', true), 'Dienst') ok(A(3, 'equip', 'medkit'), 'Kästen') eq(items(3, 'medkit'), 4, 'vier') ok(A(3, 'equip', 'bandage'), 'Verbände') err('Polizeisache', 'no_department', A(3, 'cuff', 4)) ok(A(3, 'vehicle', 'ambulance', {}), 'RTW')
-at(4, H, 1) err('lebt', 'not_down', A(4, 'down')) FX.players[4].health = 0 local d = ok(A(4, 'down'), 'bewusstlos') eq(d.wait, 300, 'lange') ok(A(4, 'help'), 'Hilfe') err('nochmal', 'help_sent', A(4, 'help')) eq(last('rp_emergency:client:call', 3).title, 'Bewusstlose Person', 'Ruf') eq(A(3, 'person', 4).down, true, 'Zustand')
+at(4, H, 1) err('lebt', 'not_down', A(4, 'down')) FX.players[4].health = 0 local d = ok(A(4, 'down'), 'bewusstlos') eq(A(3, 'locker').place, nil, 'alles am Spind') eq(d.wait, 300, 'lange') ok(A(4, 'help'), 'Hilfe') err('nochmal', 'help_sent', A(4, 'help')) eq(last('rp_emergency:client:call', 3).title, 'Bewusstlose Person', 'Ruf') eq(A(3, 'person', 4).down, true, 'Zustand')
 err('heilen', 'person_down', A(3, 'heal', 4)) ok(A(3, 'revive', 4), 'wiederbeleben') eq(last('rp_emergency:client:revive', 4), 150, 'steht auf') eq(items(3, 'medkit'), 3, 'verbraucht') FX.players[4].health = 150 err('wach', 'not_down', A(3, 'revive', 4)) local bd = items(3, 'bandage') ok(A(3, 'heal', 4), 'versorgen') eq(items(3, 'bandage'), bd - 1, 'Verband') eq(last('rp_inventory:client:heal', 4), 100, 'geheilt') FX.players[4].health = 200 err('gesund', 'healthy', A(3, 'heal', 4))
 -- Weglaufen während der Behandlung
 FX.players[4].health = 0 local res FX.onClient = nil local co = coroutine.create(function() end) FX.net(3, 'rp_core:cb:request:rp_emergency:revive', 'weg', 4) at(4, H, 50) FX.run(9000) for _, e in ipairs(FX.clientLog) do if e.name == 'rp_core:cb:response' and e.args[1] == 'weg' then res = e.args end end eq(res[3], 'nobody_near', 'abgebrochen') eq(items(3, 'medkit'), 3, 'nichts verbraucht')

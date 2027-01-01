@@ -30,3 +30,18 @@
 #progress { position: absolute; left: 50%; bottom: 18vh; width: 18rem; display: grid; gap: .5rem; transform: translateX(-50%); text-align: center; }
 .bar { height: .375rem; background: rgba(255, 255, 255, .14); border-radius: 1rem; overflow: hidden; }
 .bar div { height: 100%; width: 0; background: var(--ui-blue); border-radius: 1rem; }
+
+/* Seitlich, damit man die Person daneben noch sieht */
+#window.side > .ui-body { height: auto; }
+#window.side { left: auto; right: 2rem; transform: translateY(-50%); width: 27rem; }
+
+#wheel { position: absolute; left: 50%; top: 50%; width: 32rem; height: 32rem; transform: translate(-50%, -50%); }
+#wheel svg { width: 100%; height: 100%; }
+.slice { fill: var(--ui-bg); cursor: pointer; transition: fill .1s; }
+.slice:hover { fill: var(--ui-blue); }
+.slice--off { opacity: .6; cursor: default; }
+.slice--off:hover { fill: var(--ui-bg); }
+.slice-label { position: absolute; width: 7rem; transform: translate(-50%, -50%); text-align: center; font-size: .875rem; font-weight: 600; line-height: 1.25; pointer-events: none; }
+.slice-label--off { opacity: .4; }
+.wheel-middle { position: absolute; left: 50%; top: 50%; width: 10.5rem; height: 10.5rem; display: grid; gap: .25rem; align-content: center; justify-items: center; padding: 1rem; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: var(--ui-bg); color: inherit; font: inherit; font-size: .875rem; text-align: center; cursor: pointer; }
+.wheel-middle:hover { background: var(--ui-surface); }

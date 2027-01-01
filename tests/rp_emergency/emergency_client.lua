@@ -35,18 +35,26 @@ function PlayerId() return 0 end function GetActivePlayers() return { 0, 7 } end
 function SetEntityCoords(e, x, y, z) E[e].pos = vector3(x, y, z + 1) end function GetStreetNameAtCoord() return 5 end function NetworkGetEntityIsNetworked() return true end function NetworkGetNetworkIdFromEntity(e) return e + 1000 end
 function GetNumberOfPedDrawableVariations() return 500 end local torso = 0 function SetPedComponentVariation(_, c, s) if c == 11 then torso = s end end function GetPedDrawableVariation() return torso end function GetVehicleModelNumberOfSeats() return 4 end function Entity(e) return { state = E[e].state or {} } end function DoesCamExist() return false end RegisterNUICallback = function(n, f) cbs[n] = f end
 E[2] = { pos = vector3(900, 0, 0) } E[CAR] = { pos = vector3(2000, 0, 0), state = { rpVehicle = { id = -5 } } } objects = { CAR }
-local src for _, f in ipairs { 'shared/config', 'client/main', 'client/station', 'client/police', 'client/medic' } do local h = assert(io.open('../rp_emergency/' .. f .. '.lua')) src = h:read 'a':gsub('`([%w_]+)`', 'joaat("%1")') h:close() assert(load(src, '@' .. f))() end
+local src for _, f in ipairs { 'shared/config', 'client/main', 'client/station', 'client/police', 'client/wheel', 'client/medic' } do local h = assert(io.open('../rp_emergency/' .. f .. '.lua')) src = h:read 'a':gsub('`([%w_]+)`', 'joaat("%1")') h:close() assert(load(src, '@' .. f))() end
 local function last(a) for i = #ui, 1, -1 do if ui[i].action == a then return ui[i].data end end end local function me(x, y, z) E[ME].pos = vector3(x, y, z) run(700) end local function is(a, b) assert(a == b, tostring(a) .. ' statt ' .. tostring(b)) end
 local function press(c) CreateThread(cmds[c]) run(700) end local function asked(n) for i = #sent, 1, -1 do if sent[i][1] == n then return sent[i] end end end local function ask(d) local r CreateThread(function() cbs.ask(d, function(x) r = x end) end) run(700) return r end
 local function click(n, d) local r CreateThread(function() cbs[n](d or {}, function(x) r = x end) end) run(400) return r end
 click 'ready' run(1000) assert(asked 'rp_emergency:server:hello') assert(did('rp_characters.SetDeathHandled', true))
-local L = Config.Departments.police.locker me(L.x, L.y, L.z) assert(not last 'hint') press 'einsatz' assert(not focus)
-fire('rp_jobs:client:job', { name = 'police', duty = false }) run(500) is(last('hint').text, 'Polizei: Spind') press 'einsatz' assert(not focus and notices[#notices]:find 'Spind')
-answers['rp_emergency:locker'] = { { label = 'Polizei' } } press 'dienst' assert(focus) is(last('locker').label, 'Polizei') click 'close' assert(not focus)
-fire('rp_jobs:client:job', { name = 'police', duty = true }) is(click 'uniform'.data.on, true)
-press 'einsatz' assert(focus) E[2].pos = vector3(L.x + 2, L.y, L.z) local nr = click 'nearest'.data is(nr.person, 7) is(nr.vehicle, false) answers['rp_emergency:person'] = { { id = 7 } } is(ask({ name = 'person', a = 7 }).data.id, 7) is(ask({ name = 'quatsch' }).error, 'invalid_data') answers['rp_emergency:cuff'] = { false, 'not_cuffed' } is(ask({ name = 'cuff', a = 7 }).error, 'not_cuffed')
-answers['rp_emergency:escort'] = { true } ask { name = 'escort', a = 7 } assert(not focus) is(asked('rp_emergency:escort')[2], 7)
-answers['rp_emergency:vehicle'] = { { x = 1, y = 2, label = 'Streifenwagen', plate = 'LSPD 001' } } press 'einsatz' click('vehicle', { model = 'police' }) is(#asked('rp_emergency:vehicle')[3], 10) assert(not focus and notices[#notices]:find 'LSPD 001')
+local L = Config.Departments.police.locker me(L.x, L.y, L.z) assert(not last 'hint') press 'polizeirad' assert(not focus)
+fire('rp_jobs:client:job', { name = 'police', duty = false }) run(500) is(last('hint').text, 'Polizei: Umkleide') press 'einsatz' assert(not focus) press 'polizeirad' assert(not focus and notices[#notices]:find 'nicht im Dienst')
+answers['rp_emergency:locker'] = { { label = 'Polizei' } } press 'dienst' assert(focus) is(asked('rp_emergency:locker')[2], 'locker') is(last('locker').label, 'Polizei') answers['rp_emergency:duty'] = { true } is(click('outfit', { name = 'uniform' }).ok, true) is(asked('rp_emergency:duty')[2], true) is(click 'uniformState'.data.on, true) click 'close' assert(not focus)
+fire('rp_jobs:client:job', { name = 'police', duty = true }) is(click('outfit', { name = 'uniform' }).ok, true) for _, place in ipairs { 'armory', 'desk' } do local P = Config.Departments.police[place] me(P.x, P.y, P.z) press 'dienst' is(asked('rp_emergency:locker')[2], place) click 'close' end me(L.x, L.y, L.z)
+
+-- Rad: öffnen, Person erkennen, laufen, wählen
+local function wheel(id) for _, e in ipairs(last('wheel').entries) do if e.id == id then return e end end end
+answers['rp_emergency:person'] = { { id = 7, cuffed = true, license = true } } press 'polizeirad' assert(focus) is(wheel 'cuff'.can, false) E[2].pos = vector3(L.x + 2, L.y, L.z) run(800) is(wheel 'cuff'.can, true) is(wheel 'search'.can, true) is(wheel 'seat'.can, false) is(wheel 'vehicle'.can, false)
+click('wheel', { id = 'seat' }) assert(focus) is(asked 'rp_emergency:seat', nil)
+click('wheel', { id = 'papers' }) is(#last('wheel').entries, 2) click('wheel', { id = 'back' }) assert(wheel 'cuff')
+answers['rp_emergency:cuff'] = { false, 'no_handcuffs' } click('wheel', { id = 'cuff' }) assert(not focus and notices[#notices]:find 'Waffenkammer') is(asked('rp_emergency:cuff')[2], 7)
+answers['rp_emergency:search'] = { { items = {}, cash = 5 } } press 'polizeirad' run(400) click('wheel', { id = 'search' }) run(400) assert(focus) is(last('tools').page, 'search') is(last('tools').person, 7) click 'close' press 'polizeirad' run(400) press 'polizeirad' assert(not focus)
+E[CAR].pos = vector3(L.x, L.y + 3, L.z) answers['rp_emergency:vehicle:impound'] = { true } press 'polizeirad' run(400) click('wheel', { id = 'vehicle' }) click('wheel', { id = 'impound' }) is(#last('wheel').entries, 3) click('wheel', { id = 'fee2' }) is(asked('rp_emergency:vehicle:impound')[3].fee, 500) assert(not focus) E[CAR].pos = vector3(2000, 0, 0)
+press 'polizeirad' dead = true run(700) assert(not focus) dead = false run(700) E[2].pos = vector3(900, 0, 0) assert(not did 'rp_hud.SetHidden' or called[#called][2] ~= true)
+answers['rp_emergency:vehicle'] = { { x = 1, y = 2, label = 'Streifenwagen', plate = 'LSPD 001' } } press 'dienst' click('vehicle', { model = 'police' }) is(#asked('rp_emergency:vehicle')[3], 10) assert(not focus and notices[#notices]:find 'LSPD 001')
 -- abstellen
 local G = Config.Departments.police.garage E[CAR].pos = vector3(G.x, G.y, G.z) E[ME].inCar, E[ME].seat = CAR, -1 me(G.x, G.y, G.z) is(last('hint').text, 'Dienstwagen abstellen') answers['rp_emergency:vehicle:return'] = { true } press 'dienst' assert(notices[#notices]:find 'abgestellt') E[ME].inCar, E[ME].seat = nil, nil
 -- Notruf

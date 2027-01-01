@@ -21,44 +21,73 @@ end
 
 function HideWindow()
     if not opened then return end
+    local quiet = opened == 'quiet'
     opened = false
+    SetNuiFocusKeepInput(false)
     SetNuiFocus(false, false)
-    TriggerScreenblurFadeOut(200)
-    setHud(false)
+    if not quiet then
+        TriggerScreenblurFadeOut(200)
+        setHud(false)
+    end
     SendNUIMessage({ action = 'close' })
 end
 
-local function show(kind, data)
-    if not uiReady or not playing or opened or IsNuiFocused() or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) then return end
-    opened = true
-    SetNuiFocus(true, true)
-    TriggerScreenblurFadeIn(200)
-    setHud(true)
-    SendNUIMessage({ action = kind, data = data })
+-- Umsehen, Schießen, Schlagen, Zielen, Waffenrad, Pausemenü, Figurenrad: gehört der Maus, solange etwas offen ist
+local MOUSE = { 1, 2, 24, 25, 68, 69, 70, 91, 92, 106, 114, 140, 141, 142, 257, 263, 264, 14, 15, 16, 17, 37, 99, 100, 199, 200, 19 }
+local function keepMoving()
+    CreateThread(function()
+        while opened == 'quiet' do
+            for _, control in ipairs(MOUSE) do DisableControlAction(0, control, true) end
+            Wait(0)
+        end
+        -- Der letzte Klick soll keinen Schlag oder Schuss auslösen.
+        local last = GetGameTimer() + 250
+        while GetGameTimer() < last do
+            for _, control in ipairs(MOUSE) do DisableControlAction(0, control, true) end
+            Wait(0)
+        end
+    end)
 end
 
-function OpenLocker()
+-- quiet: kein weicher Hintergrund, das HUD bleibt. move: Laufen geht weiter (nur ohne Eingabefelder).
+function Show(kind, data, quiet, move)
+    if not uiReady or not playing or opened or IsNuiFocused() or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) then return end
+    opened = quiet and 'quiet' or 'window'
+    SetNuiFocus(true, true)
+    if quiet then
+        if move then SetNuiFocusKeepInput(true) end
+        keepMoving()
+    else
+        TriggerScreenblurFadeIn(200)
+        setHud(true)
+    end
+    SendNUIMessage({ action = kind, data = data })
+    return true
+end
+function IsOpen() return opened ~= false end
+
+function OpenLocker(place)
     if asking or opened then return end
     asking = true
-    local data, err = Core.Await('rp_emergency:locker')
+    local data, err = Core.Await('rp_emergency:locker', place)
     asking = false
     if not data then return Notice(err) end
-    show('locker', data)
+    Show('locker', data)
 end
 
 RegisterCommand('einsatz', function()
     if opened or IsNuiFocused() or Police.isCuffed() then return end
-    if not Dept() then return end -- die Taste gehört sonst niemandem
+    if State.job.name ~= 'medic' then return end -- die Polizei nutzt das Rad
     if not OnDuty() then return Notice('off_duty') end
-    show('tools', { job = State.job.name, label = Dept().label, offences = Config.Offences, maxFine = Config.MaxFine, maxMinutes = Config.MaxJailMinutes })
+    Show('tools', { job = 'medic', label = Dept().label }, true)
 end, false)
-RegisterKeyMapping('einsatz', 'Einsatzmenü (Polizei, Rettungsdienst)', 'keyboard', 'F5')
+RegisterKeyMapping('einsatz', 'Einsatzmenü (Rettungsdienst)', 'keyboard', 'F5')
 
 RegisterNUICallback('ready', function(_, cb) uiReady = true cb({ ok = true }) end)
 RegisterNUICallback('close', function(_, cb) cb({ ok = true }) HideWindow() end)
 
 -- Wer und was steht neben mir? Der Server prüft es noch einmal.
-local function nearest()
+function Nearest()
     local ped = PlayerPedId()
     local own, person, personGap = GetEntityCoords(ped), nil, nil
     for _, player in ipairs(GetActivePlayers()) do
@@ -75,7 +104,7 @@ local function nearest()
     end
     return { person = person or false, vehicle = vehicle and NetworkGetNetworkIdFromEntity(vehicle) or false }
 end
-RegisterNUICallback('nearest', function(_, cb) cb({ ok = true, data = nearest() }) end)
+RegisterNUICallback('nearest', function(_, cb) cb({ ok = true, data = Nearest() }) end)
 
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
@@ -84,10 +113,15 @@ for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'cuff', 'escort', '
 -- Hier verschwindet das Fenster zuerst, das Ergebnis kommt als Hinweis.
 local CLOSES = { escort = true, seat = true, store = true, revive = true, heal = true }
 local RESULTS = {
+    no_handcuffs = 'Du hast keine Handschellen dabei. Die gibt es in der Waffenkammer.', has_license = 'Die Person hat schon einen Waffenschein dabei.', rank_locked = 'Dafür ist dein Rang noch zu niedrig.',
+    not_jailed = 'Die Person sitzt nicht in Haft.', not_registered = 'Dieses Fahrzeug ist nicht gemeldet.', occupied = 'Im Fahrzeug sitzt noch jemand.', is_service = 'Dienst- und Firmenfahrzeuge kannst du nicht beschlagnahmen.',
+    no_space = 'Die Person hat keinen Platz dafür.',
     no_medkit = 'Du brauchst einen Verbandskasten. Den gibt es am Spind.', no_bandage = 'Du brauchst einen Verband. Den gibt es am Spind.', healthy = 'Die Person ist nicht verletzt.',
     not_down = 'Die Person ist bei Bewusstsein.', person_down = 'Die Person ist bewusstlos.', nobody_near = 'Die Person ist nicht mehr neben dir.', in_vehicle = 'Das geht nur zu Fuß.',
     no_vehicle = 'Hier steht kein Fahrzeug.', hands_busy = 'Du führst schon jemanden.', not_cuffed = 'Die Person trägt keine Handschellen.',
 }
+
+function Fail(err) Notice(RESULTS[err] or err) end
 
 RegisterNUICallback('ask', function(data, cb)
     local name = tostring(data.name)
@@ -166,7 +200,7 @@ CreateThread(function()
     if not playing and Core.IsCharacterLoaded() and not DoesCamExist(GetRenderingCam()) then hello() end
     while true do
         Wait(300)
-        if opened and (IsEntityDead(PlayerPedId()) or not IsScreenFadedIn()) then HideWindow() end
+        if opened and (IsEntityDead(PlayerPedId()) or Police.isCuffed() or not IsScreenFadedIn()) then HideWindow() end
     end
 end)
 
@@ -174,9 +208,5 @@ AddEventHandler('onResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end
     Station.reset()
     Police.reset()
-    if opened then
-        SetNuiFocus(false, false)
-        TriggerScreenblurFadeOut(0)
-        setHud(false)
-    end
+    HideWindow()
 end)

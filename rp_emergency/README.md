@@ -1,4 +1,4 @@
-# rp_emergency 1.0.0
+# rp_emergency 1.1.0
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
@@ -8,8 +8,10 @@ Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.11.0, rp_vehicles 1.2
 - Erster Chef: `/job <SpielerID> police 5` oder `/job <SpielerID> medic 5` (Admin). Danach stellt der Chef im Chefbüro selbst ein, der andere muss zustimmen.
 
 ## Tasten
-- **E** am Spind: Dienst, Uniform, Ausrüstung, Dienstwagen, Asservatenkammer. Am Stellplatz: Dienstwagen abgeben.
-- **F5**: Einsatzmenü mit Person, Fahrzeug, Akte, Notrufe. Die Rechte prüft immer der Server.
+- **E** bei der Polizei: in der Umkleide nur Kleidung (Uniform oder Zivil beginnt den Dienst, eigene Kleidung beendet ihn), in der Waffenkammer Ausrüstung und Asservatenkammer, hinten an der Garage Dienstwagen ausleihen. Im Wagen auf dem Hof: zurückgeben.
+- **E** beim Rettungsdienst: alles am Spind.
+- **Alt** (nur Polizei): Rad mit allen Aktionen für die Person oder das Fahrzeug neben dir. Man kann dabei weiterlaufen. Noch einmal Alt, Esc oder die Mitte schließt es, Rechtsklick geht zurück.
+- **F5** (nur Rettungsdienst): Einsatzmenü. Die Rechte prüft immer der Server.
 - **G**: letzten Notruf auf der Karte markieren. Wer bewusstlos ist, ruft damit den Rettungsdienst.
 - Notruf im Handy: 911 Polizei, 912 Rettungsdienst.
 
@@ -21,7 +23,7 @@ Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.11.0, rp_vehicles 1.2
 - Mit Handschellen sind Inventar und Handy gesperrt.
 - Bewusstlos: ist ein Medic im Dienst, kann man nach 5 Minuten selbst im Krankenhaus aufwachen, sonst nach 20 Sekunden. Wiederbeleben braucht einen Verbandskasten, Versorgen einen Verband.
 
-Orte, Ränge, Ausrüstung, Fahrzeuge, Uniformen, Strafen und Zeiten stehen in `shared/config.lua`.
+Ein eigener Ort `armory` oder `desk` in der Config trennt Waffenkammer und Dienstwagen vom Spind. Orte, Ränge, Ausrüstung, Fahrzeuge, Uniformen, Strafen und Zeiten stehen in `shared/config.lua`.
 
 ## Für andere Skripte (Server)
 - `exports.rp_emergency:AddCall(job, { title, text, coords })`: Notruf an alle im Dienst, zum Beispiel bei einem Überfall. `job` ist `police` oder `medic`.

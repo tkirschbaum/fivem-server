@@ -1,7 +1,7 @@
 Config = {}
 
--- Beide Berufe. locker = Spind und Ausrüstung, office = Chefbüro (rp_jobs), garage = hier gibt man den Dienstwagen ab,
--- spots = hier steht ein neuer. Ausrüstung mit loan gehört dem Staat und geht bei Dienstende zurück.
+-- Beide Berufe. locker = Umkleide, armory = Waffenkammer, desk = Dienstwagen ausleihen (fehlt eins davon, gibt es alles am Spind),
+-- office = Chefbüro (rp_jobs), garage = hier gibt man den Dienstwagen ab, spots = hier steht ein neuer. Ausrüstung mit loan gehört dem Staat und geht bei Dienstende zurück.
 Config.Departments = {
     police = {
         label = 'Polizei',
@@ -10,6 +10,8 @@ Config.Departments = {
         blip = { sprite = 60, colour = 29, label = 'Polizeiwache' },
         account = true, -- Firmenkasse, hier landen die Bußgelder
         locker = { x = 452.6, y = -992.8, z = 30.69 },
+        armory = { x = 451.7, y = -980.1, z = 30.69 },
+        desk = { x = 454.6, y = -1017.4, z = 28.4 },
         office = { x = 448.4, y = -973.2, z = 30.69 },
         garage = { x = 446.0, y = -1020.5, z = 28.4, radius = 16.0 },
         spots = {
