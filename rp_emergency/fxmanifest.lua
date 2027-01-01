@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_emergency'
 description 'Polizei und Medic: Dienst, Ausrüstung, Dienstwagen, Notrufe, Handschellen, Bußgelder, Gefängnis, Wiederbelebung'
-version '1.5.0'
+version '1.6.0'
 
 dependencies {
     '/onesync',
@@ -32,6 +32,7 @@ server_scripts {
     'server/mdt.lua',
     'server/tickets.lua',
     'server/payments.lua',
+    'server/cells.lua',
     'server/jail.lua',
     'server/police.lua',
     'server/medic.lua',
@@ -40,6 +41,7 @@ server_scripts {
 
 client_scripts {
     'client/main.lua',
+    'client/cells.lua',
     'client/station.lua',
     'client/police.lua',
     'client/wheel.lua',

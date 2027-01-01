@@ -1,4 +1,4 @@
-# rp_emergency 1.5.0
+# rp_emergency 1.6.0
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
@@ -32,7 +32,7 @@ Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.13.0, rp_vehicles 1.4
 - Ein geöffneter Strafzettel bleibt links am Rand, auch beim Laufen, in der Bank und am Handy. X oder noch einmal benutzen legt ihn weg.
 - Ein Strafzettel wird überwiesen, in der Bank oder mit dem Handy, an die IBAN aus `Config.PoliceAccount` und mit dem Verwendungszweck vom Zettel (`SZ-00012`). Dann ist er sofort verbucht, auch nach der Frist, und die Fahndung deswegen endet. Teilbeträge zählen zusammen. Ohne richtigen Zweck ist das Geld trotzdem in der Kasse, bis zur Zuordnung bleibt der Strafzettel offen.
 - Geld aus der Kasse gibt es nur bar für die Zwecke in `payouts` und mit Begründung. Auszahlen darf im Chefbüro der Chief, ist er nicht im Dienst der Nächsthöhere, und so weiter. Alle Kollegen im Dienst bekommen eine Meldung. Offene Bußgelder aus Version 1.0 werden weiter von selbst abgebucht.
-- Gefängnis: höchstens 60 echte Minuten, es zählt nur Zeit im Spiel.
+- Gefängnis: höchstens 60 echte Minuten, es zählt nur Zeit im Spiel. Die Zellentür schließt beim Einsperren von selbst ab und geht auf, wenn die letzte Person darin frei ist. Die Polizei kann jede Zelle an der Tür auf- und abschließen (E oder Rad). Wer schon in einer Zelle steht, bleibt in dieser.
 - Mit Handschellen sind Inventar und Handy gesperrt.
 - Bewusstlos: ist ein Medic im Dienst, kann man nach 5 Minuten selbst im Krankenhaus aufwachen, sonst nach 20 Sekunden. Wiederbeleben braucht einen Verbandskasten, Versorgen einen Verband.
 

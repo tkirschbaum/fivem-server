@@ -31,6 +31,8 @@ local function context(dept)
     local ped = PlayerPedId()
     local own, vehicle = GetEntityCoords(ped), GetVehiclePedIsIn(ped, false)
     if vehicle == 0 then
+        local cell = State.job.name == 'police' and OnDuty() and Cells.near(own)
+        if cell then return { text = Cells.label(cell), run = function() Cells.toggle(cell) end } end
         local action, best
         for _, place in ipairs(PLACES) do
             local point = dept[place[1]]
@@ -84,7 +86,7 @@ RegisterCommand('dienst', function()
     running = false
     if not ok then print('^1[rp_emergency] ' .. tostring(err) .. '^7') end
 end, false)
-RegisterKeyMapping('dienst', 'Dienst: Spind, Dienstwagen abstellen', 'keyboard', 'E')
+RegisterKeyMapping('dienst', 'Dienst: Spind, Zellentür, Dienstwagen abstellen', 'keyboard', 'E')
 
 -- Uniform. Sie liegt nur über der eigenen Kleidung, im Inventar ändert sich nichts.
 local function parts()

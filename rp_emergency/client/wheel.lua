@@ -67,6 +67,8 @@ local function policeEntries(context)
     add(car, 'impound', 'Abschleppen', 'tow', nil, fees)
     add(list, 'car', 'Fahrzeug prüfen', 'car', not vehicle and 'Kein Fahrzeug in der Nähe', car)
     add(list, 'mdt', 'Polizeicomputer', 'computer')
+    local cell = not context.seated and Cells.near(GetEntityCoords(PlayerPedId()))
+    if cell then table.insert(list, 1, { id = 'cell:' .. cell, label = Cells.label(cell), icon = Cells.isLocked(cell) and 'key' or 'lock' }) end
     return list
 end
 
@@ -128,6 +130,8 @@ end
 local function choose(id, context)
     local call = tonumber(id:match('^call:(%d+)$'))
     if call then return takeCall(call) end
+    local cell = tonumber(id:match('^cell:(%d+)$'))
+    if cell then return Cells.toggle(cell) end
     local fee = Config.ImpoundFees[tonumber(id:match('^fee:(%d+)$'))]
     if fee then return done('vehicle:impound', 'Das Fahrzeug wurde abgeschleppt.', context.vehicle, { fee = fee }) end
     if ACTIONS[id] then ACTIONS[id](context.person, context.vehicle) end

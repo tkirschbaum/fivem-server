@@ -106,7 +106,12 @@ Config.Map = { left = -4140.0, top = 8400.0, tile = 4500.0, columns = 2, rows = 
 Config.Jail = {
     reach = 60.0,               -- so nah muss man an der Wache sein, um jemanden einzusperren
     radius = 3.2,               -- weiter kommt man in der Zelle nicht
-    cells = { { x = 459.7, y = -994.3, z = 24.91, h = 270.0 }, { x = 459.7, y = -998.0, z = 24.91, h = 270.0 }, { x = 459.7, y = -1001.6, z = 24.91, h = 270.0 } },
+    doorReach = 1.8,            -- so nah an der Zellentür kann die Polizei auf- und abschließen
+    cells = { -- door = Mitte der Gittertür
+        { x = 459.7, y = -994.3, z = 24.91, h = 270.0, door = { x = 461.81, y = -993.76, z = 25.06 } },
+        { x = 459.7, y = -998.0, z = 24.91, h = 270.0, door = { x = 461.81, y = -998.31, z = 25.06 } },
+        { x = 459.7, y = -1001.6, z = 24.91, h = 270.0, door = { x = 461.81, y = -1001.95, z = 25.06 } },
+    },
     release = { x = 428.2, y = -981.0, z = 30.71, h = 90.0 },
 }
 
