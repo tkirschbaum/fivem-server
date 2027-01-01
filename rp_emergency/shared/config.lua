@@ -97,6 +97,9 @@ Config.MaxFine = 25000
 Config.MaxJailMinutes = 60      -- echte Minuten, zählen nur im Spiel
 Config.ImpoundFees = { 250, 500, 1000 }
 
+-- Karte im Polizeicomputer: die sechs Kacheln der Spielkarte, left und top = Ecke links oben in der Welt
+Config.Map = { left = -4140.0, top = 8400.0, tile = 4500.0, columns = 2, rows = 3, dict = 'minimap_%d_%d' } -- Zeile, Spalte
+
 Config.Jail = {
     reach = 60.0,               -- so nah muss man an der Wache sein, um jemanden einzusperren
     radius = 3.2,               -- weiter kommt man in der Zelle nicht

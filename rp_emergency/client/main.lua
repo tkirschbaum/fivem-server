@@ -30,6 +30,7 @@ function HideWindow()
         setHud(false)
     end
     SendNUIMessage({ action = 'close' })
+    Mdt.closed()
 end
 
 -- Umsehen, Schießen, Schlagen, Zielen, Waffenrad, Pausemenü, Figurenrad: gehört der Maus, solange etwas offen ist
@@ -109,7 +110,7 @@ RegisterNUICallback('nearest', function(_, cb) cb({ ok = true, data = Nearest() 
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
 for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'cuff', 'escort', 'seat', 'search', 'take', 'identify', 'license', 'fine', 'jail', 'free',
-    'vehicle:check', 'vehicle:unlock', 'vehicle:impound', 'records:search', 'records:view', 'calls', 'calls:take' }) do ALLOWED[name] = true end
+    'vehicle:check', 'vehicle:unlock', 'vehicle:impound', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'calls', 'calls:take' }) do ALLOWED[name] = true end
 -- Hier verschwindet das Fenster zuerst, das Ergebnis kommt als Hinweis.
 local CLOSES = { escort = true, seat = true, store = true, revive = true, heal = true }
 local RESULTS = {

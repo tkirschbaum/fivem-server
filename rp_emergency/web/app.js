@@ -209,18 +209,6 @@ const medicPerson = () => [
     el('p', { class: 'ui-muted note' }, 'Wiederbeleben verbraucht einen Verbandskasten, Versorgen einen Verband.'),
 ];
 
-function recordSearch() {
-    if (sub === 'record') return [...recordNodes(extra), back()];
-    const search = async () => { if (waiting) return; const result = await ask('records:search', form.name); if (result !== null) view = list(result); render(); };
-    return [
-        el('div', { class: 'search' }, input('name', 'Vor- oder Nachname', { maxlength: 60, onkeydown: (event) => { if (event.key === 'Enter') search(); } }), button('Suchen', search, 'ui-btn--primary', { 'data-id': 'find' })),
-        ...notices(),
-        view && (view.length ? el('div', { class: 'ui-list' }, view.map((person) => el('button', {
-            class: 'ui-item', type: 'button', 'data-id': `r-${person.id}`, onclick: async () => { if (waiting) return; const result = await ask('records:view', person.id); if (result !== null) { sub = 'record'; extra = result; } render(); },
-        }, text(person.name, `Geboren ${UI.date(person.birthdate)}`)))) : empty('Niemand mit diesem Namen.')),
-    ];
-}
-
 function callNodes() {
     const calls = list(view);
     if (!calls.length) return [...notices(), empty('Keine Notrufe.')];
@@ -232,7 +220,6 @@ function callNodes() {
 
 function toolsBody() {
     if (data.page) return pageBody();
-    if (tab === 'records') return recordSearch();
     if (waiting && !view) return [empty('Einen Moment …')];
     if (tab === 'calls') return callNodes();
     if (!view) return [...notices(), empty('Stell dich direkt neben die Person.'), button('Noch einmal schauen', load, '', { 'data-id': 'again' })];
@@ -244,7 +231,7 @@ function toolsBody() {
 const TABS = {
     // Mit eigenem Ort (Umkleide, Waffenkammer, Garage) zeigt das Fenster nur das Passende.
     locker: () => (data.place ? [[{ locker: 'duty', armory: 'equip', desk: 'cars' }[data.place], '']] : [['duty', 'Dienst'], ['equip', 'Ausrüstung'], ['cars', 'Dienstwagen']]),
-    tools: () => (data.page ? [[data.page, '']] : data.job === 'police' ? [['records', 'Akte'], ['calls', 'Notrufe']] : [['person', 'Person'], ['calls', 'Notrufe']]),
+    tools: () => (data.page ? [[data.page, '']] : [['person', 'Person'], ['calls', 'Notrufe']]),
 };
 
 function choose(key) {
@@ -254,7 +241,7 @@ function choose(key) {
     form = {};
     render();
     if (data.page) { sub = data.page; extra = data.view; view = key === 'penalty' || key === 'vehicle' ? data.view : { id: data.person, cuffed: true }; render(); return; }
-    if (kind === 'tools' && key !== 'records') load();
+    if (kind === 'tools') load();
 }
 
 const SUBTITLES = { locker: 'Umkleide', armory: 'Waffenkammer', desk: 'Dienstwagen', penalty: 'Strafe', search: 'Durchsuchung', record: 'Personalien', vehicle: 'Fahrzeug' };
@@ -292,7 +279,7 @@ async function open(name, value) {
 }
 UI.on('locker', (value) => open('locker', value));
 UI.on('tools', (value) => open('tools', value));
-UI.on('close', () => { kind = null; $('window').hidden = $('wheel').hidden = true; });
+UI.on('close', () => { kind = null; closeMdt(); $('window').hidden = $('wheel').hidden = true; });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && kind) close(); });
 
 // Anzeigen über dem Spiel -----------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 -- Polizei, Medic und Chefbüro gegen echte MariaDB. Ausführen wie tests/rp_jobs.
 dofile 'vehicles_env.lua' FX.quiet = not os.getenv 'LAUT'
 FX.con:execute("SET NAMES utf8mb4") FX.over.SetConvarReplicated = function() end FX.over.GetVehicleNumberPlateText = function(e) return 'NPC 1' end
-for _, t in ipairs { 'police_records','police_jail','job_account_log','job_accounts','job_experience','job_members','phone_contacts','phone_messages','phone_calls','phones','bank_accounts','dealer_orders','shop_orders','weapon_licenses' } do FX.con:execute('DROP TABLE IF EXISTS ' .. t) end
+for _, t in ipairs { 'police_report_people','police_reports','police_records','police_jail','job_account_log','job_accounts','job_experience','job_members','phone_contacts','phone_messages','phone_calls','phones','bank_accounts','dealer_orders','shop_orders','weapon_licenses' } do FX.con:execute('DROP TABLE IF EXISTS ' .. t) end
 dropTables() boot() startVehicles()
 FX.resource('rp_bank', { 'rp_core/import.lua','rp_bank/shared/config.lua','rp_bank/server/accounts.lua','rp_bank/server/main.lua','rp_bank/server/api.lua' })
 FX.resource('rp_voice', { 'rp_core/import.lua','rp_voice/server/main.lua' }) FX.run(1500)
@@ -9,7 +9,7 @@ FX.resource('rp_shops', { 'rp_core/import.lua','rp_shops/shared/config.lua','rp_
 local F = { 'rp_core/import.lua','rp_phone/shared/config.lua' } for _, n in ipairs { 'database','phones','sessions','services','messages','calls','bank','main' } do F[#F+1] = 'rp_phone/server/' .. n .. '.lua' end FX.resource('rp_phone', F) FX.run(2000)
 local J = { 'rp_core/import.lua','rp_jobs/shared/config.lua','rp_jobs/shared/places.lua','rp_jobs/shared/haulage.lua' } for _, n in ipairs { 'storage','jobs','company','shift','parcel','trash','taxi','truck','boss','main','api' } do J[#J+1] = 'rp_jobs/server/' .. n .. '.lua' end
 FX.resource('rp_jobs', J) FX.run(2000)
-local M = { 'rp_core/import.lua','rp_emergency/shared/config.lua' } for _, n in ipairs { 'base','station','calls','records','jail','police','medic','main' } do M[#M+1] = 'rp_emergency/server/' .. n .. '.lua' end
+local M = { 'rp_core/import.lua','rp_emergency/shared/config.lua' } for _, n in ipairs { 'base','station','calls','records','mdt','jail','police','medic','main' } do M[#M+1] = 'rp_emergency/server/' .. n .. '.lua' end
 local em = FX.resource('rp_emergency', M) FX.run(3000)
 local C, D = em.Config, em.Config.Departments
 local pass = 0
@@ -53,7 +53,7 @@ local m4 = core('GetMoney', 4, 'bank') err('Betrag', 'invalid_amount', A(2, 'fin
 eq(ok(A(2, 'fine', 4, { amount = 200, reason = 'Zu schnell gefahren' }), 'Bußgeld').paid, true, 'bezahlt') eq(core('GetMoney', 4, 'bank'), m4 - 200, 'abgebucht') eq(X('rp_jobs', 'GetBalance', 'police'), 260, 'in der Kasse')
 eq(A(2, 'fine', 4, { amount = 20000, reason = 'Mord' }).paid, false, 'offen') local r = ok(A(2, 'identify', 4), 'Akte') eq(r.open, 20000, 'offen') eq(#r.entries, 2, 'Einträge') eq(r.birthdate, '1990-01-02', 'Geburtstag') eq(r.license, false, 'kein Schein')
 core('AddMoney', 4, 'bank', 30000, 'Test') FX.run(11 * 60000) eq(n('SELECT COUNT(*) n FROM police_records WHERE paid=0'), 0, 'später bezahlt') eq(X('rp_jobs', 'GetBalance', 'police'), 20260, 'Kasse')
-err('kurz', 'search_short', A(2, 'records:search', 'x')) ok(#A(2, 'records:search', 'max mus') >= 4, 'gefunden') eq(#A(2, 'records:search', '%%%'), 0, 'kein Platzhalter') ok(A(2, 'records:view', id[4]).entries, 'ansehen')
+ ok(#A(2, 'mdt:people', 'max mus') >= 4, 'gefunden') eq(#A(2, 'mdt:people', '%%%'), 0, 'kein Platzhalter') ok(A(2, 'mdt:person', id[4]).entries, 'ansehen')
 -- Waffenschein
 err('Rang', 'rank_locked', A(2, 'license', 4)) ok(A(1, 'license', 4), 'Schein') err('schon', 'has_license', A(1, 'license', 4)) eq(A(2, 'identify', 4).license, true, 'dabei')
 -- Fahrzeuge
@@ -68,6 +68,17 @@ at(4, L, 1) ok(A(2, 'cuff', 4), 'an') ok(A(2, 'jail', 4, { minutes = 5, reason =
 -- Notruf
 ok(ask(3, 'rp_phone:open', {}), 'Handy') FX.run(900) ok(ask(3, 'rp_phone:send', { to = 911, text = 'Hilfe, Überfall' }), 'Notruf') FX.run(500) local call = ok(last('rp_emergency:client:call', 2), 'kommt an') eq(call.text, 'Hilfe, Überfall', 'Text') eq(#A(2, 'calls'), 1, 'Liste') FX.run(900) ok(ask(3, 'rp_phone:send', { to = 911, text = 'schnell' }), 'noch eine') FX.run(500) eq(#A(2, 'calls'), 1, 'ein Einsatz')
 ok(A(2, 'calls:take', call.id), 'übernehmen') err('schon', 'call_taken', A(1, 'calls:take', call.id)) FX.run(500) ok(n("SELECT COUNT(*) n FROM phone_messages WHERE text LIKE 'Eine Streife%'") == 1, 'Antwort') FX.run(900) ok(ask(3, 'rp_phone:send', { to = 912, text = 'Aua' }), 'Medic') FX.run(500) ok(n("SELECT COUNT(*) n FROM phone_messages WHERE text LIKE '%niemand im Dienst%'") == 1, 'keiner da') eq(last('rp_emergency:client:call', 1).id, call.id, 'nicht an Polizei') ok(em.exports.rp_emergency and X('rp_emergency', 'AddCall', 'police', { title = 'Alarm', coords = L }), 'Schnittstelle')
+-- Polizeicomputer
+err('Zivilist', 'no_department', A(4, 'mdt:people', '')) ok(#A(2, 'mdt:people', '') >= 4, 'alle Bürger von selbst')
+local mine = X('rp_vehicles', 'CreateVehicle', id[4], 'asea', {}) local pl = X('rp_vehicles', 'GetVehicle', mine).plate local list = A(2, 'mdt:vehicles', pl:lower()) eq(#list, 1, 'Kennzeichen') eq(list[1].state, 'In der Garage', 'Standort') local who = core('GetCharacter', 4) eq(list[1].owner, who.name, 'Halter') ok(#A(2, 'mdt:vehicles', who.name) >= 1, 'über den Halter') ok(#A(2, 'mdt:vehicles', '') >= 1, 'neueste')
+for _, v in ipairs(A(2, 'mdt:vehicles', '')) do ok(v.id > 0, 'keine Dienstwagen') end
+FX.con:execute(([[INSERT INTO shop_orders (status, character_id, payer_id, account, shop, total, items) VALUES ('done', %d, %d, 'cash', 'x', 5, '[{"name":"weapon_pistol","count":1,"meta":{"serial":"QWE-123456"}},{"name":"water","count":1,"meta":{}}]'), ('cancelled', %d, %d, 'cash', 'x', 5, '[{"name":"weapon_pistol","count":1,"meta":{"serial":"NIE-000000"}}]')]]):format(id[4], id[4], id[4], id[4]))
+local w = A(2, 'mdt:weapons', 'qwe-12') eq(#w, 1, 'Seriennummer') eq(w[1].owner, who.name, 'Käufer') eq(#A(2, 'mdt:weapons', 'NIE-'), 0, 'nicht verkauft') eq(#A(2, 'mdt:weapons', who.name), 1, 'über den Käufer') eq(#A(2, 'mdt:weapons', "%' OR 1=1 --"), 0, 'kein SQL')
+err('Titel', 'report_title', A(2, 'mdt:report:save', { title = 'x' })) err('Text', 'report_body', A(2, 'mdt:report:save', { title = 'Überfall', body = 'kurz' }))
+local rep = ok(A(2, 'mdt:report:save', { title = 'Überfall', body = 'Der Täter floh zu Fuß.', people = { id[4], id[4], 99999, 'x' } }), 'Bericht') local r1 = A(2, 'mdt:report', rep.id) eq(#r1.people, 1, 'Beteiligte') eq(r1.edit, true, 'eigener') eq(#A(2, 'mdt:reports', 'überf'), 1, 'suchen')
+local pv = ok(A(2, 'mdt:person', id[4]), 'Akte') eq(#pv.vehicles, #X('rp_vehicles', 'GetVehicles', id[4]), 'Autos') eq(#pv.weapons, 1, 'Waffe') eq(#pv.reports, 1, 'Bericht') eq(pv.reports[1].id, rep.id, 'Nummer')
+ok(A(1, 'mdt:report:save', { id = rep.id, title = 'Überfall Laden', body = 'Der Täter floh zu Fuß.', people = {} }), 'Leitung ändert') eq(#A(2, 'mdt:report', rep.id).people, 0, 'entfernt') local r2 = ok(A(1, 'mdt:report:save', { title = 'Chefsache', body = 'Nur für die Leitung.' }), 'zweiter') err('fremd', 'not_yours', A(2, 'mdt:report:delete', r2.id)) ok(A(1, 'mdt:report:delete', rep.id), 'löschen') err('weg', 'report_gone', A(2, 'mdt:report', rep.id)) eq(#A(2, 'mdt:reports', ''), 1, 'einer bleibt')
+local un = A(2, 'mdt:units') eq(#un, 2, 'Kollegen') eq(un[1].me or un[2].me, true, 'ich')
 -- Dienstende: Geliehenes weg, letzter Polizist löst Handschellen
 ok(A(2, 'cuff', 4), 'an') ok(A(1, 'duty', false), 'Chef geht') eq(X('rp_inventory', 'IsRestrained', 4), true, 'noch fest') ok(A(2, 'duty', false), 'Ende') eq(X('rp_inventory', 'IsRestrained', 4), false, 'gelöst') for _, i in ipairs { 'handcuffs','weapon_combatpistol','weapon_stungun' } do eq(items(2, i), 0, i) end for _, i in ipairs(ex('GetItems', 2)) do ok(not i.meta.issue, 'zurück') end eq(items(2, 'weapon_knife'), 1, 'Eigenes bleibt')
 -- Ohne Abmelden weg

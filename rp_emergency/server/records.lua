@@ -42,17 +42,3 @@ function Records.view(characterId)
         license = src and GetResourceState('rp_shops') == 'started' and exports.rp_shops:HasWeaponLicense(src) == true or false,
     }
 end
-
-Do.on('police', 'records:search', function(_, _, _, text)
-    text = tostring(text or ''):gsub('^%s+', ''):gsub('%s+$', '')
-    if #text < 3 or #text > 60 then return false, 'search_short' end
-    local pattern = '%' .. text:gsub('[\\%%_]', '\\%0') .. '%'
-    local ok, rows = DB.run('query', "SELECT id, CONCAT(firstname, ' ', lastname) AS name, DATE_FORMAT(birthdate, '%Y-%m-%d') AS birthdate FROM characters WHERE deleted_at IS NULL AND CONCAT(firstname, ' ', lastname) LIKE ? ORDER BY lastname, firstname LIMIT 8", { pattern })
-    if not ok then return false, 'database_error' end
-    return rows or {}
-end)
-Do.on('police', 'records:view', function(_, _, _, id)
-    id = math.tointeger(tonumber(id))
-    if not id then return false, 'invalid_data' end
-    return Records.view(id)
-end)

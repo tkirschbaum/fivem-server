@@ -37,6 +37,23 @@ function DB.start()
             reason VARCHAR(80) NOT NULL,
             CONSTRAINT fk_police_jail_character FOREIGN KEY (character_id) REFERENCES characters (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_reports (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            officer_id INT UNSIGNED NOT NULL,
+            title VARCHAR(80) NOT NULL,
+            body TEXT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            deleted_at TIMESTAMP NULL DEFAULT NULL,
+            CONSTRAINT fk_police_reports_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_report_people (
+            report_id INT UNSIGNED NOT NULL,
+            character_id INT UNSIGNED NOT NULL,
+            PRIMARY KEY (report_id, character_id),
+            KEY ix_police_report_people_character (character_id),
+            CONSTRAINT fk_police_report_people_report FOREIGN KEY (report_id) REFERENCES police_reports (id),
+            CONSTRAINT fk_police_report_people_character FOREIGN KEY (character_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
     }) do while not DB.run('query', sql) do Wait(5000) end end
     DB.ready = true
 end

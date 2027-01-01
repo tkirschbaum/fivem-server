@@ -32,7 +32,7 @@ function PAGES.root()
         add('penalty', 'Strafe', p, function() window('penalty', person) end)
     end
     add('vehicle', 'Fahrzeug', near.vehicle, nil, 'vehicle')
-    add('desk', 'Akten und Notrufe', true, function() Show('tools', { job = 'police', label = 'Polizei' }, true) end)
+    add('mdt', 'Polizeicomputer', true, function() Mdt.open() end)
     return list
 end
 function PAGES.papers()
