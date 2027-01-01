@@ -1,0 +1,2 @@
+CREATE TABLE characters (id INT UNSIGNED PRIMARY KEY) ENGINE=InnoDB;
+INSERT INTO characters VALUES (1), (2), (3);
