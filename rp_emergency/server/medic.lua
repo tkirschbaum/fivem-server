@@ -18,6 +18,9 @@ Do.on('any', 'help', function(src)
 end)
 AddEventHandler('playerDropped', function() helped[source] = nil end)
 
+-- Aus rp_injuries: Blutet jemand, hilft erst ein Verband.
+function Bleeding(src) return GetResourceState('rp_injuries') == 'started' and exports.rp_injuries:IsBleeding(src) == true end
+
 -- Erst die Bewegung, dann prüft der Server alles noch einmal und verbraucht das Material.
 local function treat(name, item, seconds, wanted, apply)
     Do.on('medic', name, function(src, _, _, target)
@@ -44,7 +47,7 @@ local function treat(name, item, seconds, wanted, apply)
     end)
 end
 
-treat('revive', 'medkit', Config.Down.reviveSeconds, function(id) return not IsDown(id) and 'not_down' or nil end, function(id)
+treat('revive', 'medkit', Config.Down.reviveSeconds, function(id) return not IsDown(id) and 'not_down' or Bleeding(id) and 'bleeding' or nil end, function(id)
     helped[id] = nil
     TriggerClientEvent('rp_emergency:client:revive', id, Config.Down.reviveHealth)
     Notice(id, 'Du wurdest wiederbelebt.')

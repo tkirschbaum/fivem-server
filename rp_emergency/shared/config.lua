@@ -63,7 +63,10 @@ Config.Departments = {
             { label = 'Notarzt', wage = 3600, rights = { 'hire' } },
             { label = 'Chefarzt', wage = 4000, rights = { 'hire' } },
         },
-        equipment = { { item = 'medkit', count = 4, loan = true }, { item = 'bandage', count = 10 }, { item = 'weapon_flashlight', count = 1, loan = true } },
+        equipment = {
+            { item = 'medkit', count = 4, loan = true }, { item = 'bandage', count = 10 }, { item = 'forceps', count = 1, loan = true }, { item = 'suture_kit', count = 5, loan = true },
+            { item = 'splint', count = 5, loan = true }, { item = 'burn_gel', count = 5, loan = true }, { item = 'painkillers', count = 5, loan = true }, { item = 'weapon_flashlight', count = 1, loan = true },
+        },
         vehicles = { { model = 'ambulance', label = 'Rettungswagen', rank = 1 } },
         uniform = {
             male = { { 11, 250, 0 }, { 8, 129, 0 }, { 3, 85, 0 }, { 4, 96, 0 }, { 6, 54, 0 }, { 7, 127, 0 }, { 10, 58, 0 } },

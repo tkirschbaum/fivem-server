@@ -1,0 +1,28 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#window { position: absolute; right: 2rem; top: 50%; width: 44rem; max-width: 96vw; transform: translateY(-50%); }
+.patient { display: grid; grid-template-columns: 12rem 1fr; gap: 1.5rem; height: 30rem; max-height: 64vh; }
+.figure { display: grid; justify-items: center; align-content: center; gap: .75rem; }
+.figure svg { height: 24rem; max-height: 52vh; }
+.part { fill: var(--ui-surface); stroke: var(--ui-line); stroke-width: 1.5; transition: fill .15s; }
+.part--hurt { fill: #b98a2f; stroke: #e0b152; cursor: pointer; }
+.part--bleed { fill: var(--ui-red); stroke: #f08a8a; cursor: pointer; }
+.part--on { stroke: #fff; stroke-width: 3; }
+.injuries { display: grid; gap: .5rem; align-content: start; min-width: 0; overflow-y: auto; scrollbar-width: thin; }
+.injury { display: grid; gap: .75rem; padding: .875rem 1rem; border: 1px solid transparent; border-radius: var(--ui-radius); background: var(--ui-surface); }
+.injury--on { border-color: var(--ui-blue); }
+.injury__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.injury__head strong { font-weight: 600; }
+.injury__act { display: flex; align-items: center; gap: .75rem; }
+.injury__act img { width: 2.25rem; height: 2.25rem; object-fit: contain; flex: none; }
+.injury__act .ui-btn { flex: 1; }
+.bleeds { color: var(--ui-red); font-weight: 600; }
+.calm { align-self: center; text-align: center; }
+
+#bleed { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 9rem 1rem rgba(150, 12, 12, .55); animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: .25; } 50% { opacity: .85; } }
+#progress { position: absolute; left: 50%; bottom: 18vh; width: 18rem; display: grid; gap: .5rem; transform: translateX(-50%); text-align: center; }
+.bar { height: .375rem; overflow: hidden; border-radius: 1rem; background: rgba(255, 255, 255, .14); }
+.bar div { width: 0; height: 100%; border-radius: 1rem; background: var(--ui-blue); }
+#hint { position: absolute; left: 50%; bottom: 13vh; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }
+#hint[hidden], #progress[hidden] { display: none; }
+.key { display: inline-block; min-width: 1.5rem; padding: .0625rem .375rem; border: 1px solid var(--ui-line); border-radius: .25rem; background: var(--ui-surface); font-size: .75rem; font-weight: 600; text-align: center; }

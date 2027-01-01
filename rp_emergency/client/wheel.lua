@@ -90,7 +90,8 @@ end
 local function medicEntries(context)
     local p, known, list, open = about(context.person), recentCalls(), {}, {}
     local nobody = context.seated and 'Steig dafür aus' or not context.person and 'Niemand steht neben dir' or not p and 'Einen Moment …' or nil
-    add(list, 'revive', 'Wiederbeleben', 'heart', nobody or not p.down and 'Die Person ist bei Bewusstsein')
+    if GetResourceState('rp_injuries') == 'started' then add(list, 'examine', 'Untersuchen', 'search', context.seated and 'Steig dafür aus' or not context.person and 'Niemand steht neben dir') end
+    add(list, 'revive', 'Wiederbeleben', 'heart', nobody or not p.down and 'Die Person ist bei Bewusstsein' or p.bleeding and 'Stopp zuerst die Blutung')
     add(list, 'heal', 'Verletzungen versorgen', 'hand', nobody or p.down and 'Die Person ist bewusstlos' or p.health >= 100 and 'Die Person ist nicht verletzt')
     local sorted = {}
     for _, taken in ipairs({ false, true }) do -- freie Einsätze zuerst
@@ -116,6 +117,7 @@ local function takeCall(id)
     end
 end
 
+ACTIONS.examine = function(id) exports.rp_injuries:Open(id) end
 ACTIONS.revive = function(id) done('revive', 'Die Person ist wieder bei Bewusstsein.', id) end
 ACTIONS.heal = function(id) done('heal', 'Die Person ist versorgt.', id) end
 

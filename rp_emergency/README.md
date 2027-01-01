@@ -1,4 +1,4 @@
-# rp_emergency 1.6.0
+# rp_emergency 1.7.0
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 

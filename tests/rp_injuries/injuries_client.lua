@@ -1,0 +1,45 @@
+-- Kurzer Lauf des Clients mit nachgebauten Funktionen. Unbekannte Natives liefern nichts und werden am Ende geprüft.
+local V = {} V.__sub = function(a, b) return vector3(a.x - b.x, a.y - b.y, (a.z or 0) - (b.z or 0)) end V.__len = function(a) return math.sqrt(a.x ^ 2 + a.y ^ 2 + a.z ^ 2) end
+V.__index = function(t, k) if k == 'xy' then return vector3(t.x, t.y, 0) end end function vector3(x, y, z) return setmetatable({ x = x, y = y, z = z }, V) end
+local threads, ui, cbs, ev, cmds, sent, now, focus = {}, {}, {}, {}, {}, {}, 0, false
+function CreateThread(f) threads[#threads + 1] = { co = coroutine.create(f), at = now } end function Wait(ms) coroutine.yield(math.max(ms or 0, 1)) end GetGameTimer = function() return now end
+local function run(ms) local stop = now + (ms or 1500) while now < stop do now = now + 50 for i = 1, #threads do local t = threads[i] if t.at <= now and coroutine.status(t.co) ~= 'dead' then local ok, w = coroutine.resume(t.co) if not ok then error(debug.traceback(t.co, w)) end t.at = now + (w or 0) end end end end
+local answers = {}
+Core = { IsCharacterLoaded = function() return true end, Await = function(n, ...) sent[#sent + 1] = { n, ... } local a = answers[n] if type(a) == 'function' then a = a(...) end return table.unpack(a or { false, 'timeout' }) end }
+function joaat(s) local h = 0 for i = 1, #s do h = (h * 31 + s:byte(i)) % 2 ^ 31 end return math.tointeger(h) end
+function RegisterNUICallback(n, f) cbs[n] = f end function RegisterNetEvent(n, f) if f then ev[n] = ev[n] or {} table.insert(ev[n], f) end end AddEventHandler = RegisterNetEvent function fire(n, ...) for _, f in ipairs(ev[n] or {}) do local a = { ... } CreateThread(function() f(table.unpack(a)) end) end run(100) end
+function RegisterCommand(n, f) cmds[n] = f end function SendNUIMessage(m) ui[#ui + 1] = m end function SetNuiFocus(a) focus = a end function IsNuiFocused() return focus end function RegisterKeyMapping() end
+local notices = {} function TriggerEvent(n, d) if n == 'rp_inventory:client:notice' then notices[#notices + 1] = d.text end end function TriggerServerEvent(n) sent[#sent + 1] = { n } end function GetCurrentResourceName() return 'rp_injuries' end function GetResourceState() return 'missing' end
+-- kleine Welt: 1 = Spieler, 100 = Arbeitsfahrzeug
+local ME, CAR, E, nextE = 1, 100, {}, 200 E[ME] = { pos = vector3(0, 0, 0) }
+local no = function() return false end for _, n in ipairs { 'DoesCamExist','IsPauseMenuActive','IsEntityDead' } do _G[n] = no end
+function PlayerPedId() return ME end function GetEntityCoords(e) return assert(E[e], 'Entity fehlt').pos end function DoesEntityExist(e) return E[e] ~= nil end function GetEntityModel(e) return E[e].model end function DeleteEntity(e) E[e] = nil end
+function GetVehiclePedIsIn(p) return E[p].inCar or 0 end function IsPedInAnyVehicle(p) return E[p].inCar ~= nil end function IsPedInVehicle(p, c) return E[p].inCar == c end function GetEntitySpeed(e) return E[e].speed or 0 end function GetPedInVehicleSeat(c, s) for e, d in pairs(E) do if d.inCar == c and d.seat == s then return e end end return 0 end
+function NetworkDoesNetworkIdExist(i) return i == 7 and E[CAR] ~= nil end function NetworkGetEntityFromNetworkId() return CAR end function IsVehicleSeatFree(c, s) return GetPedInVehicleSeat(c, s) == 0 end function IsPedAPlayer(p) return E[p].player == true end
+function GetModelDimensions() return vector3(-1, -4, -1), vector3(1, 4, 1) end function GetOffsetFromEntityInWorldCoords(e, x, y, z) local p = E[e].pos return vector3(p.x + x, p.y + y, p.z + z) end
+local function make(model, x, y, z) nextE = nextE + 1 E[nextE] = { pos = vector3(x, y, z), model = model } return nextE end function CreateObject(m, x, y, z) return make(m, x, y, z) end function CreatePed(_, m, x, y, z) return make(m, x, y, z) end function IsEntityAttached() return false end
+function TaskEnterVehicle(p, c, _, s) E[p].inCar, E[p].seat = c, s end function TaskLeaveVehicle(p) E[p].inCar, E[p].seat = nil, nil end function SetPedIntoVehicle(p, c, s) TaskEnterVehicle(p, c, 0, s) end
+local objects = {} function GetGamePool() return objects end function HasModelLoaded() return true end HasAnimDictLoaded = HasModelLoaded IsScreenFadedIn = HasModelLoaded function IsEntityPlayingAnim() return true end function GetSafeCoordForPed() return false end
+local blips, nb = {}, 0 function AddBlipForCoord(x, y, z) nb = nb + 1 blips[nb] = { x = x } return nb end function RemoveBlip(b) assert(blips[b], 'Blip doppelt weg') blips[b] = nil end function GetStreetNameFromHashKey() return 'Teststraße' end function GetNthClosestVehicleNodeWithHeading(x, y, z) return true, vector3(x, y, z), 0.0 end
+local unknown = {} setmetatable(_G, { __index = function(_, k) if type(k) == 'string' and k:match '^[A-Z][a-z]+[A-Z]' then unknown[k] = true return function() end end end })
+-- Ab hier: rp_injuries
+GetResourceState = function() return 'started' end local rad, opened_ exports = setmetatable({ rp_wheel = { Register = function(_, id, d) assert(id == 'health') rad = d end } }, { __call = function(_, n, f) if n == 'Open' then opened_ = f end end })
+function GetPlayerServerId() return 1 end function PlayerId() return 0 end local hp, dead, falling, burning, bone, aim, clip, cam = 200, false, false, false, 31086, false, nil, nil
+function GetEntityHealth() return hp end function SetEntityHealth(_, v) hp = v end function IsEntityDead() return dead end function IsPedFalling() return falling end function IsEntityOnFire() return burning end function GetPedLastDamageBone() return true, bone end function HasEntityBeenDamagedByAnyVehicle() return false end
+function IsPedInAnyVehicle() return false end function IsPlayerFreeAiming() return aim end function HasClipSetLoaded() return true end function SetPedMovementClipset(_, c) clip = c end function ResetPedMovementClipset() clip = nil end function ShakeGameplayCam(k) cam = k end function StopGameplayCamShaking() cam = nil end
+function GetWeaponDamageType(h) return ({ [555] = 3, [556] = 2, [557] = 8 })[h] or 0 end
+local out = {} function TriggerServerEvent(n, ...) out[#out + 1] = { n, ... } end local function hits() local r = {} for _, e in ipairs(out) do if e[1]:find ':hit' then r[#r + 1] = e end end return r end
+for _, f in ipairs { 'shared/config', 'client/main', 'client/hits', 'client/effects' } do local h = assert(io.open('../rp_injuries/' .. f .. '.lua')) local src = h:read 'a' h:close() assert(load(src, '@' .. f))() end
+local function is(a, b) assert(a == b, tostring(a) .. ' statt ' .. tostring(b)) end local function last(a) for i = #ui, 1, -1 do if ui[i].action == a then return ui[i].data end end end
+cbs.ready({}, function() end) run(2000) assert(rad) assert(out[1][1]:find 'hello')
+-- Treffer erkennen
+local function dmg(w, lost) fire('gameEventTriggered', 'CEventNetworkEntityDamage', { ME, 5, 0, 0, 0, 0, w }) hp = hp - lost run(300) end
+dmg(555, 30) is(#hits(), 1) is(hits()[1][2], 'bullet') is(hits()[1][3], 'head') is(hits()[1][4], 30) run(1000) is(#hits(), 1) hp = hp - 5 run(300) is(#hits(), 1) -- Hunger zählt nicht
+bone = 63931 dmg(joaat 'weapon_knife', 10) is(hits()[2][2], 'blade') is(hits()[2][3], 'leg_l') dmg(joaat 'weapon_run_over_by_car', 10) is(hits()[3][2], 'vehicle') falling = true run(200) falling = false hp = hp - 20 run(300) is(hits()[4][2], 'fall') run(2000) burning = true hp = hp - 5 run(200) is(hits()[5][2], 'fire') burning = false hp = 200 run(200) is(#hits(), 5)
+-- Folgen
+fire('rp_injuries:client:state', { bleed = 2, count = 1, limp = true, shaky = true, dizzy = true }) assert(notices[#notices]:find 'blutest') is(last 'bleed', 2) run(1000) is(clip, 'move_m@injured') is(cam, 'DRUNK_SHAKE') aim = true run(500) is(cam, 'HAND_SHAKE') run(20000) assert(hp < 200) is(#hits(), 5) local h0 = hp fire('rp_injuries:client:state', { bleed = 0, count = 1, limp = true, pain = 5000 }) run(1000) is(clip, nil) is(cam, nil) run(6000) is(clip, 'move_m@injured') hp = 102 fire('rp_injuries:client:state', { bleed = 4, count = 1 }) run(10500) is(hp, 0) hp = 200 fire('rp_injuries:client:state', { bleed = 0, count = 0 }) run(500) is(clip, nil)
+-- Fenster
+answers['rp_injuries:examine'] = { { target = 7, injuries = {} } } CreateThread(function() rad.select('examine', { person = 7 }) end) run(300) assert(focus) is(last('patient').target, 7) answers['rp_injuries:treat'] = { false, 'no_splint' } local r CreateThread(function() cbs.treat({ id = 3 }, function(x) r = x end) end) run(300) assert(r.error:find 'Schiene') answers['rp_injuries:examine'] = { false, 'nobody_near' } run(2500) assert(not focus) is(rad.entries({})[2].off, 'Niemand steht neben dir')
+-- Aufnahme
+hp = 150 local p = Config.Reception.places[1] E[ME].pos = vector3(p.x, p.y, p.z) run(2500) assert(last('hint'):find '400') answers['rp_injuries:reception'] = { true } CreateThread(cmds.behandlung) run(500) assert(notices[#notices]:find 'gesund') hp = 200 run(1500) is(last 'hint', false)
+local names = {} for k in pairs(unknown) do names[#names + 1] = k end table.sort(names) print(table.concat(names, ' ')) print 'OK Client'
