@@ -33,7 +33,7 @@ local function tiles()
 end
 
 function Mdt.open()
-    if not Show('mdt', { map = tiles(), offences = Config.Offences }, true) then return end
+    if not Show('mdt', { map = tiles(), offences = Config.Offences, maxDays = Config.TicketMaxDays }, true) then return end
     isOpen = true
     CreateThread(hold)
 end

@@ -109,8 +109,8 @@ RegisterNUICallback('nearest', function(_, cb) cb({ ok = true, data = Nearest() 
 
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
-for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'cuff', 'escort', 'seat', 'search', 'take', 'identify', 'license', 'fine', 'jail', 'free',
-    'vehicle:check', 'vehicle:unlock', 'vehicle:impound', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'calls', 'calls:take' }) do ALLOWED[name] = true end
+for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'cuff', 'escort', 'seat', 'search', 'take', 'identify', 'license', 'jail', 'free', 'ticket:pay',
+    'vehicle:check', 'vehicle:unlock', 'vehicle:impound', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'mdt:tickets', 'mdt:ticket', 'mdt:ticket:print', 'mdt:ticket:reprint', 'mdt:ticket:void', 'mdt:wanted', 'mdt:wanted:set', 'mdt:wanted:clear', 'calls', 'calls:take' }) do ALLOWED[name] = true end
 -- Hier verschwindet das Fenster zuerst, das Ergebnis kommt als Hinweis.
 local CLOSES = { escort = true, seat = true, store = true, revive = true, heal = true }
 local RESULTS = {
@@ -137,6 +137,13 @@ RegisterNUICallback('ask', function(data, cb)
     if not ALLOWED[name] then return cb({ ok = false, error = 'invalid_data' }) end
     local result, err = Core.Await('rp_emergency:' .. name, data.a, data.b)
     cb({ ok = result ~= false and result ~= nil, data = result, error = (result == false or result == nil) and (err or 'internal_error') or nil })
+end)
+
+-- Strafzettel aus dem Inventar. Das muss sich erst schließen.
+RegisterNetEvent('rp_emergency:client:ticket', function(ticket)
+    local deadline = GetGameTimer() + 2000
+    while IsNuiFocused() and GetGameTimer() < deadline do Wait(50) end
+    Show('ticket', ticket, true)
 end)
 
 RegisterNUICallback('route', function(data, cb)

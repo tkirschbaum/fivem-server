@@ -46,7 +46,7 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_voice` | Sprachreichweite, Gespräche | `StartCall` |
 | `rp_phone` | Handy, Nachrichten, Apps | `RegisterApp`, `RegisterService`, `Notify` |
 | `rp_jobs` | Berufe, Ränge, Lohn, Firmenkasse, Chefbüro; Paketbote, Müll, Taxi, Trucker | `RegisterJob`, `HasRight`, `GetOnDuty` |
-| `rp_emergency` | Polizei und Medic | `AddCall`, `IsCuffed`, `IsJailed` |
+| `rp_emergency` | Polizei (Rad, Polizeicomputer, Strafzettel, Fahndung) und Medic | `AddCall`, `IsCuffed`, `IsJailed` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
 Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Werkstatt, Fraktionen. Was davon wer baut, sprechen die beiden ab.

@@ -29,7 +29,7 @@ function PAGES.root()
     if p and p.jailed then
         add('free', 'Aus der Haft entlassen', true, function(id) done('free', 'Die Person ist frei.', id) end)
     else
-        add('penalty', 'Strafe', p, function() window('penalty', person) end)
+        add('penalty', 'Einsperren', cuffed, function() window('penalty', person) end)
     end
     add('vehicle', 'Fahrzeug', near.vehicle, nil, 'vehicle')
     add('mdt', 'Polizeicomputer', true, function() Mdt.open() end)

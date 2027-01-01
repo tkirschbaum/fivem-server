@@ -94,6 +94,7 @@ Config.Offences = {
     { label = 'Mord', fine = 8000, minutes = 50 },
 }
 Config.MaxFine = 25000
+Config.TicketMaxDays = 14       -- längste Zahlungsfrist in echten Tagen
 Config.MaxJailMinutes = 60      -- echte Minuten, zählen nur im Spiel
 Config.ImpoundFees = { 250, 500, 1000 }
 

@@ -2,6 +2,7 @@
 const mdt = { open: false, tab: 'calls', query: '', rows: null, view: null, error: null, done: null, form: null, sure: null, run: 0 };
 const mdtData = { offences: [], map: null };
 const MDT_MESSAGES = {
+    ticket_person: 'Wähle aus, für wen der Strafzettel ist.', ticket_days: 'Gib eine Frist zwischen 1 und 14 Tagen an.', no_printer: 'Der Drucker steht im Dienstwagen. Setz dich in einen Streifenwagen.',
     report_title: 'Gib dem Bericht einen Titel mit mindestens 3 Zeichen.', report_body: 'Schreib mindestens einen Satz zum Einsatz.', report_gone: 'Diesen Bericht gibt es nicht mehr.',
     not_yours: 'Den Bericht kann nur ändern, wer ihn geschrieben hat, oder die Leitung.', database_error: 'Die Datenbank antwortet nicht. Versuche es gleich noch einmal.',
 };
@@ -47,6 +48,25 @@ const AREAS = {
         item: (person) => mItem(`p-${person.id}`, person.name, `Geboren ${UI.date(person.birthdate)}`, mdt.view?.id === person.id, () => openPerson(person.id)),
         detail: (person) => personNodes(person),
     },
+    wanted: {
+        title: 'Fahndung', load: 'mdt:wanted', none: 'Im Moment wird niemand gesucht.',
+        item: (person) => mItem(`f-${person.id}`, person.name, list(person.reasons).join(', '), mdt.view?.id === person.id, () => select(person)),
+        detail: (person) => [facts([['Geboren', UI.date(person.birthdate)]]), section('Gesucht wegen', rows(list(person.reasons).map((reason) => mLine(reason)))), mBtn('Akte öffnen', () => jump(person.id), '', 'owner')],
+    },
+    tickets: {
+        title: 'Strafzettel', load: 'mdt:tickets', search: 'Name, Grund oder Nummer', none: 'Kein Strafzettel gefunden.', recent: 'Zuletzt ausgestellt', create: ['Strafzettel schreiben', () => editTicket()],
+        item: (ticket) => mItem(`t-${ticket.id}`, ticket.name, `Nr. ${ticket.id}, ${UI.money(ticket.amount)}, ${STATUS[ticket.status].toLowerCase()}`, mdt.view?.id === ticket.id, () => loadView('mdt:ticket', ticket.id)),
+        detail: (ticket) => [
+            facts([['Nummer', ticket.id], ['Grund', ticket.reason], ['Betrag', UI.money(ticket.amount)], ['Zahlen bis', ticket.due], ['Stand', el('span', { class: late(ticket) }, STATUS[ticket.status])], ['Ausgestellt von', ticket.officer], ['Am', ticket.day]]),
+            ticket.note && el('p', { class: 'body-text' }, ticket.note), ...mNotices(),
+            el('div', { class: 'pair' }, mBtn('Akte öffnen', () => jump(ticket.characterId), '', 'owner'),
+                ['open', 'overdue'].includes(ticket.status) && mBtn('Noch einmal drucken', async () => { if (await act('mdt:ticket:reprint', ticket.id) !== null) { mdt.done = 'Der Strafzettel liegt bei deinen Sachen.'; drawMdt(); } }, '', 'reprint'),
+                ticket.edit && mBtn(mdt.sure ? 'Wirklich stornieren' : 'Stornieren', async () => {
+                    if (!mdt.sure) { mdt.sure = true; return drawMdt(); }
+                    if (await act('mdt:ticket:void', ticket.id) !== null) { await refresh(); await loadView('mdt:ticket', ticket.id); }
+                }, 'ui-btn--danger', 'void')),
+        ],
+    },
     vehicles: {
         title: 'Fahrzeuge', load: 'mdt:vehicles', search: 'Kennzeichen, Modell oder Halter', none: 'Kein Fahrzeug gefunden.', recent: 'Zuletzt zugelassen',
         item: (car) => mItem(`v-${car.id}`, car.plate, `${car.label}, ${car.owner}`, mdt.view?.id === car.id, () => select(car)),
@@ -75,8 +95,12 @@ const AREAS = {
 
 function personNodes(person) {
     return [
-        facts([['Geboren', UI.date(person.birthdate)], ['Waffenschein', person.license ? 'Hat ihn dabei' : 'Nicht dabei'], ['Offene Bußgelder', UI.money(person.open)]]),
-        ...mNotices(),
+        facts([['Geboren', UI.date(person.birthdate)], ['Waffenschein', person.license ? 'Hat ihn dabei' : 'Nicht dabei'], ['Offene Strafzettel', UI.money(person.open)]]),
+        ...wantedNodes(person), ...mNotices(),
+        el('div', { class: 'pair' }, mBtn('Strafzettel schreiben', async () => { await openTab('tickets'); editTicket(person); }, '', 'fine'),
+            person.wantedManual ? mBtn('Fahndung beenden', async () => { if (await act('mdt:wanted:clear', person.id) !== null) openPerson(person.id); }, '', 'unwant')
+                : mBtn('Zur Fahndung ausschreiben', () => { mdt.form = { kind: 'wanted', id: person.id, name: person.name, reason: '' }; mdt.error = null; drawMdt(true); }, '', 'want')),
+        mList('Strafzettel', list(person.tickets).map((ticket) => mItem(`pt-${ticket.id}`, ticket.reason, `Nr. ${ticket.id}, ${UI.money(ticket.amount)}, ${STATUS[ticket.status].toLowerCase()}`, false, async () => { await openTab('tickets'); loadView('mdt:ticket', ticket.id); })), 'Keine Strafzettel.'),
         mList('Einträge', list(person.entries).map((entry) => mLine(entry.reason, entry.day, el('span', { class: `amount ${entry.kind === 'fine' && !entry.paid ? 'amount--open' : ''}` }, entry.kind === 'jail' ? `${entry.amount} Min. Haft` : `${UI.money(entry.amount)}${entry.paid ? '' : ' offen'}`))), 'Keine Einträge.'),
         mList('Fahrzeuge', list(person.vehicles).map((car) => mLine(car.plate, `${car.label}, ${car.state}`)), 'Keine Fahrzeuge zugelassen.'),
         mList('Waffen', list(person.weapons).map((weapon) => mLine(weapon.label, `${weapon.serial}, gekauft am ${weapon.day}`)), 'Keine Waffen registriert.'),
@@ -164,6 +188,45 @@ function reportForm() {
     ];
 }
 
+// Strafzettel schreiben und im Auto drucken
+function editTicket(person) {
+    mdt.form = (!person && drafts.ticket) || { kind: 'ticket', person: person ? { id: person.id, name: person.name } : null, offence: null, reason: '', amount: '', days: 3, note: '' };
+    mdt.error = mdt.done = mdt.sure = null;
+    drawMdt(true);
+}
+function ticketForm() {
+    const form = mdt.form, set = (values) => { Object.assign(form, values); mdt.error = null; drawMdt(); };
+    const digits = (key, max) => bound(key, { inputmode: 'numeric', maxlength: max, oninput: (event) => { event.target.value = event.target.value.replace(/\D/g, ''); form[key] = event.target.value; } });
+    return [
+        section('Für wen?', form.person ? rows([mLine(form.person.name, null, mBtn('Ändern', () => set({ person: null }), '', 'person'))]) : el('div', { class: 'section' }, ...personPicker((person) => set({ person: { id: person.id, name: person.name } })))),
+        section('Grund', form.offence ? rows([mLine(form.offence === REASON ? 'Anderer Grund' : form.offence, null, mBtn('Ändern', () => set({ offence: null, reason: '', amount: '' }), '', 'offence'))])
+            : el('div', { class: 'pair' }, [...list(mdtData.offences), { label: REASON }].map((offence) => mItem(`o-${offence.label}`, offence.label === REASON ? 'Anderer Grund' : offence.label, offence.fine ? UI.money(offence.fine) : 'Selbst schreiben', false,
+                () => set({ offence: offence.label, reason: offence.label === REASON ? '' : offence.label, amount: offence.fine || '' }))))),
+        form.offence === REASON && field('Anderer Grund', bound('reason', { maxlength: 70 })),
+        form.offence && el('div', { class: 'pair' }, field('Betrag in $', digits('amount', 5)), field(`Zahlen innerhalb von Tagen (1 bis ${mdtData.maxDays || 14})`, digits('days', 2))),
+        form.offence && field('Bemerkung (freiwillig)', bound('note', { maxlength: 250, rows: 3, class: 'ui-input body-input' }, 'textarea')),
+        ...mNotices(),
+        el('div', { class: 'pair' }, mBtn('Abbrechen', () => { delete drafts.ticket; mdt.form = mdt.error = null; drawMdt(); }, '', 'cancel'),
+            form.offence && mBtn('Strafzettel drucken', async () => {
+                const printed = await act('mdt:ticket:print', { person: form.person?.id, reason: form.reason, amount: form.amount, days: form.days, note: form.note });
+                if (printed === null) return;
+                delete drafts.ticket;
+                mdt.form = null;
+                await refresh();
+                await loadView('mdt:ticket', printed.id);
+                mdt.done = 'Gedruckt. Der Strafzettel liegt bei deinen Sachen, gib ihn der Person über das Inventar.';
+                drawMdt();
+            }, 'ui-btn--confirm', 'print')),
+    ];
+}
+
+const wantedForm = () => [
+    el('p', { class: 'ui-muted' }, `${mdt.form.name} wird dann allen Polizisten als gesucht angezeigt.`),
+    field('Grund', bound('reason', { maxlength: 70 })), ...mNotices(),
+    el('div', { class: 'pair' }, mBtn('Abbrechen', () => { mdt.form = mdt.error = null; drawMdt(); }, '', 'cancel'),
+        mBtn('Zur Fahndung ausschreiben', async () => { const { id, reason } = mdt.form; if (await act('mdt:wanted:set', id, reason) !== null) { mdt.form = null; openPerson(id); } }, 'ui-btn--confirm', 'save')),
+];
+
 // Karte ------------------------------------------------------------------------------------------------------
 
 // Zur Orientierung, auch falls die Kacheln des Spiels nicht laden
@@ -239,7 +302,7 @@ function listPane(area) {
         el('div', { class: 'mdt-scroll', 'data-scroll': 'list' }, mdt.rows === null ? empty('Einen Moment …') : mdt.rows.length === 0 ? empty(mdt.query || !area.recent ? area.none : 'Noch keine Einträge.')
             : section(mdt.query || !area.recent ? `${mdt.rows.length} gefunden` : area.recent, el('div', { class: 'ui-list' }, mdt.rows.map(area.item)))));
 }
-const FORMS = { report: ['Einsatzbericht', reportForm] };
+const FORMS = { report: ['Einsatzbericht', reportForm], ticket: ['Strafzettel', ticketForm], wanted: ['Fahndung', wantedForm] };
 function detailPane(area) {
     const nodes = mdt.form ? [el('h2', { class: 'mdt-title' }, FORMS[mdt.form.kind][0]), ...FORMS[mdt.form.kind][1]()]
         : mdt.view ? [el('h2', { class: 'mdt-title' }, mdt.view.name || mdt.view.title || mdt.view.plate || mdt.view.label), ...area.detail(mdt.view)] : [...mNotices(), empty('Wähle links einen Eintrag aus.')];

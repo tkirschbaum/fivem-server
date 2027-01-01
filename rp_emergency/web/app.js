@@ -7,6 +7,7 @@ const MESSAGES = {
     no_space: 'Du hast keinen Platz dafür.', too_heavy: 'Das wird dir zu schwer.', too_big_pockets: 'Dafür brauchst du einen Rucksack oder eine Dufflebag.', too_long: 'Dafür brauchst du eine Dufflebag.',
     no_bag_in_bag: 'Du trägst schon so etwas.', one_handgun: 'In die Hosentaschen passt nur eine Handfeuerwaffe. Hol dir zuerst einen Waffengurt.', hands_full: 'Du trägst schon etwas in den Händen.',
     has_vehicle: 'Du hast schon einen Dienstwagen draußen. Stell ihn zuerst ab.', blocked: 'Der Parkplatz ist gerade voll. Versuche es gleich noch einmal.', spawn_failed: 'Der Dienstwagen konnte nicht bereitgestellt werden.',
+    insufficient_funds: 'So viel Geld ist nicht auf deinem Konto.', ticket_closed: 'Dieser Strafzettel ist schon bezahlt oder storniert.', ticket_missing: 'Du hast den Strafzettel nicht mehr dabei.', ticket_gone: 'Diesen Strafzettel gibt es nicht mehr.',
     nobody_near: 'Die Person ist nicht mehr neben dir.', no_handcuffs: 'Du hast keine Handschellen dabei. Die gibt es in der Waffenkammer.', not_cuffed: 'Die Person trägt keine Handschellen.', in_vehicle: 'Das geht nur zu Fuß.',
     person_down: 'Die Person ist bewusstlos.', item_gone: 'Das hat die Person nicht mehr.', has_license: 'Die Person hat schon einen Waffenschein dabei.', invalid_amount: 'Gib einen gültigen Betrag ein.',
     invalid_reason: 'Gib einen Grund an, 3 bis 75 Zeichen.', invalid_minutes: 'Gib eine gültige Haftzeit ein.', not_at_station: 'Bring die Person zuerst zur Wache.', already_jailed: 'Die Person sitzt schon in Haft.',
@@ -154,30 +155,34 @@ async function personAct(name, value, message) {
 const leave = (name, value) => { if (!waiting) UI.post('ask', { name, a: view.id, b: value }); }; // schließt das Fenster
 const back = () => button(data.page ? 'Schließen' : 'Zurück', () => { if (data.page) return close(); sub = extra = null; error = done = null; render(); }, '', { 'data-id': 'back' });
 
+const STATUS = { open: 'Offen', overdue: 'Überfällig', paid: 'Bezahlt', void: 'Storniert' };
+const late = (ticket) => (ticket.status === 'overdue' ? 'amount--open' : '');
+const wantedNodes = (record) => (list(record.wanted).length ? [el('p', { class: 'ui-notice ui-notice--error' }, `Wird gesucht: ${list(record.wanted).join(', ')}`)] : []);
+const ticketNodes = (record) => section('Strafzettel', list(record.tickets).length ? rows(list(record.tickets).map((ticket) => el('div', { class: 'row' }, text(ticket.reason, `Nr. ${ticket.id}, ${ticket.day}`),
+    el('span', { class: `amount ${late(ticket)}` }, `${UI.money(ticket.amount)}, ${STATUS[ticket.status].toLowerCase()}`)))) : empty('Keine Strafzettel.'));
+
 function recordNodes(record) {
     return [
-        facts([['Name', record.name], ['Geboren', UI.date(record.birthdate)], ['Waffenschein dabei', record.license ? 'Ja' : 'Nein'], ['Offene Bußgelder', UI.money(record.open)]]),
+        facts([['Name', record.name], ['Geboren', UI.date(record.birthdate)], ['Waffenschein dabei', record.license ? 'Ja' : 'Nein'], ['Offene Strafzettel', UI.money(record.open)]]),
+        ...wantedNodes(record), ticketNodes(record),
         section('Einträge', list(record.entries).length ? rows(list(record.entries).map((entry) => el('div', { class: 'row' }, text(entry.reason, entry.day),
             el('span', { class: `amount ${entry.kind === 'fine' && !entry.paid ? 'amount--open' : ''}` }, entry.kind === 'jail' ? `${entry.amount} Min. Haft` : `${UI.money(entry.amount)}${entry.paid ? '' : ' offen'}`)))) : empty('Keine Einträge.')),
     ];
 }
 
 function penaltyNodes() {
-    const offences = list(data.offences);
-    const pick = (label, fine, minutes) => { form = { ...form, offence: label, reason: label === REASON ? '' : label, amount: fine || '', minutes: minutes || '' }; error = null; render(); };
+    const offences = list(data.offences).filter((o) => o.minutes);
+    const pick = (label, minutes) => { form = { ...form, offence: label, reason: label === REASON ? '' : label, minutes: minutes || '' }; error = null; render(); };
     const finish = async (name, value, message) => { if (await personAct(name, value, message) !== null) { form = {}; render(); } };
     return [
-        section('Grund', el('div', { class: 'ui-list' }, [...offences.map((o) => [o.label, `${UI.money(o.fine)}${o.minutes ? `, ${o.minutes} Min. Haft` : ''}`, o.fine, o.minutes]), [REASON, 'Betrag und Zeit selbst festlegen', 0, 0]]
+        section('Grund', el('div', { class: 'ui-list' }, [...offences.map((o) => [o.label, `${o.minutes} Min. Haft`, o.minutes]), [REASON, 'Zeit selbst festlegen', 0]]
             .filter(([label]) => !form.offence || form.offence === label)
-            .map(([label, info, fine, minutes]) => el('button', { class: 'ui-item', type: 'button', 'data-id': `o-${label}`, 'aria-pressed': String(form.offence === label), onclick: () => (form.offence ? pick(null, 0, 0) : pick(label, fine, minutes)) },
+            .map(([label, info, minutes]) => el('button', { class: 'ui-item', type: 'button', 'data-id': `o-${label}`, 'aria-pressed': String(form.offence === label), onclick: () => (form.offence ? pick(null, 0) : pick(label, minutes)) },
                 text(label === REASON ? 'Anderer Grund' : label, form.offence ? 'Klicken, um etwas anderes zu wählen' : info))))),
         form.offence === REASON && input('reason', 'Grund', { maxlength: 60 }),
-        form.offence && el('div', { class: 'pair' }, el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, 'Bußgeld in $'), input('amount', 'Betrag', { inputmode: 'numeric', maxlength: 6 })),
-            el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, 'Haft in Minuten'), input('minutes', 'Minuten', { inputmode: 'numeric', maxlength: 2 }))),
+        form.offence && el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, 'Haft in Minuten'), input('minutes', 'Minuten', { inputmode: 'numeric', maxlength: 2 })),
         ...notices(),
-        form.offence && el('div', { class: 'pair' },
-            button('Bußgeld ausstellen', () => finish('fine', { amount: Number(form.amount), reason: form.reason }, (r) => (r.paid ? 'Bußgeld ausgestellt und bezahlt.' : 'Bußgeld ausgestellt. Das Konto reicht nicht, es bleibt offen.')), 'ui-btn--confirm', { 'data-id': 'fine' }),
-            button('Einsperren', () => finish('jail', { minutes: Number(form.minutes), reason: form.reason }, 'Die Person sitzt jetzt in Haft.'), 'ui-btn--danger', { 'data-id': 'jail', disabled: !view.cuffed || !view.atStation || view.jailed })),
+        form.offence && button('Einsperren', () => finish('jail', { minutes: Number(form.minutes), reason: form.reason }, 'Die Person sitzt jetzt in Haft.'), 'ui-btn--danger', { 'data-id': 'jail', disabled: !view.cuffed || !view.atStation || view.jailed }),
         form.offence && !view.jailed && (!view.cuffed || !view.atStation) && el('p', { class: 'ui-muted note' }, 'Einsperren geht nur an der Wache und mit Handschellen.'),
         back(),
     ];
@@ -197,7 +202,7 @@ function searchNodes() {
 function pageBody() {
     if (sub === 'search') return searchNodes();
     if (sub === 'record') return [...recordNodes(extra), back()];
-    if (sub === 'vehicle') return [facts([['Kennzeichen', view.plate], ['Fahrzeug', view.label || 'Unbekannt'], ['Halter', view.unknown ? 'Nicht gemeldet' : view.owner], !view.unknown && ['Schloss', view.locked ? 'Abgeschlossen' : 'Offen']].filter(Boolean)), back()];
+    if (sub === 'vehicle') return [facts([['Kennzeichen', view.plate], ['Fahrzeug', view.label || 'Unbekannt'], ['Halter', view.unknown ? 'Nicht gemeldet' : view.owner], view.wanted && ['Fahndung', 'Der Halter wird gesucht'], !view.unknown && ['Schloss', view.locked ? 'Abgeschlossen' : 'Offen']].filter(Boolean)), back()];
     return penaltyNodes();
 }
 
@@ -226,9 +231,24 @@ function toolsBody() {
     return medicPerson();
 }
 
+// Strafzettel, den jemand in der Hand hat ------------------------------------------------------------------
+
+function ticketBody() {
+    const paid = done || data.status === 'paid' || data.status === 'void';
+    return [
+        facts([['Nummer', data.id], ['Ausgestellt für', data.name], ['Grund', data.reason], ['Betrag', UI.money(data.amount)], ['Zahlen bis', data.due], ['Ausgestellt von', data.officer], ['Am', data.day]]),
+        data.note && el('p', { class: 'body-text' }, data.note), ...notices(),
+        data.status === 'overdue' && !done && el('p', { class: 'ui-notice ui-notice--error' }, 'Die Frist ist vorbei. Bezahlst du jetzt, endet die Fahndung wegen dieses Strafzettels.'),
+        !done && data.status === 'paid' && empty('Dieser Strafzettel ist schon bezahlt.'), !done && data.status === 'void' && empty('Die Polizei hat diesen Strafzettel storniert. Du musst nichts bezahlen.'),
+        !paid && button(`${UI.money(data.amount)} vom Konto bezahlen`, async () => { if (waiting) return; if (await ask('ticket:pay', data.id) !== null) done = 'Bezahlt. Der Strafzettel ist erledigt.'; render(); }, 'ui-btn--confirm', { 'data-id': 'pay' }),
+        button('Schließen', close, '', { 'data-id': 'back' }),
+    ];
+}
+
 // Fenster ------------------------------------------------------------------------------------------------
 
 const TABS = {
+    ticket: () => [['ticket', '']],
     // Mit eigenem Ort (Umkleide, Waffenkammer, Garage) zeigt das Fenster nur das Passende.
     locker: () => (data.place ? [[{ locker: 'duty', armory: 'equip', desk: 'cars' }[data.place], '']] : [['duty', 'Dienst'], ['equip', 'Ausrüstung'], ['cars', 'Dienstwagen']]),
     tools: () => (data.page ? [[data.page, '']] : [['person', 'Person'], ['calls', 'Notrufe']]),
@@ -244,8 +264,8 @@ function choose(key) {
     if (kind === 'tools') load();
 }
 
-const SUBTITLES = { locker: 'Umkleide', armory: 'Waffenkammer', desk: 'Dienstwagen', penalty: 'Strafe', search: 'Durchsuchung', record: 'Personalien', vehicle: 'Fahrzeug' };
-const subtitle = () => SUBTITLES[data.place || data.page] || (kind === 'locker' ? 'Spind' : 'Einsatzmenü');
+const SUBTITLES = { locker: 'Umkleide', armory: 'Waffenkammer', desk: 'Dienstwagen', penalty: 'Einsperren', ticket: 'Strafzettel', search: 'Durchsuchung', record: 'Personalien', vehicle: 'Fahrzeug' };
+const subtitle = () => SUBTITLES[kind === 'ticket' ? kind : data.place || data.page] || (kind === 'locker' ? 'Spind' : 'Einsatzmenü');
 
 function render() {
     if (!kind) return;
@@ -253,13 +273,13 @@ function render() {
     const scroll = node.querySelector('.ui-body')?.scrollTop || 0;
     const same = node.dataset.page === `${tab}${sub}`;
     const active = document.activeElement?.dataset?.id;
-    const body = kind === 'locker' ? lockerBody() : toolsBody();
+    const body = kind === 'locker' ? lockerBody() : kind === 'ticket' ? ticketBody() : toolsBody();
     node.replaceChildren(...[
         el('header', { class: 'ui-header' }, el('div', { class: 'ui-heading' }, el('h1', { class: 'ui-title' }, data.label), el('p', { class: 'ui-subtitle' }, subtitle())),
             el('button', { class: 'ui-btn ui-btn--icon', type: 'button', 'aria-label': 'Schließen', onclick: close }, UI.icon('close'))),
         TABS[kind]().length > 1 && el('div', { class: 'tabs' }, el('div', { class: 'ui-segment' }, TABS[kind]().map(([key, label]) => el('button', { type: 'button', 'data-id': `tab-${key}`, 'aria-pressed': String(key === tab), onclick: () => choose(key) }, label)))),
         el('div', { class: 'ui-body' }, body.filter(Boolean))].filter(Boolean));
-    node.classList.toggle('side', Boolean(data.page));
+    node.classList.toggle('side', Boolean(data.page) || kind === 'ticket');
     node.dataset.page = `${tab}${sub}`;
     node.hidden = false;
     if (same) node.querySelector('.ui-body').scrollTop = scroll;
@@ -279,6 +299,7 @@ async function open(name, value) {
 }
 UI.on('locker', (value) => open('locker', value));
 UI.on('tools', (value) => open('tools', value));
+UI.on('ticket', (value) => open('ticket', { ...value, label: 'Polizei' }));
 UI.on('close', () => { kind = null; closeMdt(); $('window').hidden = $('wheel').hidden = true; });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && kind) close(); });
 

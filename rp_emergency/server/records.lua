@@ -1,4 +1,4 @@
--- Akte und Bußgelder. Reicht das Konto nicht, bleibt das Bußgeld offen und wird später abgebucht.
+-- Akte. Neue Strafen laufen über tickets.lua. Offene Bußgelder aus der ersten Fassung werden hier noch abgebucht.
 Records = {}
 
 function Records.add(characterId, officerId, kind, reason, amount)
@@ -33,12 +33,14 @@ function Records.view(characterId)
     if not person then return false, 'nobody_found' end
     local okRows, rows = DB.run('query', "SELECT id, kind, reason, amount, paid, DATE_FORMAT(created_at, '%d.%m.%Y') AS day FROM police_records WHERE character_id = ? ORDER BY id DESC LIMIT 25", { characterId })
     local okSum, open = DB.run('scalar', "SELECT COALESCE(SUM(amount), 0) AS n FROM police_records WHERE character_id = ? AND kind = 'fine' AND paid = 0", { characterId })
-    if not okRows or not okSum then return false, 'database_error' end
+    local tickets = Tickets.of(characterId)
+    if not okRows or not okSum or not tickets then return false, 'database_error' end
     local src = Core.GetSourceByCharacterId(characterId)
     local entries = {}
     for index, row in ipairs(rows or {}) do entries[index] = { kind = row.kind, reason = row.reason, amount = row.amount, paid = row.paid == 1 or row.paid == true, day = row.day } end
     return {
-        name = person.name, birthdate = person.birthdate, open = math.tointeger(tonumber(open)) or 0, entries = entries,
+        name = person.name, birthdate = person.birthdate, open = (math.tointeger(tonumber(open)) or 0) + tickets.open, entries = entries,
+        tickets = tickets.list, wanted = tickets.wanted, wantedManual = tickets.manual,
         license = src and GetResourceState('rp_shops') == 'started' and exports.rp_shops:HasWeaponLicense(src) == true or false,
     }
 end

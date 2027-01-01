@@ -1,7 +1,7 @@
 -- Polizei, Medic und Chefbüro gegen echte MariaDB. Ausführen wie tests/rp_jobs.
 dofile 'vehicles_env.lua' FX.quiet = not os.getenv 'LAUT'
 FX.con:execute("SET NAMES utf8mb4") FX.over.SetConvarReplicated = function() end FX.over.GetVehicleNumberPlateText = function(e) return 'NPC 1' end
-for _, t in ipairs { 'police_report_people','police_reports','police_records','police_jail','job_account_log','job_accounts','job_experience','job_members','phone_contacts','phone_messages','phone_calls','phones','bank_accounts','dealer_orders','shop_orders','weapon_licenses' } do FX.con:execute('DROP TABLE IF EXISTS ' .. t) end
+for _, t in ipairs { 'police_wanted','police_tickets','police_report_people','police_reports','police_records','police_jail','job_account_log','job_accounts','job_experience','job_members','phone_contacts','phone_messages','phone_calls','phones','bank_accounts','dealer_orders','shop_orders','weapon_licenses' } do FX.con:execute('DROP TABLE IF EXISTS ' .. t) end
 dropTables() boot() startVehicles()
 FX.resource('rp_bank', { 'rp_core/import.lua','rp_bank/shared/config.lua','rp_bank/server/accounts.lua','rp_bank/server/main.lua','rp_bank/server/api.lua' })
 FX.resource('rp_voice', { 'rp_core/import.lua','rp_voice/server/main.lua' }) FX.run(1500)
@@ -9,7 +9,7 @@ FX.resource('rp_shops', { 'rp_core/import.lua','rp_shops/shared/config.lua','rp_
 local F = { 'rp_core/import.lua','rp_phone/shared/config.lua' } for _, n in ipairs { 'database','phones','sessions','services','messages','calls','bank','main' } do F[#F+1] = 'rp_phone/server/' .. n .. '.lua' end FX.resource('rp_phone', F) FX.run(2000)
 local J = { 'rp_core/import.lua','rp_jobs/shared/config.lua','rp_jobs/shared/places.lua','rp_jobs/shared/haulage.lua' } for _, n in ipairs { 'storage','jobs','company','shift','parcel','trash','taxi','truck','boss','main','api' } do J[#J+1] = 'rp_jobs/server/' .. n .. '.lua' end
 FX.resource('rp_jobs', J) FX.run(2000)
-local M = { 'rp_core/import.lua','rp_emergency/shared/config.lua' } for _, n in ipairs { 'base','station','calls','records','mdt','jail','police','medic','main' } do M[#M+1] = 'rp_emergency/server/' .. n .. '.lua' end
+local M = { 'rp_core/import.lua','rp_emergency/shared/config.lua' } for _, n in ipairs { 'base','station','calls','records','mdt','tickets','jail','police','medic','main' } do M[#M+1] = 'rp_emergency/server/' .. n .. '.lua' end
 local em = FX.resource('rp_emergency', M) FX.run(3000)
 local C, D = em.Config, em.Config.Departments
 local pass = 0
@@ -49,10 +49,10 @@ ok(A(2, 'escort', 4), 'führen') eq(last('rp_emergency:client:escort', 4), 2, 'g
 FX.players[4].vehicle = ent ok(A(2, 'person', 4).inVehicle, 'sitzt') ok(A(2, 'seat', 4, false), 'raus') eq(last('rp_emergency:client:seat', 4), false, 'raus') at(4, L, 1)
 ok(ex('AddItem', 4, 'weapon_knife', 1), 'Messer') local s = ok(A(2, 'search', 4), 'durchsuchen') local knife for _, i in ipairs(s.items) do ok(i.name ~= 'wallet' and i.name ~= 'backpack', 'Taschen nicht') if i.name == 'weapon_knife' then knife = i end end ok(A(2, 'take', 4, knife.id), 'abnehmen') eq(items(4, 'weapon_knife'), 0, 'weg') eq(items(2, 'weapon_knife'), 1, 'da') eq(ex('GetItems', 2, 'weapon_knife')[1].meta.serial, knife.serial, 'dieselbe Waffe') err('nochmal', 'item_gone', A(2, 'take', 4, knife.id))
 -- Bußgeld
-local m4 = core('GetMoney', 4, 'bank') err('Betrag', 'invalid_amount', A(2, 'fine', 4, { amount = 0, reason = 'Test' })) err('zu viel', 'invalid_amount', A(2, 'fine', 4, { amount = 25001, reason = 'Test' })) err('Grund', 'invalid_reason', A(2, 'fine', 4, { amount = 5, reason = ' ' }))
-eq(ok(A(2, 'fine', 4, { amount = 200, reason = 'Zu schnell gefahren' }), 'Bußgeld').paid, true, 'bezahlt') eq(core('GetMoney', 4, 'bank'), m4 - 200, 'abgebucht') eq(X('rp_jobs', 'GetBalance', 'police'), 260, 'in der Kasse')
-eq(A(2, 'fine', 4, { amount = 20000, reason = 'Mord' }).paid, false, 'offen') local r = ok(A(2, 'identify', 4), 'Akte') eq(r.open, 20000, 'offen') eq(#r.entries, 2, 'Einträge') eq(r.birthdate, '1990-01-02', 'Geburtstag') eq(r.license, false, 'kein Schein')
-core('AddMoney', 4, 'bank', 30000, 'Test') FX.run(11 * 60000) eq(n('SELECT COUNT(*) n FROM police_records WHERE paid=0'), 0, 'später bezahlt') eq(X('rp_jobs', 'GetBalance', 'police'), 20260, 'Kasse')
+local r = ok(A(2, 'identify', 4), 'Akte') eq(r.open, 0, 'offen') eq(#r.entries, 0, 'Einträge') eq(r.birthdate, '1990-01-02', 'Geburtstag') eq(r.license, false, 'kein Schein')
+
+
+FX.con:execute(("INSERT INTO police_records (character_id, officer_id, kind, reason, amount) VALUES (%d, %d, 'fine', 'Altes Bußgeld', 20000)"):format(id[4], id[2])) core('AddMoney', 4, 'bank', 30000, 'Test') FX.run(11 * 60000) eq(n('SELECT COUNT(*) n FROM police_records WHERE paid=0'), 0, 'später bezahlt') eq(X('rp_jobs', 'GetBalance', 'police'), 20060, 'Kasse')
  ok(#A(2, 'mdt:people', 'max mus') >= 4, 'gefunden') eq(#A(2, 'mdt:people', '%%%'), 0, 'kein Platzhalter') ok(A(2, 'mdt:person', id[4]).entries, 'ansehen')
 -- Waffenschein
 err('Rang', 'rank_locked', A(2, 'license', 4)) ok(A(1, 'license', 4), 'Schein') err('schon', 'has_license', A(1, 'license', 4)) eq(A(2, 'identify', 4).license, true, 'dabei')
@@ -79,6 +79,20 @@ local rep = ok(A(2, 'mdt:report:save', { title = 'Überfall', body = 'Der Täter
 local pv = ok(A(2, 'mdt:person', id[4]), 'Akte') eq(#pv.vehicles, #X('rp_vehicles', 'GetVehicles', id[4]), 'Autos') eq(#pv.weapons, 1, 'Waffe') eq(#pv.reports, 1, 'Bericht') eq(pv.reports[1].id, rep.id, 'Nummer')
 ok(A(1, 'mdt:report:save', { id = rep.id, title = 'Überfall Laden', body = 'Der Täter floh zu Fuß.', people = {} }), 'Leitung ändert') eq(#A(2, 'mdt:report', rep.id).people, 0, 'entfernt') local r2 = ok(A(1, 'mdt:report:save', { title = 'Chefsache', body = 'Nur für die Leitung.' }), 'zweiter') err('fremd', 'not_yours', A(2, 'mdt:report:delete', r2.id)) ok(A(1, 'mdt:report:delete', rep.id), 'löschen') err('weg', 'report_gone', A(2, 'mdt:report', rep.id)) eq(#A(2, 'mdt:reports', ''), 1, 'einer bleibt')
 local un = A(2, 'mdt:units') eq(#un, 2, 'Kollegen') eq(un[1].me or un[2].me, true, 'ich')
+-- Strafzettel
+local T = { person = id[4], reason = 'Zu schnell gefahren', amount = '200', days = 3, note = '80 statt 50' } local function with(c) local o = {} for k, v in pairs(T) do o[k] = v end for k, v in pairs(c) do o[k] = v end return o end
+FX.players[2].vehicle = nil err('ohne Drucker', 'no_printer', A(2, 'mdt:ticket:print', T)) local pc for _, c in pairs(W.cars) do pc = c end local carEnt for e, rec in pairs(W.cars) do local v = X('rp_vehicles', 'GetVehicleByEntity', e) if v and v.service == 'police' then carEnt = e end end ok(carEnt, 'Streifenwagen da') FX.players[2].vehicle = carEnt
+err('wer', 'ticket_person', A(2, 'mdt:ticket:print', with { person = 99999 })) err('Betrag', 'invalid_amount', A(2, 'mdt:ticket:print', with { amount = 0 })) err('zu viel', 'invalid_amount', A(2, 'mdt:ticket:print', with { amount = 25001 })) err('Frist', 'ticket_days', A(2, 'mdt:ticket:print', with { days = 15 })) err('Grund', 'invalid_reason', A(2, 'mdt:ticket:print', with { reason = ' ' })) err('Zivilist', 'no_department', A(4, 'mdt:ticket:print', T))
+local t1 = ok(A(2, 'mdt:ticket:print', T), 'drucken').id eq(items(2, 'police_ticket'), 1, 'Zettel da') eq(A(2, 'mdt:ticket', t1).status, 'open', 'offen') eq(#A(2, 'mdt:tickets', 'schnell'), 1, 'suchen') eq(A(2, 'mdt:person', id[4]).open, 200, 'in der Akte')
+err('nicht in der Hand', 'ticket_missing', A(4, 'ticket:pay', t1)) local slip = ex('GetItems', 2, 'police_ticket')[1] ok(ex('RemoveItemById', 2, slip.id), 'geben') ok(ex('AddItem', 4, 'police_ticket', 1, slip.meta), 'bekommt ihn')
+FX.trigger('rp_inventory:server:use', 4, { id = 'x', name = 'police_ticket', meta = slip.meta }) FX.run(300) eq(last('rp_emergency:client:ticket', 4).amount, 200, 'geöffnet')
+local m4, kasse = core('GetMoney', 4, 'bank'), X('rp_jobs', 'GetBalance', 'police') ok(A(4, 'ticket:pay', t1), 'bezahlen') eq(core('GetMoney', 4, 'bank'), m4 - 200, 'abgebucht') eq(X('rp_jobs', 'GetBalance', 'police'), kasse + 200, 'in der Kasse') eq(items(4, 'police_ticket'), 0, 'Zettel weg') err('nochmal', 'ticket_closed', A(2, 'mdt:ticket:reprint', t1)) eq(A(2, 'mdt:ticket', t1).status, 'paid', 'bezahlt')
+-- Frist vorbei: gesucht, Meldung genau einmal, später bezahlen beendet die Fahndung
+local t2 = ok(A(2, 'mdt:ticket:print', with { amount = 25000, reason = 'Mord' }), 'zweiter').id eq(#A(2, 'mdt:wanted'), 0, 'noch nicht gesucht') FX.con:execute('UPDATE police_tickets SET due_at = NOW() - INTERVAL 1 MINUTE WHERE id = ' .. t2) eq(#A(2, 'mdt:wanted'), 1, 'gesucht') eq(A(2, 'mdt:person', id[4]).wanted[1], 'Strafzettel Nr. ' .. t2 .. ' nicht bezahlt', 'Grund')
+local function told(src) local c = 0 for _, e in ipairs(FX.clientLog) do if e.name == 'rp_inventory:client:notice' and e.src == src and type(e.args[1]) == 'table' and (e.args[1].text or ''):find('nicht bezahlt', 1, true) then c = c + 1 end end return c end FX.run(95000) eq(told(2), 1, 'einmal gemeldet') eq(told(4), 0, 'nicht an Zivilisten')
+ok(ex('AddItem', 4, 'police_ticket', 1, { ticket = t2 }), 'Zettel') err('zu wenig Geld', 'insufficient_funds', A(4, 'ticket:pay', t2)) eq(A(2, 'mdt:ticket', t2).status, 'overdue', 'bleibt offen') ok(core('AddMoney', 4, 'bank', 30000, 'Test'), 'Geld') ok(A(4, 'ticket:pay', t2), 'spät bezahlt') eq(#A(2, 'mdt:wanted'), 0, 'nicht mehr gesucht')
+ok(A(2, 'mdt:wanted:set', id[4], 'Raubüberfall'), 'Fahndung') eq(A(2, 'mdt:wanted')[1].reasons[1], 'Raubüberfall', 'Liste') eq(A(2, 'mdt:person', id[4]).wantedManual, true, 'Akte') ok(A(2, 'mdt:wanted:clear', id[4]), 'beenden') eq(#A(2, 'mdt:wanted'), 0, 'leer')
+FX.players[1].vehicle = carEnt local t3 = ok(A(1, 'mdt:ticket:print', T), 'vom Chef').id FX.players[1].vehicle = nil err('fremd', 'not_yours', A(2, 'mdt:ticket:void', t3)) ok(A(2, 'mdt:ticket:reprint', t3), 'Nachdruck') ok(A(1, 'mdt:ticket:void', t3), 'stornieren') eq(A(2, 'mdt:person', id[4]).open, 0, 'nichts offen') at(2, L)
 -- Dienstende: Geliehenes weg, letzter Polizist löst Handschellen
 ok(A(2, 'cuff', 4), 'an') ok(A(1, 'duty', false), 'Chef geht') eq(X('rp_inventory', 'IsRestrained', 4), true, 'noch fest') ok(A(2, 'duty', false), 'Ende') eq(X('rp_inventory', 'IsRestrained', 4), false, 'gelöst') for _, i in ipairs { 'handcuffs','weapon_combatpistol','weapon_stungun' } do eq(items(2, i), 0, i) end for _, i in ipairs(ex('GetItems', 2)) do ok(not i.meta.issue, 'zurück') end eq(items(2, 'weapon_knife'), 1, 'Eigenes bleibt')
 -- Ohne Abmelden weg
