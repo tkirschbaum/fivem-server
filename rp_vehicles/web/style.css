@@ -1,0 +1,17 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#window { position: absolute; left: 50%; top: 50%; width: 52rem; max-width: 96vw; transform: translate(-50%, -50%); }
+#window.pump { width: 27rem; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; height: 34rem; max-height: 72vh; }
+.columns > * { min-width: 0; padding: 1.25rem; overflow-y: auto; }
+.columns > * + * { border-left: 1px solid var(--ui-line); }
+.columns .ui-list { align-content: start; }
+.details { display: flex; flex-direction: column; gap: 1.25rem; }
+.actions { display: grid; gap: .75rem; margin-top: auto; }
+.actions__row { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.plate { min-width: 5.5rem; text-align: center; padding: .125rem .5rem; border: 1px solid var(--ui-line); border-radius: .25rem; font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty { grid-column: 1 / -1; display: grid; place-content: center; text-align: center; }
+.pump .ui-body { display: grid; gap: 1.25rem; }
+.key { display: inline-block; min-width: 1.5rem; padding: .0625rem .375rem; border: 1px solid var(--ui-line); border-radius: .25rem; background: var(--ui-surface); font-size: .75rem; font-weight: 600; text-align: center; }
+
+/* über dem Hinweis des Inventars (8vh) */
+#hint { position: absolute; left: 50%; bottom: 13vh; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }

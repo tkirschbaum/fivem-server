@@ -1,0 +1,38 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#stage { position: absolute; inset: 0; cursor: grab; }
+#stage:active { cursor: grabbing; }
+#list, #details { position: absolute; top: 50%; width: 25rem; height: min(48rem, 92vh); transform: translateY(-50%); }
+#list { left: 3vw; }
+#details { right: 3vw; }
+
+.filters { display: grid; gap: .75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--ui-line); }
+.classes { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); font-size: .75rem; }
+.classes button { height: 1.875rem; padding: 0 .25rem; white-space: nowrap; }
+.scroll { flex: 1; min-height: 0; }
+.price { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty { padding: 2rem 0; text-align: center; }
+
+.sections { display: grid; align-content: start; gap: 1.25rem; }
+.stats { display: grid; gap: .75rem; }
+.stat__top { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .25rem; font-size: .8125rem; }
+.stat__values { display: flex; gap: .75rem; font-variant-numeric: tabular-nums; }
+.stat__values .ui-muted { font-weight: 400; }
+.stat .ui-meter + .ui-meter { margin-top: .25rem; }
+.stat .ui-meter:not(.other) .ui-meter__fill { background: var(--ui-blue); }
+.stat .other .ui-meter__fill { background: var(--ui-muted); }
+.compare { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.compare .ui-btn { min-height: 2rem; padding: 0 .75rem; }
+.colours { display: grid; grid-template-columns: repeat(12, 1fr); gap: .375rem; }
+.colour { aspect-ratio: 1; padding: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); cursor: pointer; }
+.colour[aria-pressed='true'] { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+
+.actions { display: grid; gap: .75rem; }
+.actions__row { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.key { display: inline-block; min-width: 1.5rem; padding: .0625rem .375rem; border: 1px solid var(--ui-line); border-radius: .25rem; background: var(--ui-surface); font-size: .75rem; font-weight: 600; text-align: center; }
+.plate { padding: .125rem .5rem; border: 1px solid var(--ui-line); border-radius: .25rem; font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* gleiche Stelle wie in rp_vehicles */
+#hint, #clock { position: absolute; left: 50%; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }
+#hint { bottom: 13vh; }
+#clock { top: 4vh; gap: 1rem; }
+#clock strong { min-width: 2.5rem; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }

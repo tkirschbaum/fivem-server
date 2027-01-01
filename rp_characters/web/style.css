@@ -1,0 +1,14 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#window {
+    position: absolute;
+    left: 7.5vw;
+    top: 50%;
+    width: 27rem;
+    max-height: 90vh;
+    transform: translateY(-50%);
+}
+.details { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--ui-line); }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.birthdate { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: .5rem; }
+.birthdate .ui-input { text-align: center; font-variant-numeric: tabular-nums; }
+.names .ui-hint:empty { display: none; }

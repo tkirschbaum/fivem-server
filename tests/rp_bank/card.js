@@ -1,0 +1,1 @@
+const pp=require('puppeteer-core');(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:true});const p=await b.newPage();await p.setViewport({width:1280,height:832});await p.goto('file://'+__dirname+'/card.html');await p.screenshot({path:'card.png',omitBackground:true});await b.close()})()

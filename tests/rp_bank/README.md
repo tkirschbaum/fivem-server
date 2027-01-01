@@ -1,0 +1,1 @@
+Wie tests/rp_vehicles ausführen (dessen README). bank.lua: Server gegen MariaDB. core_transfer.lua: TransferBetween. bank_client.lua: Client. bank_ui.js: Bilder. card.html/card.js: Vorlage für das Bild der Bankkarte. Vor anderen Tests die Tabelle bank_accounts löschen, sie verweist auf characters.

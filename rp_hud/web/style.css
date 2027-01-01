@@ -1,0 +1,50 @@
+/* --right, --bottom kommen vom Client-Skript und folgen dem Sicherheitsabstand der Spieloptionen */
+
+/* Balken unten in der Mitte. Die Breite bleibt gleich: Kommt Rüstung dazu, rücken die anderen zusammen.
+   Muss unter 7vh bleiben, darüber liegen Hinweise und Fortschrittsbalken anderer Skripte. */
+#bars {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--bottom) * 100vh);
+    width: 32rem;
+    display: flex;
+    gap: 1.5rem;
+    transform: translateX(-50%);
+}
+#bars .ui-meter { flex: 1 1 0; }
+
+/* Ecke unten rechts: Fahrzeug, Straße und Sprache. Feste Breite, damit nichts springt.
+   Darunter bleibt Platz für die Versionsnummer, die FiveM dort einblendet. */
+#corner {
+    position: fixed;
+    right: calc(var(--right) * 100vw);
+    bottom: calc(var(--bottom) * 100vh + 30px);
+    width: 17rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    padding: .625rem .875rem;
+}
+/* Handy offen: daneben statt darunter. Das Handy ist 20.5rem breit mit 2rem Rand. */
+#corner.beside-phone { right: 23.25rem; }
+/* Auf schmaleren Bildschirmen reicht es dann bis an die Balken, deshalb darüber. */
+@media (max-aspect-ratio: 5/3) { #corner.beside-phone { bottom: calc(var(--bottom) * 100vh + 3rem); } }
+
+.vehicle { display: grid; gap: .625rem; }
+.vehicle:not([hidden]) + .place { padding-top: .625rem; border-top: 1px solid rgba(255, 255, 255, .1); }
+.speed { display: flex; align-items: center; justify-content: flex-end; }
+.speed__value { display: flex; align-items: baseline; gap: .375rem; }
+.speed strong { font-size: 2rem; font-weight: 600; line-height: 1; }
+/* Verkehrszeichen: bewusst echte Schildfarben statt der UI-Farben */
+.sign { width: 2.75rem; height: 2.75rem; margin: -.125rem auto -.125rem -.125rem; }
+.sign__edge { fill: #fff; }
+.sign__ring { fill: #fff; stroke: #c8102e; stroke-width: 11; }
+.sign__number { fill: #111; font-family: var(--ui-font); font-weight: 600; }
+
+.place { display: flex; align-items: center; gap: 1rem; }
+.street, .voice { display: flex; align-items: center; gap: .5rem; }
+.street { min-width: 0; font-weight: 500; }
+.street .ui-icon { color: var(--ui-muted); }
+.street__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voice { flex: none; margin-left: auto; gap: .375rem; color: var(--ui-muted); font-size: .8125rem; }
+.voice--talking .ui-icon { color: var(--ui-green); }

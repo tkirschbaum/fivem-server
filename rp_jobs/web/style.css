@@ -1,0 +1,60 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#window { position: absolute; left: 50%; top: 50%; width: 30rem; max-width: 96vw; transform: translate(-50%, -50%); }
+#window.wide { width: 46rem; }
+#window.bill { width: 24rem; }
+#window > .ui-body { display: grid; gap: 1.25rem; max-height: 68vh; }
+
+.columns { display: grid; grid-template-columns: 1fr 1.35fr; height: 25rem; max-height: 68vh; }
+.columns > * { min-width: 0; padding: 1.25rem; overflow-y: auto; }
+.columns > * + * { border-left: 1px solid var(--ui-line); }
+.columns .ui-list { align-content: start; }
+.details { display: flex; flex-direction: column; gap: 1.25rem; }
+.details > .ui-btn { margin-top: auto; }
+
+.section { display: grid; gap: .5rem; }
+.section .ui-group { margin: 0; }
+.rank { display: grid; gap: .5rem; }
+.rank__top { display: flex; justify-content: space-between; gap: 1rem; font-weight: 500; }
+.rank__track { height: .375rem; border-radius: 1rem; background: var(--ui-line); overflow: hidden; }
+.rank__track div { height: 100%; border-radius: 1rem; background: var(--ui-blue); }
+.note { font-size: .8125rem; }
+.person { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.625rem; }
+.amount { text-align: center; font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+
+/* Aufgabe rechts oben, unter der Versionsnummer von FiveM */
+#panel { position: absolute; right: 1.5rem; top: 2.75rem; width: 17rem; display: grid; gap: .5rem; padding: .875rem 1rem; }
+.panel__row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: .8125rem; }
+.panel__task { font-weight: 600; }
+.panel__steps { display: flex; gap: .25rem; }
+.panel__steps span { flex: 1; height: .25rem; border-radius: 1rem; background: rgba(255, 255, 255, .14); }
+.panel__steps .done { background: var(--ui-blue); }
+
+#meter { position: absolute; left: 50%; bottom: 18vh; display: flex; align-items: baseline; gap: .75rem; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+#meter strong { font-size: 1.375rem; font-weight: 600; }
+
+/* über dem Hinweis des Inventars (8vh) */
+#hint { position: absolute; left: 50%; bottom: 13vh; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }
+.key { display: inline-block; min-width: 1.5rem; padding: .0625rem .375rem; border: 1px solid var(--ui-line); border-radius: .25rem; background: var(--ui-surface); font-size: .75rem; font-weight: 600; text-align: center; }
+[hidden] { display: none !important; }
+
+/* Trucker */
+.columns--board { grid-template-columns: 1fr 1.2fr; height: 31.5rem; }
+.offer__pay { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.locked { margin-top: .5rem; }
+.demands { display: grid; gap: .5rem; margin: 0; padding-left: 1.125rem; }
+.panel__stats { display: flex; gap: 1.25rem; font-size: .8125rem; }
+.panel__stats div { display: grid; }
+.panel__stats strong { font-size: 1rem; font-weight: 600; }
+.panel__stats .bad strong { color: var(--ui-red); }
+#guide { position: absolute; right: 1.5rem; top: 50%; width: 11rem; padding: .875rem; transform: translateY(-50%); text-align: center; }
+#guide svg { display: block; width: 100%; overflow: hidden; }
+#guide rect, #guide path { fill: none; stroke-width: .25; stroke-linejoin: round; stroke-linecap: round; }
+#guide .bay { stroke: var(--ui-blue); stroke-dasharray: 1 .7; }
+#guide .trailer { stroke: var(--ui-text); }
+#guide .trailer rect { fill: rgba(255, 255, 255, .12); }
+#guide.ok .bay, #guide.ok .trailer { stroke: var(--ui-green); stroke-dasharray: none; }
+#guide p { margin-top: .5rem; font-size: .8125rem; font-weight: 500; }
+
+/* Chefbüro */
+.tabs { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ui-line); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }

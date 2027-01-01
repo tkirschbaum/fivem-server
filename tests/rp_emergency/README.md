@@ -1,0 +1,1 @@
+Wie tests/rp_phone ausführen (dessen README), dazu rp_jobs und rp_emergency verknüpfen. emergency.lua: Server gegen MariaDB (frische Datenbank nehmen). emergency_client.lua: Client. emergency_ui.js: Bilder der Fenster.

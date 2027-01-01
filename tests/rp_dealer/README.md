@@ -1,0 +1,1 @@
+Wie tests/rp_vehicles ausführen (dessen README). dealer.lua: Server gegen MariaDB. dealer_client.lua: Client. ui.js: Bilder. Vor vehicles.lua die Tabelle dealer_orders löschen, sie verweist auf characters.

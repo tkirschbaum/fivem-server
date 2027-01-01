@@ -1,0 +1,21 @@
+const pp=require('puppeteer-core'),fs=require('fs');const W='/tmp/w';
+const types={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp'};
+const cars=[{id:1,label:'Karin Sultan',class:'Sportwagen',plate:'46EEK572',state:'garage',fuel:62,engine:91,body:84,trunk:10,hasKey:true,fee:250},{id:2,label:'Gallivanter Baller',class:'SUV',plate:'12ABC003',state:'world',fuel:30,engine:100,body:97,trunk:30,hasKey:false,fee:250,wait:7,position:{x:1,y:2}},{id:3,label:'Pegassi Bati 801',class:'Motorrad',plate:'88KLM410',state:'impound',fuel:9,engine:50,body:50,trunk:null,hasKey:true,fee:500,reason:'wreck'}];
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:true});
+const open=async(res)=>{const p=await b.newPage();await p.setViewport({width:1920,height:1080});p.on('pageerror',e=>console.log('ERR',e.message));p.posts=[];await p.setRequestInterception(true);
+p.on('request',r=>{const u=new URL(r.url()),h=u.hostname.replace('cfx-nui-','');const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
+if(r.method()=='OPTIONS')return r.respond({status:200,headers:cors});
+if(r.method()=='POST'){const n=u.pathname.slice(1);p.posts.push(n+r.postData());return r.respond({status:200,contentType:'application/json',headers:cors,body:JSON.stringify(p.reply?.(n)||{ok:true,data:p.init})})}
+const f=W+'/'+h+u.pathname;if(!fs.existsSync(f))return r.respond({status:404});r.respond({status:200,contentType:types[f.split('.').pop()]||'text/plain',headers:cors,body:fs.readFileSync(f)})});
+p.init=res.init;await p.goto(`https://cfx-nui-${res.name}/web/index.html`);await p.addStyleTag({content:'body{height:100vh;background:linear-gradient(160deg,#7a8a93,#4b5a52 60%,#3b3f38)}'});
+p.send=async(a,d)=>{await p.evaluate((a,d)=>window.postMessage({action:a,data:d}),a,d);await new Promise(r=>setTimeout(r,250))};return p};
+const p=await open({name:'rp_vehicles'});const clip={x:460,y:180,width:1000,height:720};const prices={key:100,lock:500};
+await p.send('garage',{label:'Garage Legion Square',impound:false,vehicles:cars,prices});await p.screenshot({path:'g1.png',clip});
+p.reply=()=>({ok:false,error:'insufficient_funds'});await p.evaluate(()=>[...document.querySelectorAll('.ui-btn')].find(b=>b.textContent.startsWith('Neues')).click());await new Promise(r=>setTimeout(r,200));await p.screenshot({path:'g2.png',clip});
+await p.send('garage',{label:'Abschlepphof',impound:true,vehicles:cars,prices});await p.screenshot({path:'g3.png',clip});
+await p.send('garage',{label:'Garage Strand',impound:false,vehicles:{},prices});await p.screenshot({path:'g4.png',clip});
+await p.send('pump',{label:'Karin Sultan',plate:'46EEK572',tank:65,missing:42,price:2});await p.screenshot({path:'g5.png',clip});
+await p.keyboard.press('Escape');await p.send('close');await p.send('hint',{key:'E',text:'Garage Legion Square'});await p.screenshot({path:'g6.png',clip:{x:660,y:860,width:600,height:150}});
+console.log(p.posts.join('\n'));
+await p.setViewport({width:1280,height:720});await p.send('garage',{label:'Garage Legion Square',impound:false,vehicles:Array.from({length:14},(_,i)=>({...cars[i%3],id:i+1})),prices});await p.screenshot({path:'g7.png'});
+await b.close()})();

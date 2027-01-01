@@ -1,0 +1,12 @@
+// Bild des Inventars mit Kübel. Aufruf: lua5.4 items.lua > items.json, dann node bucket_ui.js <Ordner mit den Skripten> <Zielbild>
+const { chromium } = require('playwright'), fs = require('fs'); const [, , W, OUT] = process.argv; const items = JSON.parse(fs.readFileSync('items.json'));
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp' };
+const I = (slot, name, count = 1, x = {}) => ({ slot, id: name + slot, name, count, meta: {}, weight: items[name].weight * count, ...x });
+const ores = [['coal', 10], ['coal', 4], ['iron_ore', 10], ['copper_ore', 7], ['silver_ore', 5], ['gold_ore', 2], ['raw_emerald', 1], ['raw_diamond', 1]].map(([n, c], i) => I(i + 1, n, c));
+const state = { equip: [{ ...I('bag', 'backpack'), filled: 3 }], pockets: { slots: 6, items: [I(1, 'phone'), { ...I(2, 'bucket'), filled: 8, weight: 28800 }] }, bag: { slots: 20, name: 'backpack', items: [I(1, 'pickaxe'), I(2, 'water', 2), I(3, 'sandwich', 2)] }, bucket: { slots: 10, items: ores }, wallet: { slots: 3, items: [], cash: 412 }, keys: { slots: 10, items: [] }, weight: 36000, quick: [] };
+(async () => { const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }); const p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.route('**/*', (r) => { const u = new URL(r.request().url()), h = u.hostname.replace('cfx-nui-', ''); const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers });
+    if (r.request().method() === 'POST') return r.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { items, maxWeight: 70000, quickSlots: 6 } }) });
+    const f = W + '/' + h + u.pathname; if (!fs.existsSync(f)) { console.log('fehlt', u.href); return r.fulfill({ status: 404 }); } r.fulfill({ status: 200, headers, contentType: types[f.split('.').pop()], body: fs.readFileSync(f) }); });
+  await p.goto('https://cfx-nui-rp_inventory/web/index.html'); await p.addStyleTag({ content: 'body{height:100vh;background:#8a7a62}' }); await p.waitForTimeout(200);
+  await p.evaluate((d) => window.postMessage({ action: 'open', data: d }), state); await p.waitForTimeout(300); await p.click('.slot[title=Kübel]'); await p.waitForTimeout(300); await p.screenshot({ path: OUT }); await b.close(); })();

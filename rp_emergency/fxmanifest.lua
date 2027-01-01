@@ -1,0 +1,49 @@
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
+
+name 'rp_emergency'
+description 'Polizei und Medic: Dienst, Ausrüstung, Dienstwagen, Notrufe, Handschellen, Bußgelder, Gefängnis, Wiederbelebung'
+version '1.0.0'
+
+dependencies {
+    '/onesync',
+    'oxmysql',
+    'rp_core', -- ab 1.2.0
+    'rp_ui',
+    'rp_characters', -- ab 1.3.0
+    'rp_inventory', -- ab 1.11.0
+    'rp_vehicles', -- ab 1.2.0
+    'rp_jobs', -- ab 1.2.0
+}
+
+shared_scripts {
+    '@rp_core/import.lua',
+    'shared/config.lua',
+}
+
+server_scripts {
+    'server/base.lua',
+    'server/station.lua',
+    'server/calls.lua',
+    'server/records.lua',
+    'server/jail.lua',
+    'server/police.lua',
+    'server/medic.lua',
+    'server/main.lua',
+}
+
+client_scripts {
+    'client/main.lua',
+    'client/station.lua',
+    'client/police.lua',
+    'client/medic.lua',
+}
+
+ui_page 'web/index.html'
+
+files {
+    'web/index.html',
+    'web/style.css',
+    'web/app.js',
+}

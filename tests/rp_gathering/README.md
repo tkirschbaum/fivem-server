@@ -1,0 +1,1 @@
+Wie tests/rp_vehicles ausführen (README dort), dazu rp_gathering verknüpfen. gathering.lua: Server gegen MariaDB, Kübel und Ertrag. gathering_client.lua: Client ohne Spiel. gathering_ui.js: Oberfläche mit echten Klicks, Bilder.

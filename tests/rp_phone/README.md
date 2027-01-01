@@ -1,0 +1,1 @@
+Wie tests/rp_vehicles ausführen (dessen README), dazu rp_phone, rp_voice und rp_bank verknüpfen. phone.lua: Server gegen MariaDB. phone_client.lua: Handy und Sprache auf dem Client. phone_ui.js: Bilder. Umgebungsvariable TESTDB wählt eine eigene Datenbank, damit Tests gleichzeitig laufen können.

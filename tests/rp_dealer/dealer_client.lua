@@ -1,0 +1,37 @@
+-- Rauchtest des Händler-Clients mit nachgestellten GTA-Funktionen
+local now, threads, H, log, S = 0, {}, {}, {}, { ped = { -33.7, -1102.0, 26.42 }, veh = 0, answers = {}, cars = {}, loaded = {}, requested = {}, released = {}, next = 100, faded = false, max = 0 }
+local V = {} V.__sub = function(a, b) return vector3(a.x - b.x, a.y - b.y, a.z - b.z) end V.__len = function(a) return math.sqrt(a.x^2 + a.y^2 + a.z^2) end
+function vector3(x, y, z) return setmetatable({ x = x, y = y, z = z }, V) end
+local function resume(t) local ok, w = coroutine.resume(t.co) assert(ok, tostring(w) .. debug.traceback(t.co)) if coroutine.status(t.co) ~= 'dead' then t.at = now + math.max(1, w or 0) threads[#threads + 1] = t end end
+local function go(fn, ...) local a = { ... } resume { co = coroutine.create(function() fn(table.unpack(a)) end) } end
+local function run(ms) local stop = now + ms while true do local b for i, t in ipairs(threads) do if t.at <= stop and (not b or t.at < threads[b].at) then b = i end end if not b then break end local t = table.remove(threads, b) now = math.max(now, t.at) resume(t) end now = stop end
+local function add(n) log[#log + 1] = n end
+local function count() local n = 0 for _ in pairs(S.cars) do n = n + 1 end return n end
+local N = { Wait = function(ms) coroutine.yield(ms) end, CreateThread = function(f) go(f) end, GetGameTimer = function() return now end, joaat = function(m) return m == 'autohaus' and 5 or m end, PlayerPedId = function() return 1 end, PlayerId = function() return 0 end,
+  GetEntityCoords = function() return vector3(table.unpack(S.ped)) end, IsModelInCdimage = function() return true end, RequestModel = function(m) S.requested[m] = now end, HasModelLoaded = function(m) return S.requested[m] and now - S.requested[m] > 200 end, SetModelAsNoLongerNeeded = function(m) S.released[m] = true end,
+  CreateVehicle = function(m) S.next = S.next + 1 S.cars[S.next] = m S.max = math.max(S.max, count()) return S.next end, DeleteVehicle = function(e) S.cars[e] = nil end, DoesEntityExist = function(e) return S.cars[e] ~= nil or e == 77 end, GetModelDimensions = function() return vector3(-1, -2.5, -0.5), vector3(1, 2.5, 1) end,
+  CreateCam = function() return 9 end, GetFrameTime = function() return 0.016 end, GetActivePlayers = function() return { 0 } end, GetInteriorAtCoords = function() return 0 end, GetVehicleExtraColours = function() return 1, 2 end, SetVehicleColours = function(_, a) S.colour = a end, SetEntityHeading = function(e, h) S.heading = h end,
+  GetVehicleModelEstimatedMaxSpeed = function() return 50.0 end, GetVehicleModelAcceleration = function() return 0.3 end, GetVehicleModelMaxBraking = function() return 0.8 end, GetVehicleModelMaxTraction = function() return 2.2 end,
+  IsNuiFocused = function() return S.focus end, SetNuiFocus = function(f) S.focus = f end, IsPauseMenuActive = function() return false end, IsEntityDead = function() return false end, IsPedInAnyVehicle = function() return S.veh ~= 0 end, DoesCamExist = function() return false end, GetRenderingCam = function() return -1 end,
+  IsScreenFadedOut = function() return S.faded end, DoScreenFadeOut = function() S.faded = true end, DoScreenFadeIn = function() S.faded = false end, HasCollisionLoadedAroundEntity = function() return true end, SetPedIntoVehicle = function(_, v) S.veh = v end, SetPlayerInvincible = function(_, on) S.god = on end,
+  NetworkDoesNetworkIdExist = function() return true end, NetworkGetEntityFromNetworkId = function() return 77 end, NetworkHasControlOfEntity = function() return true end, GetNthClosestVehicleNodeWithHeading = function(_, _, _, i) return true, vector3(i, 0, 0), 90.0 end, SetNewWaypoint = function() S.way = true end, FreezeEntityPosition = function(e, on) if e == 1 then S.frozen = on end end, AddBlipForCoord = function() return 1 end, GetControlInstructionalButton = function() return 't_E' end,
+  SendNUIMessage = function(m) add('nui:' .. m.action .. (m.data == false and ':aus' or '')) end, RegisterCommand = function(n, f) H['cmd:' .. n] = { f } end, RegisterNUICallback = function(n, f) H['nui:' .. n] = { f } end,
+  AddEventHandler = function(n, f) H[n] = H[n] or {} table.insert(H[n], f) end, RegisterNetEvent = function(n, f) if f then H[n] = H[n] or {} table.insert(H[n], f) end end, TriggerEvent = function(n, d) add((d and d.text or n)) end, TriggerServerEvent = function(n) add(n) end, GetResourceState = function() return 'started' end, GetCurrentResourceName = function() return 'rp_dealer' end }
+local env env = setmetatable({}, { __index = function(_, k) if N[k] then return N[k] end if _G[k] ~= nil then return _G[k] end if k:match('^[A-Z]%u*%l+%u') then return function() end end end })
+env.exports = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return function(_, on) S.weapons = on end end }) end })
+env.Core = { IsCharacterLoaded = function() return true end, Await = function(n, ...) S.await = { n, ... } add(n) N.Wait(20) local a = S.answers[n] if a then return table.unpack(a) end return true end }
+for _, f in ipairs { 'shared/config', 'shared/prices', 'client/showroom', 'client/testdrive', 'client/main' } do assert(loadfile('../rp_dealer/' .. f .. '.lua', 't', env))() end
+local function fire(n, ...) for _, f in ipairs(assert(H[n], n)) do go(f, ...) end end
+local function has(t) return table.concat(log, '|'):find(t, 1, true) end
+local function ok(c, m) assert(c, m .. ' | ' .. table.concat(log, ' ')) end
+local function show(m, c) fire('nui:show', { model = m, colour = c }, function() end) end
+fire('nui:ready', {}, function() end) run(700) ok(has('nui:hint'), 'Hinweis')
+S.answers['rp_dealer:open'] = { { models = { { model = 'asea' } }, own = {} } } fire('cmd:autohaus') run(100) ok(S.focus and S.frozen and has('nui:open'), 'offen')
+show('asea', 27) run(600) ok(count() == 1 and S.colour == 27 and S.released.asea, 'Vorschau, freigegeben') show('asea', 4) run(50) ok(S.colour == 4 and S.next == 101, 'nur umlackiert')
+for _, m in ipairs { 'a', 'b', 'c', 'd' } do show(m, 0) run(40) end run(800) ok(count() == 1 and not S.requested.a and not S.requested.c and S.max == 1, 'schnell durchklicken: nur das letzte') show('e', 0) run(200) show('f', 0) run(1000) ok(S.released.e and count() == 1 and S.cars[S.next] == 'f', 'abgebrochenes Laden freigegeben')
+fire('nui:turn', { delta = 90 }, function() end) run(50) ok(S.heading == 290.0, 'drehen')
+S.answers['rp_dealer:buy'] = { false, 'insufficient_funds' } fire('nui:buy', { model = 'f' }, function(r) ok(not r.ok and r.error == 'insufficient_funds', 'Fehler') end) run(50) ok(S.focus, 'bleibt offen')
+S.answers['rp_dealer:buy'] = { { position = { x = 1, y = 2 }, key = true } } fire('nui:buy', { model = 'f' }, function(r) ok(r.ok, 'Kauf') end) run(500) ok(not S.focus and not S.frozen and count() == 0 and S.way and has('steht draußen'), 'zu, aufgeräumt') ok(#S.await[5] == 10, 'Straße')
+fire('cmd:autohaus') run(1000) show('asea', 0) run(600) fire('rp_dealer:client:testStart', 1, 27) run(500) ok(count() == 0 and not S.focus and S.veh == 77 and S.god and S.weapons and not S.faded, 'Probefahrt') fire('rp_dealer:client:testClock', 90) ok(has('nui:clock'), 'Uhr') fire('cmd:autohaus') run(100) ok(not S.focus, 'nicht dabei')
+fire('rp_dealer:client:testEnd', true) run(2000) ok(not S.god and not S.weapons and not S.faded and not S.frozen, 'Ende') S.veh = 0
+fire('cmd:autohaus') run(500) fire('rp_core:client:characterUnloaded') run(100) ok(not S.focus and not S.frozen, 'Abmelden') print('OK Händler-Client')

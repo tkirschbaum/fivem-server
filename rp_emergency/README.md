@@ -1,0 +1,28 @@
+# rp_emergency 1.0.0
+
+Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
+
+Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.11.0, rp_vehicles 1.2.0, rp_jobs 1.2.0. In der server.cfg steht `ensure rp_emergency` nach `ensure rp_jobs`. Die Tabellen `police_records` und `police_jail` legt das Skript selbst an.
+
+## Einstellen
+- Erster Chef: `/job <SpielerID> police 5` oder `/job <SpielerID> medic 5` (Admin). Danach stellt der Chef im Chefbüro selbst ein, der andere muss zustimmen.
+
+## Tasten
+- **E** am Spind: Dienst, Uniform, Ausrüstung, Dienstwagen, Asservatenkammer. Am Stellplatz: Dienstwagen abgeben.
+- **F5**: Einsatzmenü mit Person, Fahrzeug, Akte, Notrufe. Die Rechte prüft immer der Server.
+- **G**: letzten Notruf auf der Karte markieren. Wer bewusstlos ist, ruft damit den Rettungsdienst.
+- Notruf im Handy: 911 Polizei, 912 Rettungsdienst.
+
+## Regeln
+- Leihausrüstung (`loan`) geht bei Dienstende zurück, nach einem Verbindungsabbruch beim nächsten Einloggen.
+- Die Uniform liegt nur über der eigenen Kleidung, im Inventar ändert sich nichts.
+- Bußgelder gehen vom Konto in die Polizeikasse. Reicht das Geld nicht, bleibt der Betrag offen und wird alle 10 Minuten erneut versucht.
+- Gefängnis: höchstens 60 echte Minuten, es zählt nur Zeit im Spiel.
+- Mit Handschellen sind Inventar und Handy gesperrt.
+- Bewusstlos: ist ein Medic im Dienst, kann man nach 5 Minuten selbst im Krankenhaus aufwachen, sonst nach 20 Sekunden. Wiederbeleben braucht einen Verbandskasten, Versorgen einen Verband.
+
+Orte, Ränge, Ausrüstung, Fahrzeuge, Uniformen, Strafen und Zeiten stehen in `shared/config.lua`.
+
+## Für andere Skripte (Server)
+- `exports.rp_emergency:AddCall(job, { title, text, coords })`: Notruf an alle im Dienst, zum Beispiel bei einem Überfall. `job` ist `police` oder `medic`.
+- `exports.rp_emergency:IsCuffed(src)` und `IsJailed(src)`.

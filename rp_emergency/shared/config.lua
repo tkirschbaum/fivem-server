@@ -1,0 +1,112 @@
+Config = {}
+
+-- Beide Berufe. locker = Spind und Ausrüstung, office = Chefbüro (rp_jobs), garage = hier gibt man den Dienstwagen ab,
+-- spots = hier steht ein neuer. Ausrüstung mit loan gehört dem Staat und geht bei Dienstende zurück.
+Config.Departments = {
+    police = {
+        label = 'Polizei',
+        service = { number = 911, label = 'Polizei' },
+        accepted = 'Eine Streife ist unterwegs.',
+        blip = { sprite = 60, colour = 29, label = 'Polizeiwache' },
+        account = true, -- Firmenkasse, hier landen die Bußgelder
+        locker = { x = 452.6, y = -992.8, z = 30.69 },
+        office = { x = 448.4, y = -973.2, z = 30.69 },
+        garage = { x = 446.0, y = -1020.5, z = 28.4, radius = 16.0 },
+        spots = {
+            { x = 438.4, y = -1018.3, z = 27.7, h = 90.0 }, { x = 441.0, y = -1024.2, z = 28.3, h = 90.0 },
+            { x = 453.5, y = -1022.2, z = 28.0, h = 90.0 }, { x = 450.9, y = -1016.5, z = 28.1, h = 90.0 },
+        },
+        plate = 'LSPD',
+        store = { label = 'Asservatenkammer', slots = 100, maxWeight = 1000000 },
+        -- wage je Stunde im Dienst, zahlt der Staat
+        grades = {
+            { label = 'Anwärter', wage = 2400 },
+            { label = 'Officer', wage = 2800 },
+            { label = 'Sergeant', wage = 3200, rights = { 'license' } },
+            { label = 'Lieutenant', wage = 3600, rights = { 'license', 'hire' } },
+            { label = 'Chief', wage = 4000, rights = { 'license', 'hire', 'funds' } },
+        },
+        equipment = {
+            { item = 'handcuffs', count = 1, loan = true }, { item = 'weapon_stungun', count = 1, loan = true }, { item = 'weapon_flashlight', count = 1, loan = true },
+            { item = 'weapon_combatpistol', count = 1, loan = true }, { item = 'ammo_9mm', count = 60 }, { item = 'vest', count = 1, loan = true }, { item = 'weapon_belt', count = 1 },
+            { item = 'bandage', count = 3 }, { item = 'weapon_pumpshotgun', count = 1, loan = true, rank = 3 }, { item = 'ammo_shotgun', count = 24, rank = 3 },
+            { item = 'weapon_carbinerifle', count = 1, loan = true, rank = 4 }, { item = 'ammo_rifle', count = 60, rank = 4 },
+        },
+        vehicles = {
+            { model = 'police', label = 'Streifenwagen', rank = 1 }, { model = 'policet', label = 'Gefangenentransporter', rank = 1 },
+            { model = 'policeb', label = 'Motorrad', rank = 2, type = 'bike' }, { model = 'police2', label = 'Streifenwagen Buffalo', rank = 2 },
+            { model = 'police3', label = 'Interceptor', rank = 3 }, { model = 'police4', label = 'Zivilwagen', rank = 4 },
+        },
+        -- Nummer des Kleidungsteils in GTA: { Komponente, Form, Farbe }
+        uniform = {
+            male = { { 11, 55, 0 }, { 8, 58, 0 }, { 3, 41, 0 }, { 4, 25, 0 }, { 6, 25, 0 } },
+            female = { { 11, 48, 0 }, { 8, 35, 0 }, { 3, 44, 0 }, { 4, 34, 0 }, { 6, 27, 0 } },
+        },
+    },
+    medic = {
+        label = 'Rettungsdienst',
+        service = { number = 912, label = 'Rettungsdienst' },
+        accepted = 'Ein Rettungswagen ist unterwegs.',
+        blip = { sprite = 61, colour = 1, label = 'Krankenhaus' },
+        locker = { x = 298.6, y = -584.4, z = 43.26 },
+        office = { x = 296.5, y = -579.5, z = 43.2 },
+        garage = { x = 294.58, y = -574.76, z = 43.18, radius = 12.0 },
+        spots = { { x = 294.58, y = -574.76, z = 43.18, h = 35.8 } },
+        plate = 'LSMD',
+        grades = {
+            { label = 'Azubi', wage = 2400 },
+            { label = 'Sanitäter', wage = 2800 },
+            { label = 'Notfallsanitäter', wage = 3200 },
+            { label = 'Notarzt', wage = 3600, rights = { 'hire' } },
+            { label = 'Chefarzt', wage = 4000, rights = { 'hire' } },
+        },
+        equipment = { { item = 'medkit', count = 4, loan = true }, { item = 'bandage', count = 10 }, { item = 'weapon_flashlight', count = 1, loan = true } },
+        vehicles = { { model = 'ambulance', label = 'Rettungswagen', rank = 1 } },
+        uniform = {
+            male = { { 11, 250, 0 }, { 8, 129, 0 }, { 3, 85, 0 }, { 4, 96, 0 }, { 6, 54, 0 }, { 7, 127, 0 }, { 10, 58, 0 } },
+            female = { { 11, 258, 0 }, { 8, 159, 0 }, { 3, 109, 0 }, { 4, 99, 0 }, { 6, 55, 0 }, { 7, 97, 0 }, { 10, 66, 0 } },
+        },
+    },
+}
+
+Config.Reach = 3.5              -- so nah muss man an einer Person stehen
+Config.RestockMinutes = 5       -- so oft gibt es dasselbe Stück Ausrüstung
+Config.VehicleIdleMinutes = 60  -- danach verschwindet ein herrenloser Dienstwagen
+
+-- Strafen: Vorschläge, der Polizist darf Betrag und Zeit ändern
+Config.Offences = {
+    { label = 'Falsch geparkt', fine = 75, minutes = 0 },
+    { label = 'Zu schnell gefahren', fine = 200, minutes = 0 },
+    { label = 'Rote Ampel missachtet', fine = 150, minutes = 0 },
+    { label = 'Gefährliche Fahrweise', fine = 600, minutes = 5 },
+    { label = 'Fahrerflucht', fine = 1000, minutes = 8 },
+    { label = 'Flucht vor der Polizei', fine = 1200, minutes = 10 },
+    { label = 'Beleidigung', fine = 250, minutes = 0 },
+    { label = 'Widerstand', fine = 500, minutes = 5 },
+    { label = 'Körperverletzung', fine = 1000, minutes = 10 },
+    { label = 'Diebstahl', fine = 800, minutes = 8 },
+    { label = 'Autodiebstahl', fine = 1500, minutes = 12 },
+    { label = 'Waffe ohne Waffenschein', fine = 2000, minutes = 15 },
+    { label = 'Raubüberfall', fine = 3500, minutes = 25 },
+    { label = 'Versuchter Mord', fine = 5000, minutes = 35 },
+    { label = 'Mord', fine = 8000, minutes = 50 },
+}
+Config.MaxFine = 25000
+Config.MaxJailMinutes = 60      -- echte Minuten, zählen nur im Spiel
+Config.ImpoundFees = { 250, 500, 1000 }
+
+Config.Jail = {
+    reach = 60.0,               -- so nah muss man an der Wache sein, um jemanden einzusperren
+    radius = 3.2,               -- weiter kommt man in der Zelle nicht
+    cells = { { x = 459.7, y = -994.3, z = 24.91, h = 270.0 }, { x = 459.7, y = -998.0, z = 24.91, h = 270.0 }, { x = 459.7, y = -1001.6, z = 24.91, h = 270.0 } },
+    release = { x = 428.2, y = -981.0, z = 30.71, h = 90.0 },
+}
+
+-- Bewusstlos: Sekunden, bis man selbst im Krankenhaus aufwachen kann
+Config.Down = {
+    withMedics = 300,
+    alone = 20,                 -- niemand vom Rettungsdienst da
+    reviveHealth = 150,         -- 101 bis 200
+    reviveSeconds = 8,
+    healSeconds = 5,
+}

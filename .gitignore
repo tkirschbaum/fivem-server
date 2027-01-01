@@ -1,0 +1,15 @@
+# Geheimes und Serverdateien: nie hochladen
+*.cfg
+.env*
+*.key
+*.pem
+*.sql
+*.log
+# Fremde oder große Dateien
+oxmysql/
+rp_cars/stream/
+rp_cars/data/
+*.rar
+*.zip
+node_modules/
+.DS_Store

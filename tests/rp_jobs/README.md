@@ -1,0 +1,1 @@
+Wie tests/rp_phone ausführen (README dort), dazu rp_jobs verknüpfen. jobs.lua: Server gegen MariaDB (TESTDB wählt die Datenbank, LAUT=1 zeigt Meldungen). jobs_client.lua: Client ohne Spiel. jobs_ui.js: Bilder der Fenster.
