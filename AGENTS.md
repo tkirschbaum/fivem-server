@@ -47,7 +47,8 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_phone` | Handy, Nachrichten, Apps | `RegisterApp`, `RegisterService`, `Notify` |
 | `rp_jobs` | Berufe, Ränge, Lohn, Firmenkasse, Chefbüro; Paketbote, Müll, Taxi, Trucker | `RegisterJob`, `HasRight`, `GetOnDuty` |
 | `rp_wheel` | Das Rad (Alt) für alle Spieler: Person, Fahrzeug, Ich, Job | `Register` für eigene Kategorien, `SetBlocked` |
-| `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic | `AddCall`, `IsCuffed`, `IsJailed` |
+| `rp_injuries` | Verletzungen nach Körperteil und ihre Behandlung | `GetInjuries`, `IsBleeding`, `AddInjury`, `Heal` |
+| `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
 Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Werkstatt, Fraktionen. Was davon wer baut, sprechen die beiden ab.

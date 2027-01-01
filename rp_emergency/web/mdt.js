@@ -1,4 +1,4 @@
-// Polizeicomputer. Links der Bereich, in der Mitte die Liste, rechts der ausgewählte Eintrag.
+// Computer von Polizei und Rettungsdienst. Links der Bereich, in der Mitte die Liste, rechts der ausgewählte Eintrag.
 const mdt = { open: false, tab: 'calls', query: '', rows: null, view: null, error: null, done: null, form: null, sure: null, run: 0 };
 const mdtData = { offences: [], map: null };
 const MDT_MESSAGES = {
@@ -7,7 +7,13 @@ const MDT_MESSAGES = {
     payment_gone: 'Diese Zahlung gibt es nicht mehr.', payment_assigned: 'Diese Zahlung ist schon zugeordnet.',
     not_yours: 'Den Bericht kann nur ändern, wer ihn geschrieben hat, oder die Leitung.', database_error: 'Die Datenbank antwortet nicht. Versuche es gleich noch einmal.',
 };
-const mdtText = (code) => MDT_MESSAGES[code] || MESSAGES[code] || 'Das hat nicht geklappt. Versuche es gleich noch einmal.';
+const MEDIC_MESSAGES = {
+    ticket_person: 'Wähle aus, für wen die Rechnung ist.', no_printer: 'Drucken kannst du im Krankenwagen oder im Materialraum.', ticket_closed: 'Diese Rechnung ist schon bezahlt oder storniert.',
+    ticket_gone: 'Diese Rechnung gibt es nicht mehr.', invalid_amount: 'Gib einen Betrag zwischen 1 und 5.000 $ ein.', note_short: 'Schreib mindestens 3 Zeichen.',
+};
+const isMedic = () => mdtData.job === 'medic';
+const w = (police, medic) => (isMedic() ? medic : police); // Wortlaut je Beruf
+const mdtText = (code) => (isMedic() && MEDIC_MESSAGES[code]) || MDT_MESSAGES[code] || MESSAGES[code] || 'Das hat nicht geklappt. Versuche es gleich noch einmal.';
 
 // Der Server bearbeitet je Spieler eine Anfrage nach der anderen, also hier anstellen.
 let queue = Promise.resolve();
@@ -30,7 +36,7 @@ const mNotices = () => [mdt.error && el('p', { class: 'ui-notice ui-notice--erro
 const ago = (minutes) => (minutes < 1 ? 'gerade eben' : `vor ${minutes} Min.`);
 
 // Bereiche: title, load (Anfrage für die Liste), search (Platzhalter), item (Zeile), detail (rechts)
-const AREAS = {
+const POLICE_AREAS = {
     calls: {
         title: 'Notrufe', load: 'calls', none: 'Keine Notrufe.',
         item: (call) => mItem(`c-${call.id}`, call.title, [call.text, ago(call.minutes)].filter(Boolean).join(', '), mdt.view?.id === call.id, () => select(call)),
@@ -58,10 +64,10 @@ const AREAS = {
         title: 'Strafzettel', load: 'mdt:tickets', search: 'Name, Grund oder Nummer', none: 'Kein Strafzettel gefunden.', recent: 'Zuletzt ausgestellt', create: ['Strafzettel schreiben', () => editTicket()],
         item: (ticket) => mItem(`t-${ticket.id}`, ticket.name, `Nr. ${ticket.id}, ${UI.money(ticket.amount)}, ${STATUS[ticket.status].toLowerCase()}`, mdt.view?.id === ticket.id, () => loadView('mdt:ticket', ticket.id)),
         detail: (ticket) => [
-            facts([['Verwendungszweck', ticket.purpose], ['Grund', ticket.reason], ['Betrag', UI.money(ticket.amount)], ticket.paid > 0 && ticket.left > 0 && ['Noch offen', UI.money(ticket.left)], ['Zahlen bis', ticket.due], ['Stand', el('span', { class: late(ticket) }, STATUS[ticket.status])], ['Ausgestellt von', ticket.officer], ['Am', ticket.day]].filter(Boolean)),
+            facts([['Verwendungszweck', ticket.purpose], [w('Grund', 'Behandlung'), ticket.reason], ['Betrag', UI.money(ticket.amount)], ticket.paid > 0 && ticket.left > 0 && ['Noch offen', UI.money(ticket.left)], ['Zahlen bis', ticket.due], ['Stand', el('span', { class: late(ticket) }, STATUS[ticket.status])], ['Ausgestellt von', ticket.officer], ['Am', ticket.day]].filter(Boolean)),
             ticket.note && el('p', { class: 'body-text' }, ticket.note), ...mNotices(),
             el('div', { class: 'pair' }, mBtn('Akte öffnen', () => jump(ticket.characterId), '', 'owner'),
-                ['open', 'overdue'].includes(ticket.status) && mBtn('Noch einmal drucken', async () => { if (await act('mdt:ticket:reprint', ticket.id) !== null) { mdt.done = 'Der Strafzettel liegt bei deinen Sachen.'; drawMdt(); } }, '', 'reprint'),
+                ['open', 'overdue'].includes(ticket.status) && mBtn('Noch einmal drucken', async () => { if (await act('mdt:ticket:reprint', ticket.id) !== null) { mdt.done = w('Der Strafzettel liegt bei deinen Sachen.', 'Die Rechnung liegt bei deinen Sachen.'); drawMdt(); } }, '', 'reprint'),
                 ticket.edit && mBtn(mdt.sure ? 'Wirklich stornieren' : 'Stornieren', async () => {
                     if (!mdt.sure) { mdt.sure = true; return drawMdt(); }
                     if (await act('mdt:ticket:void', ticket.id) !== null) { await refresh(); await loadView('mdt:ticket', ticket.id); }
@@ -70,11 +76,11 @@ const AREAS = {
     },
     payments: {
         title: 'Zahlungen', load: 'mdt:payments', search: 'Name oder Verwendungszweck', none: 'Keine Zahlung gefunden.', recent: 'Eingegangen, nicht zugeordnete zuerst',
-        item: (entry) => mItem(`z-${entry.id}`, entry.name, el('span', { class: entry.ticket ? '' : 'amount--open' }, `${UI.money(entry.amount)}, ${entry.ticket ? `Strafzettel Nr. ${entry.ticket}` : 'nicht zugeordnet'}`), mdt.view?.id === entry.id, () => loadView('mdt:payment', entry.id)),
+        item: (entry) => mItem(`z-${entry.id}`, entry.name, el('span', { class: entry.ticket ? '' : 'amount--open' }, `${UI.money(entry.amount)}, ${entry.ticket ? `${w('Strafzettel', 'Rechnung')} Nr. ${entry.ticket}` : 'nicht zugeordnet'}`), mdt.view?.id === entry.id, () => loadView('mdt:payment', entry.id)),
         detail: (entry) => [
-            facts([['Betrag', UI.money(entry.amount)], ['Verwendungszweck', entry.purpose || 'Keiner'], ['Eingegangen', entry.day], ['Strafzettel', entry.ticket ? `Nr. ${entry.ticket}` : 'Nicht zugeordnet'], entry.officer && ['Zugeordnet von', entry.officer]].filter(Boolean)),
+            facts([['Betrag', UI.money(entry.amount)], ['Verwendungszweck', entry.purpose || 'Keiner'], ['Eingegangen', entry.day], [w('Strafzettel', 'Rechnung'), entry.ticket ? `Nr. ${entry.ticket}` : 'Nicht zugeordnet'], entry.officer && ['Zugeordnet von', entry.officer]].filter(Boolean)),
             ...mNotices(),
-            entry.ticket ? mBtn('Strafzettel öffnen', async () => { await openTab('tickets'); loadView('mdt:ticket', entry.ticket); }, '', 'open-ticket') : assignNodes(entry),
+            entry.ticket ? mBtn(w('Strafzettel öffnen', 'Rechnung öffnen'), async () => { await openTab('tickets'); loadView('mdt:ticket', entry.ticket); }, '', 'open-ticket') : assignNodes(entry),
         ],
     },
     funds: {
@@ -108,9 +114,18 @@ const AREAS = {
     },
 };
 
+// Der Rettungsdienst hat weniger Bereiche und andere Worte. Patientenakten sieht nur er.
+const MEDIC_AREAS = {
+    calls: POLICE_AREAS.calls, map: POLICE_AREAS.map,
+    people: { ...POLICE_AREAS.people, title: 'Patienten', recent: 'Zuletzt dazugekommen', detail: (person) => patientNodes(person) },
+    tickets: { ...POLICE_AREAS.tickets, title: 'Rechnungen', search: 'Name, Behandlung oder Nummer', none: 'Keine Rechnung gefunden.', create: ['Rechnung schreiben', () => editTicket()] },
+    payments: POLICE_AREAS.payments, funds: POLICE_AREAS.funds, reports: POLICE_AREAS.reports,
+};
+const areas = () => (isMedic() ? MEDIC_AREAS : POLICE_AREAS);
+
 const signed = (amount) => `${amount > 0 ? '+' : '−'}${UI.money(Math.abs(amount))}`;
 
-// Zahlung ohne passenden Verwendungszweck: Der Polizist sucht den Strafzettel dazu aus.
+// Zahlung ohne passenden Verwendungszweck: Ein Kollege sucht den Strafzettel oder die Rechnung dazu aus.
 function assignNodes(entry) {
     const pick = (ticket) => mItem(`a-${ticket.id}`, `${ticket.purpose}, ${ticket.name}`, `${ticket.reason}, offen: ${UI.money(ticket.left)}`, mdt.sure === ticket.id, () => { mdt.sure = ticket.id; mdt.error = null; chosenTicket = ticket; drawMdt(); });
     const others = el('div', { class: 'ui-list hits' });
@@ -120,11 +135,11 @@ function assignNodes(entry) {
         if (!value.trim()) return others.replaceChildren();
         const result = await query('mdt:tickets', value);
         const tickets = list(result.data).filter((ticket) => ticket.left > 0).slice(0, 5);
-        if (mine === run) others.replaceChildren(...(tickets.length ? tickets.map(pick) : [empty('Kein offener Strafzettel gefunden.')]));
+        if (mine === run) others.replaceChildren(...(tickets.length ? tickets.map(pick) : [empty(w('Kein offener Strafzettel gefunden.', 'Keine offene Rechnung gefunden.'))]));
     };
-    return section('Zu welchem Strafzettel gehört das?',
-        list(entry.tickets).length ? el('div', { class: 'ui-list' }, list(entry.tickets).map(pick)) : empty('Diese Person hat keinen offenen Strafzettel.'),
-        el('input', { class: 'ui-input', 'data-id': 'other-ticket', placeholder: 'Anderen suchen: Name oder Nummer', 'aria-label': 'Anderen Strafzettel suchen', maxlength: 60, oninput: (event) => { clearTimeout(timer); const { value } = event.target; timer = setTimeout(() => find(value), 300); } }), others,
+    return section(w('Zu welchem Strafzettel gehört das?', 'Zu welcher Rechnung gehört das?'),
+        list(entry.tickets).length ? el('div', { class: 'ui-list' }, list(entry.tickets).map(pick)) : empty(w('Diese Person hat keinen offenen Strafzettel.', 'Diese Person hat keine offene Rechnung.')),
+        el('input', { class: 'ui-input', 'data-id': 'other-ticket', placeholder: w('Anderen suchen: Name oder Nummer', 'Andere suchen: Name oder Nummer'), 'aria-label': w('Anderen Strafzettel suchen', 'Andere Rechnung suchen'), maxlength: 60, oninput: (event) => { clearTimeout(timer); const { value } = event.target; timer = setTimeout(() => find(value), 300); } }), others,
         mdt.sure && mBtn(`${UI.money(entry.amount)} auf ${chosenTicket.purpose} buchen`, async () => {
             if (await act('mdt:payment:assign', entry.id, mdt.sure) === null) return;
             await refresh();
@@ -150,18 +165,35 @@ function personNodes(person) {
     ];
 }
 
+function patientNodes(person) {
+    return [
+        facts([['Geboren', UI.date(person.birthdate)], ['Offene Rechnungen', UI.money(person.open)]]), ...mNotices(),
+        el('div', { class: 'pair' }, mBtn('Eintrag schreiben', () => { mdt.form = { kind: 'note', id: person.id, name: person.name, text: '' }; mdt.error = null; drawMdt(true); }, '', 'note'),
+            mBtn('Rechnung schreiben', async () => { await openTab('tickets'); editTicket(person); }, '', 'fine')),
+        mList('Krankengeschichte', list(person.entries).map((entry) => mLine(entry.text, `${entry.day}, ${entry.medic}`)), 'Noch keine Einträge.'),
+        mList('Rechnungen', list(person.tickets).map((ticket) => mItem(`pt-${ticket.id}`, ticket.reason, `Nr. ${ticket.id}, ${UI.money(ticket.amount)}, ${STATUS[ticket.status].toLowerCase()}`, false, async () => { await openTab('tickets'); loadView('mdt:ticket', ticket.id); })), 'Keine Rechnungen.'),
+        mList('Einsatzberichte', list(person.reports).map((entry) => mItem(`pr-${entry.id}`, entry.title, `Nr. ${entry.id}, ${entry.day}`, false, async () => { await openTab('reports'); openReport(entry.id); })), 'Kommt in keinem Bericht vor.'),
+    ];
+}
+const noteForm = () => [
+    el('p', { class: 'ui-muted' }, `Für die Akte von ${mdt.form.name}. Ein Eintrag lässt sich nicht mehr ändern.`),
+    field('Eintrag', bound('text', { maxlength: 200, rows: 4, class: 'ui-input body-input', placeholder: 'Zum Beispiel: Allergisch gegen Penicillin' }, 'textarea')), ...mNotices(),
+    el('div', { class: 'pair' }, mBtn('Abbrechen', () => { mdt.form = mdt.error = null; drawMdt(); }, '', 'cancel'),
+        mBtn('Eintrag speichern', async () => { const { id, text: value } = mdt.form; if (await act('medic:note', id, value) !== null) { mdt.form = null; openPerson(id); } }, 'ui-btn--confirm', 'save')),
+];
+
 const select = (entry) => { keepDraft(); mdt.view = entry; mdt.form = mdt.error = mdt.done = mdt.sure = null; drawMdt(true); };
 async function loadView(name, id) {
     const run = ++mdt.run;
     const result = await act(name, id);
     if (result !== null && run === mdt.run && mdt.open) select(result);
 }
-const openPerson = (id) => loadView('mdt:person', id);
+const openPerson = (id) => loadView(w('mdt:person', 'medic:patient'), id);
 const openReport = (id) => loadView('mdt:report', id);
 async function jump(id) { await openTab('people'); openPerson(id); }
 
 async function refresh() {
-    const area = AREAS[mdt.tab], tabNow = mdt.tab, run = ++mdt.run;
+    const area = areas()[mdt.tab], tabNow = mdt.tab, run = ++mdt.run;
     if (!area.load) return drawMdt();
     const result = await query(area.load, mdt.query);
     if (run !== mdt.run || tabNow !== mdt.tab || !mdt.open) return;
@@ -211,7 +243,7 @@ const bound = (key, props = {}, tag = 'input') => { const node = el(tag, { class
 function reportForm() {
     const form = mdt.form;
     return [
-        field('Titel', bound('title', { maxlength: 80, placeholder: 'Zum Beispiel: Überfall auf den Laden in Sandy Shores' })),
+        field('Titel', bound('title', { maxlength: 80, placeholder: w('Zum Beispiel: Überfall auf den Laden in Sandy Shores', 'Zum Beispiel: Verkehrsunfall am Flughafen') })),
         field('Was ist passiert?', bound('body', { maxlength: 5000, rows: 11, class: 'ui-input body-input' }, 'textarea')),
         section('Beteiligte', form.people.length > 0 && rows(form.people.map((person) => mLine(person.name, null, mBtn('Entfernen', () => { form.people = form.people.filter((other) => other !== person); drawMdt(); }, '', `x-${person.id}`)))),
             form.people.length < 10 && el('div', { class: 'section' }, ...personPicker((person) => { if (!form.people.some((other) => other.id === person.id)) form.people.push({ id: person.id, name: person.name }); drawMdt(); }))),
@@ -230,33 +262,34 @@ function reportForm() {
     ];
 }
 
-// Strafzettel schreiben und im Auto drucken
+// Strafzettel oder Rechnung schreiben und im Auto drucken
 function editTicket(person) {
     mdt.form = (!person && drafts.ticket) || { kind: 'ticket', person: person ? { id: person.id, name: person.name } : null, offence: null, reason: '', amount: '', days: 3, note: '' };
     mdt.error = mdt.done = mdt.sure = null;
     drawMdt(true);
 }
+const other = () => w('Anderer Grund', 'Andere Behandlung');
 function ticketForm() {
     const form = mdt.form, set = (values) => { Object.assign(form, values); mdt.error = null; drawMdt(); };
     const digits = (key, max) => bound(key, { inputmode: 'numeric', maxlength: max, oninput: (event) => { event.target.value = event.target.value.replace(/\D/g, ''); form[key] = event.target.value; } });
     return [
         section('Für wen?', form.person ? rows([mLine(form.person.name, null, mBtn('Ändern', () => set({ person: null }), '', 'person'))]) : el('div', { class: 'section' }, ...personPicker((person) => set({ person: { id: person.id, name: person.name } })))),
-        section('Grund', form.offence ? rows([mLine(form.offence === REASON ? 'Anderer Grund' : form.offence, null, mBtn('Ändern', () => set({ offence: null, reason: '', amount: '' }), '', 'offence'))])
-            : el('div', { class: 'pair' }, [...list(mdtData.offences), { label: REASON }].map((offence) => mItem(`o-${offence.label}`, offence.label === REASON ? 'Anderer Grund' : offence.label, offence.fine ? UI.money(offence.fine) : 'Selbst schreiben', false,
+        section(w('Grund', 'Behandlung'), form.offence ? rows([mLine(form.offence === REASON ? other() : form.offence, null, mBtn('Ändern', () => set({ offence: null, reason: '', amount: '' }), '', 'offence'))])
+            : el('div', { class: 'pair' }, [...list(mdtData.offences), { label: REASON }].map((offence) => mItem(`o-${offence.label}`, offence.label === REASON ? other() : offence.label, offence.fine ? UI.money(offence.fine) : 'Selbst schreiben', false,
                 () => set({ offence: offence.label, reason: offence.label === REASON ? '' : offence.label, amount: offence.fine || '' }))))),
-        form.offence === REASON && field('Anderer Grund', bound('reason', { maxlength: 70 })),
+        form.offence === REASON && field(other(), bound('reason', { maxlength: 70 })),
         form.offence && el('div', { class: 'pair' }, field('Betrag in $', digits('amount', 5)), field(`Zahlen innerhalb von Tagen (1 bis ${mdtData.maxDays || 14})`, digits('days', 2))),
         form.offence && field('Bemerkung (freiwillig)', bound('note', { maxlength: 250, rows: 3, class: 'ui-input body-input' }, 'textarea')),
         ...mNotices(),
         el('div', { class: 'pair' }, mBtn('Abbrechen', () => { delete drafts.ticket; mdt.form = mdt.error = null; drawMdt(); }, '', 'cancel'),
-            form.offence && mBtn('Strafzettel drucken', async () => {
+            form.offence && mBtn(w('Strafzettel drucken', 'Rechnung drucken'), async () => {
                 const printed = await act('mdt:ticket:print', { person: form.person?.id, reason: form.reason, amount: form.amount, days: form.days, note: form.note });
                 if (printed === null) return;
                 delete drafts.ticket;
                 mdt.form = null;
                 await refresh();
                 await loadView('mdt:ticket', printed.id);
-                mdt.done = 'Gedruckt. Der Strafzettel liegt bei deinen Sachen, gib ihn der Person über das Inventar.';
+                mdt.done = w('Gedruckt. Der Strafzettel liegt bei deinen Sachen, gib ihn der Person über das Inventar.', 'Gedruckt. Die Rechnung liegt bei deinen Sachen, gib sie der Person über das Inventar.');
                 drawMdt();
             }, 'ui-btn--confirm', 'print')),
     ];
@@ -372,23 +405,23 @@ function listPane(area) {
         el('div', { class: 'mdt-scroll', 'data-scroll': 'list' }, mdt.rows === null ? empty('Einen Moment …') : mdt.rows.length === 0 ? empty(mdt.query || !area.recent ? area.none : 'Noch keine Einträge.')
             : section(mdt.query || !area.recent ? `${mdt.rows.length} gefunden` : area.recent, el('div', { class: 'ui-list' }, mdt.rows.map(area.item)))));
 }
-const FORMS = { report: ['Einsatzbericht', reportForm], ticket: ['Strafzettel', ticketForm], wanted: ['Fahndung', wantedForm] };
+const FORMS = { report: ['Einsatzbericht', reportForm], ticket: [() => w('Strafzettel', 'Rechnung'), ticketForm], note: ['Eintrag', noteForm], wanted: ['Fahndung', wantedForm] };
 function detailPane(area) {
-    const nodes = mdt.form ? [el('h2', { class: 'mdt-title' }, FORMS[mdt.form.kind][0]), ...FORMS[mdt.form.kind][1]()]
+    const nodes = mdt.form ? [el('h2', { class: 'mdt-title' }, [FORMS[mdt.form.kind][0]].map((title) => (typeof title === 'function' ? title() : title))[0]), ...FORMS[mdt.form.kind][1]()]
         : mdt.view ? [el('h2', { class: 'mdt-title' }, mdt.view.name || mdt.view.title || mdt.view.plate || mdt.view.label), ...area.detail(mdt.view)] : [...mNotices(), empty('Wähle links einen Eintrag aus.')];
     return el('div', { class: 'mdt-detail mdt-scroll', 'data-scroll': 'detail' }, nodes.filter(Boolean));
 }
 
 function drawMdt(top) {
     if (!mdt.open) return;
-    const node = $('mdt'), area = AREAS[mdt.tab];
-    const nav = el('nav', { class: 'mdt-nav' }, Object.entries(AREAS).map(([key, entry]) => el('button', { class: 'ui-item', type: 'button', 'data-id': `nav-${key}`, 'aria-pressed': String(key === mdt.tab), onclick: () => openTab(key) }, entry.title)));
+    const node = $('mdt'), area = areas()[mdt.tab];
+    const nav = el('nav', { class: 'mdt-nav' }, Object.entries(areas()).map(([key, entry]) => el('button', { class: 'ui-item', type: 'button', 'data-id': `nav-${key}`, 'aria-pressed': String(key === mdt.tab), onclick: () => openTab(key) }, entry.title)));
     if (mdt.tab === 'map' && $('map')) { node.querySelector('.mdt-nav').replaceWith(nav); return placeMap(); }
     const scrolls = {};
     for (const pane of node.querySelectorAll('[data-scroll]')) scrolls[pane.dataset.scroll] = pane.scrollTop;
     const focused = document.activeElement?.dataset?.id, caret = document.activeElement?.selectionStart;
     node.replaceChildren(
-        el('header', { class: 'ui-header' }, el('div', { class: 'ui-heading' }, el('h1', { class: 'ui-title' }, 'Polizeicomputer'), el('p', { class: 'ui-subtitle' }, area.title)),
+        el('header', { class: 'ui-header' }, el('div', { class: 'ui-heading' }, el('h1', { class: 'ui-title' }, w('Polizeicomputer', 'Medic-Computer')), el('p', { class: 'ui-subtitle' }, area.title)),
             el('button', { class: 'ui-btn ui-btn--icon', type: 'button', 'aria-label': 'Schließen', onclick: close }, UI.icon('close'))),
         el('div', { class: 'mdt-main' }, nav, ...(mdt.tab === 'map' ? [mapArea()] : [listPane(area), detailPane(area)])));
     node.hidden = false;
@@ -402,6 +435,7 @@ function drawMdt(top) {
 }
 
 UI.on('mdt', (data) => {
+    if (data.job !== mdtData.job) for (const key of Object.keys(drafts)) delete drafts[key];
     Object.assign(mdtData, data);
     mdt.open = true;
     openTab(data.tab || 'calls');

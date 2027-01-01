@@ -90,7 +90,8 @@ end
 local function medicEntries(context)
     local p, known, list, open = about(context.person), recentCalls(), {}, {}
     local nobody = context.seated and 'Steig dafür aus' or not context.person and 'Niemand steht neben dir' or not p and 'Einen Moment …' or nil
-    add(list, 'revive', 'Wiederbeleben', 'heart', nobody or not p.down and 'Die Person ist bei Bewusstsein')
+    if GetResourceState('rp_injuries') == 'started' then add(list, 'examine', 'Untersuchen', 'search', context.seated and 'Steig dafür aus' or not context.person and 'Niemand steht neben dir') end
+    add(list, 'revive', 'Wiederbeleben', 'heart', nobody or not p.down and 'Die Person ist bei Bewusstsein' or p.bleeding and 'Stopp zuerst die Blutung')
     add(list, 'heal', 'Verletzungen versorgen', 'hand', nobody or p.down and 'Die Person ist bewusstlos' or p.health >= 100 and 'Die Person ist nicht verletzt')
     local sorted = {}
     for _, taken in ipairs({ false, true }) do -- freie Einsätze zuerst
@@ -101,6 +102,7 @@ local function medicEntries(context)
         add(open, 'call:' .. call.id, ('%s, %s%s'):format(Station.street(call), call.minutes < 1 and 'gerade eben' or ('vor %d Min.'):format(call.minutes), call.takenBy and ' (übernommen)' or ''), call.takenBy and 'check' or 'pin')
     end
     add(list, 'calls', 'Notrufe', 'phone', not known and 'Einen Moment …' or #open == 0 and 'Keine Notrufe', open)
+    add(list, 'mdt', 'Medic-Computer', 'computer')
     return list
 end
 
@@ -116,8 +118,21 @@ local function takeCall(id)
     end
 end
 
-ACTIONS.revive = function(id) done('revive', 'Die Person ist wieder bei Bewusstsein.', id) end
-ACTIONS.heal = function(id) done('heal', 'Die Person ist versorgt.', id) end
+ACTIONS.examine = function(id) exports.rp_injuries:Open(id) end
+-- Mit rp_injuries erst die Geschicklichkeit, der Server prüft danach alles noch einmal.
+local function treat(name, game, title, message, id)
+    if GetResourceState('rp_injuries') == 'started' then
+        if run(name .. ':start', id) == nil then return end
+        local ok, aborted = exports.rp_injuries:Check(game, title)
+        if not ok then
+            if not aborted then Notice('Das hat nicht geklappt. Versuche es noch einmal.') end
+            return
+        end
+    end
+    done(name, message, id)
+end
+ACTIONS.revive = function(id) treat('revive', 'cpr', 'Herzdruckmassage', 'Die Person ist wieder bei Bewusstsein.', id) end
+ACTIONS.heal = function(id) treat('heal', 'bandage', 'Verletzungen versorgen', 'Die Person ist versorgt.', id) end
 
 local VIEWS = { police = policeEntries, medic = medicEntries }
 local function entries(context)

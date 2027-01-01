@@ -81,13 +81,13 @@ RegisterNUICallback('close', function(_, cb) cb({ ok = true }) HideWindow() end)
 
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
-for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'take', 'jail', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'mdt:tickets', 'mdt:ticket', 'mdt:ticket:print', 'mdt:ticket:reprint', 'mdt:ticket:void', 'mdt:payments', 'mdt:payment', 'mdt:payment:assign', 'mdt:funds', 'mdt:wanted', 'mdt:wanted:set', 'mdt:wanted:clear', 'calls', 'calls:take' }) do ALLOWED[name] = true end
+for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'take', 'jail', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'medic:patient', 'medic:note', 'mdt:tickets', 'mdt:ticket', 'mdt:ticket:print', 'mdt:ticket:reprint', 'mdt:ticket:void', 'mdt:payments', 'mdt:payment', 'mdt:payment:assign', 'mdt:funds', 'mdt:wanted', 'mdt:wanted:set', 'mdt:wanted:clear', 'calls', 'calls:take' }) do ALLOWED[name] = true end
 local RESULTS = {
     no_handcuffs = 'Du hast keine Handschellen dabei. Die gibt es in der Waffenkammer.', has_license = 'Die Person hat schon einen Waffenschein dabei.', rank_locked = 'Dafür ist dein Rang noch zu niedrig.',
     not_jailed = 'Die Person sitzt nicht in Haft.', not_registered = 'Dieses Fahrzeug ist nicht gemeldet.', occupied = 'Im Fahrzeug sitzt noch jemand.', is_service = 'Dienst- und Firmenfahrzeuge kannst du nicht beschlagnahmen.',
     no_space = 'Die Person hat keinen Platz dafür.',
     no_medkit = 'Du brauchst einen Verbandskasten. Den gibt es am Spind.', no_bandage = 'Du brauchst einen Verband. Den gibt es am Spind.', healthy = 'Die Person ist nicht verletzt.',
-    not_down = 'Die Person ist bei Bewusstsein.', person_down = 'Die Person ist bewusstlos.', nobody_near = 'Die Person ist nicht mehr neben dir.', in_vehicle = 'Das geht nur zu Fuß.', call_taken = 'Den Einsatz hat schon jemand übernommen.', call_gone = 'Diesen Notruf gibt es nicht mehr.',
+    not_down = 'Die Person ist bei Bewusstsein.', person_down = 'Die Person ist bewusstlos.', bleeding = 'Stopp zuerst die Blutung.', nobody_near = 'Die Person ist nicht mehr neben dir.', in_vehicle = 'Das geht nur zu Fuß.', call_taken = 'Den Einsatz hat schon jemand übernommen.', call_gone = 'Diesen Notruf gibt es nicht mehr.',
     no_vehicle = 'Hier steht kein Fahrzeug.', hands_busy = 'Du führst schon jemanden.', not_cuffed = 'Die Person trägt keine Handschellen.',
 }
 
@@ -195,7 +195,7 @@ RegisterNetEvent('rp_jobs:client:job', function(job)
 end)
 
 CreateThread(function()
-    for _, dept in pairs(Config.Departments) do Blip(dept.locker, dept.blip) end
+    for _, dept in pairs(Config.Departments) do Blip(dept.room and dept.room.door or dept.locker, dept.blip) end
     Wait(500)
     if not playing and Core.IsCharacterLoaded() and not DoesCamExist(GetRenderingCam()) then hello() end
     while true do

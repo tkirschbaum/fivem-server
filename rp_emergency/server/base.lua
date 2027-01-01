@@ -90,6 +90,20 @@ function DB.start()
             CONSTRAINT fk_police_wanted_character FOREIGN KEY (character_id) REFERENCES characters (id),
             CONSTRAINT fk_police_wanted_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- Seit 1.9.0 teilen sich beide Berufe Zettel, Zahlungen und Berichte. Jeder sieht nur die eigenen.
+        "ALTER TABLE police_tickets ADD COLUMN IF NOT EXISTS job VARCHAR(10) NOT NULL DEFAULT 'police'",
+        "ALTER TABLE police_payments ADD COLUMN IF NOT EXISTS job VARCHAR(10) NOT NULL DEFAULT 'police'",
+        "ALTER TABLE police_reports ADD COLUMN IF NOT EXISTS job VARCHAR(10) NOT NULL DEFAULT 'police'",
+        [[CREATE TABLE IF NOT EXISTS medic_entries (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            character_id INT UNSIGNED NOT NULL,
+            medic_id INT UNSIGNED NOT NULL,
+            text VARCHAR(300) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_medic_entries_character (character_id),
+            CONSTRAINT fk_medic_entries_character FOREIGN KEY (character_id) REFERENCES characters (id),
+            CONSTRAINT fk_medic_entries_medic FOREIGN KEY (medic_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
     }) do while not DB.run('query', sql) do Wait(5000) end end
     DB.ready = true
 end

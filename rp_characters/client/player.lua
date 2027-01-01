@@ -100,3 +100,12 @@ function Player.fadeIn()
     ShutdownLoadingScreenNui()
     DoScreenFadeIn(600)
 end
+
+-- Spieler können einander verletzen. GTA verbietet das von sich aus, und jede neue Figur vergisst die Erlaubnis.
+CreateThread(function()
+    while true do
+        NetworkSetFriendlyFireOption(true)
+        SetCanAttackFriendly(PlayerPedId(), true, false)
+        Wait(1000)
+    end
+end)
