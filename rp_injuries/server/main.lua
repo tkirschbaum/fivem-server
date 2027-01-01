@@ -129,6 +129,12 @@ end)
 
 -- Im Krankenhaus aufgewacht: alles versorgt
 AddEventHandler('rp_characters:server:respawned', function(src) Injuries.clear(src) end)
+-- Heilen im txAdmin-Menü: Leben und Wiederbeleben macht txAdmin selbst. target -1 sind alle.
+AddEventHandler('txAdmin:events:playerHealed', function(data)
+    local target = tonumber(data.target)
+    if target ~= -1 then return Injuries.clear(target) end
+    for src in pairs(Injuries.all) do Injuries.clear(src) end
+end)
 -- Verband und Verbandskasten aus dem Inventar stoppen auch Blutungen.
 AddEventHandler('rp_inventory:server:used', function(src, name)
     if name ~= 'bandage' and name ~= 'medkit' then return end

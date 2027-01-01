@@ -1,4 +1,4 @@
-# rp_injuries 1.1.0
+# rp_injuries 1.1.1
 
 Verletzungen nach Körperteil, ihre Folgen und die Behandlung. Zahlen, Schritte und Orte stehen in `shared/config.lua`.
 
@@ -27,6 +27,7 @@ Braucht rp_core, rp_ui, rp_characters, rp_inventory 1.14.0, rp_jobs, rp_wheel. I
 - Behandeln ist Geschicklichkeit (`web/games.js`): Verband wickeln, Kugel mit der Pinzette herausziehen, Wunde nähen, Knochen richten und Gurte festziehen, Salbe verteilen, Herzdruckmassage im Takt. Jeder Fehler kostet den Patienten etwas Leben (tödlich ist es nie), nach drei Fehlern ist es misslungen und das Material verbraucht. Esc bricht ab, ohne etwas zu verbrauchen.
 - Schmerztablette aus dem Inventar: 5 Minuten keine Folgen, geheilt ist damit nichts.
 - Ist kein Rettungsdienst im Dienst, behandelt die Aufnahme am Krankenhaus alles für 400 $ (E). Wer im Krankenhaus aufwacht, ist gesund.
+- Heilen im txAdmin-Menü (eine Person oder alle) entfernt auch alle Verletzungen.
 - Verletzungen bleiben beim Abmelden. Zeit zählt nur im Spiel.
 
 ## Für andere Skripte (Server)

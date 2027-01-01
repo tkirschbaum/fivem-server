@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_injuries'
 description 'Verletzungen nach Körperteil, ihre Folgen und die Behandlung'
-version '1.1.0'
+version '1.1.1'
 
 dependencies {
     '/onesync',
