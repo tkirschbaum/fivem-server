@@ -1,4 +1,4 @@
-# rp_emergency 1.4.0
+# rp_emergency 1.4.1
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
@@ -29,6 +29,7 @@ Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.13.0, rp_vehicles 1.4
 ## Regeln
 - Leihausrüstung (`loan`) geht bei Dienstende zurück, nach einem Verbindungsabbruch beim nächsten Einloggen.
 - Die Uniform liegt nur über der eigenen Kleidung, im Inventar ändert sich nichts.
+- Ein geöffneter Strafzettel bleibt links am Rand, auch beim Laufen, in der Bank und am Handy. X oder noch einmal benutzen legt ihn weg.
 - Ein Strafzettel wird überwiesen, in der Bank oder mit dem Handy, an die IBAN aus `Config.PoliceAccount` und mit dem Verwendungszweck vom Zettel (`SZ-00012`). Dann ist er sofort verbucht, auch nach der Frist, und die Fahndung deswegen endet. Teilbeträge zählen zusammen. Ohne richtigen Zweck ist das Geld trotzdem in der Kasse, bis zur Zuordnung bleibt der Strafzettel offen.
 - Geld aus der Kasse gibt es nur bar für die Zwecke in `payouts` und mit Begründung. Auszahlen darf im Chefbüro der Chief, ist er nicht im Dienst der Nächsthöhere, und so weiter. Alle Kollegen im Dienst bekommen eine Meldung. Offene Bußgelder aus Version 1.0 werden weiter von selbst abgebucht.
 - Gefängnis: höchstens 60 echte Minuten, es zählt nur Zeit im Spiel.

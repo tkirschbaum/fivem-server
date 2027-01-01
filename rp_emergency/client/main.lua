@@ -139,11 +139,41 @@ RegisterNUICallback('ask', function(data, cb)
     cb({ ok = result ~= false and result ~= nil, data = result, error = (result == false or result == nil) and (err or 'internal_error') or nil })
 end)
 
--- Strafzettel aus dem Inventar. Das muss sich erst schließen.
+-- Strafzettel aus dem Inventar. Er bleibt ohne Mausfokus am Rand, damit man laufen und in der Bank abschreiben kann.
+local slip -- der offene Zettel
+function HideTicket()
+    if not slip then return end
+    slip = nil
+    SendNUIMessage({ action = 'ticket', data = false })
+end
+
 RegisterNetEvent('rp_emergency:client:ticket', function(ticket)
-    local deadline = GetGameTimer() + 2000
-    while IsNuiFocused() and GetGameTimer() < deadline do Wait(50) end
-    Show('ticket', ticket, true)
+    if not ticket or slip and slip.id == ticket.id then return HideTicket() end -- noch einmal benutzen legt ihn weg
+    local watching = slip ~= nil
+    slip = ticket
+    SendNUIMessage({ action = 'ticket', data = ticket })
+    if watching then return end
+    local covered, checkAt = false, 0
+    while slip do
+        if GetGameTimer() >= checkAt then
+            checkAt = GetGameTimer() + 250
+            if not playing or IsEntityDead(PlayerPedId()) then return HideTicket() end
+            -- Das Inventar braucht den ganzen Bildschirm.
+            local now = GetResourceState('rp_inventory') == 'started' and exports.rp_inventory:IsOpen() == true
+            if now ~= covered then
+                covered = now
+                SendNUIMessage({ action = 'ticket', data = not covered and slip })
+            end
+        end
+        if not IsNuiFocused() and (IsControlJustPressed(0, 73) or IsDisabledControlJustPressed(0, 73)) then return HideTicket() end -- X
+        Wait(0)
+    end
+end)
+-- Bezahlt, storniert oder ein Teil ist angekommen
+RegisterNetEvent('rp_emergency:client:ticketChanged', function(ticket)
+    if not slip or slip.id ~= ticket.id then return end
+    slip = ticket
+    SendNUIMessage({ action = 'ticket', data = ticket })
 end)
 
 RegisterNUICallback('route', function(data, cb)
@@ -188,6 +218,7 @@ AddEventHandler('rp_characters:client:spawned', hello)
 RegisterNetEvent('rp_core:client:characterUnloaded', function()
     playing = false
     HideWindow()
+    HideTicket()
     State.job = { name = false }
     Station.reset()
     Police.reset()

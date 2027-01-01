@@ -108,19 +108,42 @@ Do.on('police', 'mdt:ticket:void', function(src, _, _, id)
     local ok, changed = DB.run('update', "UPDATE police_tickets SET status = 'void' WHERE id = ? AND status = 'open'", { ticket.id })
     if not ok then return false, 'database_error' end
     if changed ~= 1 then return false, 'ticket_closed' end
+    ticket.status = 'void'
+    Tickets.changed(ticket)
     return true
 end)
 
 -- Ansehen kann ihn, wer ihn in der Hand hat. Bezahlt wird per Überweisung (server/payments.lua). --------
 
+local viewing = {} -- [src] = id des zuletzt geöffneten Zettels
+
+local function slip(row)
+    local result = view(row)
+    result.iban = Config.PoliceAccount.number
+    return result
+end
+
 AddEventHandler('rp_inventory:server:use', function(src, item)
     if item.name ~= ITEM or not DB.ready then return end
     local ticket = find(item.meta.ticket)
     if not ticket then return Notice(src, 'Der Zettel ist nicht mehr lesbar.', true) end
-    local result = view(ticket)
-    result.iban, result.receiver = Config.PoliceAccount.number, Config.PoliceAccount.name
-    TriggerClientEvent('rp_emergency:client:ticket', src, result)
+    viewing[src] = ticket.id
+    TriggerClientEvent('rp_emergency:client:ticket', src, slip(ticket))
 end)
+
+-- Weitergegeben oder weggeworfen: Dann kann man ihn nicht mehr lesen.
+AddEventHandler('rp_inventory:server:changed', function(src)
+    if not viewing[src] then return end
+    for _, item in ipairs(exports.rp_inventory:GetItems(src, ITEM) or {}) do if item.meta.ticket == viewing[src] then return end end
+    viewing[src] = nil
+    TriggerClientEvent('rp_emergency:client:ticket', src, false)
+end)
+AddEventHandler('playerDropped', function() viewing[source] = nil end)
+
+-- Wer den Zettel offen hat, sieht den neuen Stand.
+function Tickets.changed(row)
+    for src, id in pairs(viewing) do if id == row.id then TriggerClientEvent('rp_emergency:client:ticketChanged', src, slip(row)) end end
+end
 
 -- Fahndung -----------------------------------------------------------------------------------------------
 

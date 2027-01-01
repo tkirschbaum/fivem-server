@@ -17,6 +17,7 @@ local function settle(id)
     local ok, changed = DB.run('update', "UPDATE police_tickets SET status = 'paid' WHERE id = ? AND status = 'open' AND amount <= (SELECT COALESCE(SUM(amount), 0) FROM police_payments WHERE ticket_id = ?)", { id, id })
     local ticket = Tickets.find(id)
     if not ok or not ticket then return end
+    Tickets.changed(ticket)
     local src, purpose = Core.GetSourceByCharacterId(ticket.character_id), Tickets.purpose(id)
     if not src then return end
     if changed == 1 then return Notice(src, ('Strafzettel %s ist bezahlt.'):format(purpose)) end
