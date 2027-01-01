@@ -1,6 +1,7 @@
 -- Berufe, Ränge, Dienst und Lohn. Alle Skripte fragen hier nach, siehe README.md.
 --
--- def    = { name, label, description, kind = 'free' | 'hired', grades = { { label, wage, hours, rights } }, account, salary, service, office = { x, y, z }, resource }
+-- def    = { name, label, description, kind = 'free' | 'hired', grades = { { label, wage, hours, rights } }, account, payouts, salary, service, office = { x, y, z }, resource }
+-- payouts = { 'Geiselnahme', ... }: Aus der Kasse gibt es Geld nur dafür, bar und mit Begründung. Auszahlen darf der ranghöchste Mitarbeiter im Dienst.
 -- member = { id, src, job, grade, experience = { [job] = Sekunden }, duty }
 Jobs = { defs = {}, members = {} } -- members: [charakterId], nur wer gerade spielt
 
@@ -39,7 +40,7 @@ function Jobs.register(name, def)
     local office = type(def.office) == 'table' and tonumber(def.office.x) and tonumber(def.office.y) and tonumber(def.office.z) and { x = def.office.x + 0.0, y = def.office.y + 0.0, z = def.office.z + 0.0 } or nil
     Jobs.defs[name] = {
         name = name, label = def.label, description = def.description or '', kind = def.kind == 'free' and 'free' or 'hired', grades = grades,
-        account = def.account == true, salary = def.salary == true and (def.salaryFrom == 'account' and 'account' or 'state') or nil,
+        account = def.account == true, payouts = type(def.payouts) == 'table' and #def.payouts > 0 and def.payouts or nil, salary = def.salary == true and (def.salaryFrom == 'account' and 'account' or 'state') or nil,
         service = def.service, office = office, resource = def.resource,
     }
     Jobs.announce(name)
@@ -64,7 +65,7 @@ function Jobs.public(member)
     if not def then return { name = false, label = 'Arbeitslos', kind = 'none', grade = 0, gradeLabel = '', duty = false } end
     local index = Jobs.gradeOf(member)
     local grade = def.grades[index]
-    return { name = def.name, label = def.label, kind = def.kind, grade = index, gradeLabel = grade.label, wage = grade.wage, duty = member.duty == true, office = Jobs.isBoss(member) and def.office or nil }
+    return { name = def.name, label = def.label, kind = def.kind, grade = index, gradeLabel = grade.label, wage = grade.wage, duty = member.duty == true, office = (Jobs.isBoss(member) or Jobs.mayPayOut(member)) and def.office or nil }
 end
 
 function Jobs.sync(member)
@@ -126,6 +127,7 @@ function Jobs.set(characterId, job, grade)
             end
             member.job, member.grade = job, grade
             Jobs.sync(member)
+            Jobs.syncDuty(job)
         end
         TriggerEvent('rp_jobs:server:jobChanged', member and member.src or false, characterId, job or false, grade)
         return true
@@ -179,6 +181,7 @@ function Jobs.setDuty(member, on)
     member.duty, member.minutes, member.still = on, 0, 0
     setAgents(def)
     Jobs.sync(member)
+    Jobs.syncDuty(def.name)
     TriggerEvent('rp_jobs:server:dutyChanged', member.src, def.name, on)
     return true
 end
@@ -186,6 +189,25 @@ end
 function Jobs.hasRight(member, right)
     local def = member and member.job and Jobs.defs[member.job]
     return def ~= nil and def.grades[Jobs.gradeOf(member)].rights[right] == true
+end
+
+-- Kasse mit payouts: Wer im Dienst den höchsten Rang hat. Geht der Chief, ist es der Nächste.
+function Jobs.mayPayOut(member)
+    local def = member and member.job and Jobs.defs[member.job]
+    if not def or not def.account then return false end
+    if not def.payouts then return Jobs.hasRight(member, 'funds') end
+    if not member.duty then return false end
+    local own = Jobs.gradeOf(member)
+    for _, other in pairs(Jobs.members) do
+        if other.job == def.name and other.duty and Jobs.gradeOf(other) > own then return false end
+    end
+    return true
+end
+
+-- Damit das Chefbüro bei dem auftaucht, der jetzt vertritt
+function Jobs.syncDuty(job)
+    if not Jobs.defs[job] or not Jobs.defs[job].payouts then return end
+    for _, member in pairs(Jobs.members) do if member.job == job and member.duty then Jobs.sync(member) end end
 end
 
 -- Wer darf ins Chefbüro?

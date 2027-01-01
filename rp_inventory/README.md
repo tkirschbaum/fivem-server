@@ -48,6 +48,7 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank.
 | `OpenStash(src, id, {label, slots, maxWeight, coords, reach})` * | öffnet ein dauerhaftes Lager (Kofferraum, Schrank) neben dem Inventar. Gewicht in Gramm. Ob der Spieler das darf, prüft das aufrufende Skript. |
 | `CloseInventory(src)` | true |
 | `GetOpenStash(src)` | id des gerade offenen Lagers oder false |
+| `ShowDocument(src, name)` | Ausweis, Führerschein oder Waffenschein allen direkt daneben zeigen. Fehler: `item_gone, not_usable, restrained, dead` |
 | `SetRestrained(src, true/false)`, `IsRestrained(src)` | gefesselt: kein Inventar, kein Handy, keine Waffe. Endet beim Abmelden |
 | `DeleteStash(id)` * | löscht ein Lager samt Inhalt |
 | `CanChangeClothes(src, aussehen)` | true, wenn die getragene Kleidung beim Umziehen in die Tasche passt, sonst `false, code, name` |

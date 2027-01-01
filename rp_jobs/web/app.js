@@ -2,6 +2,9 @@ const $ = (id) => document.getElementById(id);
 const { el } = UI;
 
 const MESSAGES = {
+    payout_purpose: 'Wähle aus, wofür das Geld ist.',
+    payout_note: 'Schreib dazu, was passiert ist. Mindestens 5 Zeichen.',
+    not_highest: 'Auszahlen darf nur, wer im Dienst gerade den höchsten Rang hat.',
     insufficient_funds: 'Dafür hast du nicht genug Geld.',
     blocked: 'Am Depot ist gerade kein Platz frei. Versuche es gleich noch einmal.',
     spawn_failed: 'Das Fahrzeug konnte nicht bereitgestellt werden. Die Kaution hast du zurück.',
@@ -34,6 +37,7 @@ let vehicle = null;  // gewählte Zugmaschine
 let account = 'bank';
 let tab = 'staff';     // Chefbüro: 'staff', 'hire' oder 'funds'
 let amount = '';
+let payout = {};    // Auszahlung mit Begründung: purpose, note
 let sent = null;       // wem gerade eine Stelle angeboten wurde
 let confirming = null;
 let error = null;
@@ -301,15 +305,21 @@ function hireNodes() {
 }
 
 function fundsNodes() {
-    const book = async (name) => { await act(name, { account, amount: Number(amount) }); if (!error) { amount = ''; render(); } };
+    const payouts = list(data.payouts);
+    const book = async (name) => { await act(name, { account, amount: Number(amount), purpose: payout.purpose, note: payout.note }); if (!error) { amount = ''; payout = {}; render(); } };
     return el('div', { class: 'ui-body' }, [
         el('p', { class: 'amount' }, UI.money(data.balance)),
-        paySegment(),
+        !payouts.length && paySegment(),
         el('input', { class: 'ui-input', 'data-id': 'amount', inputmode: 'numeric', maxlength: 9, placeholder: 'Betrag in $', 'aria-label': 'Betrag in Dollar', value: amount, oninput: (event) => { amount = event.target.value = event.target.value.replace(/\D/g, ''); } }),
+        payouts.length > 0 && data.payOut && el('div', { class: 'section' }, el('h2', { class: 'ui-group' }, 'Auszahlen nur mit Begründung'),
+            el('div', { class: 'ui-segment' }, payouts.map((name) => el('button', { type: 'button', 'data-id': `why-${name}`, 'aria-pressed': String(name === payout.purpose), onclick: () => { payout.purpose = name; error = null; render(); } }, name))),
+            el('input', { class: 'ui-input', 'data-id': 'note', maxlength: 60, placeholder: 'Was ist passiert?', 'aria-label': 'Begründung', value: payout.note || '', oninput: (event) => { payout.note = event.target.value; } }),
+            el('p', { class: 'ui-muted note' }, 'Du bekommst das Geld bar. Alle Kollegen im Dienst werden benachrichtigt, und es steht dauerhaft im Kassenbuch.')),
+        payouts.length > 0 && !data.payOut && el('p', { class: 'ui-notice' }, MESSAGES.not_highest),
         errorNode(),
-        el('div', { class: 'pair' }, button('Einzahlen', () => book('boss:deposit'), '', { 'data-id': 'deposit' }), button('Abheben', () => book('boss:withdraw'), '', { 'data-id': 'withdraw' })),
+        el('div', { class: 'pair' }, button(payouts.length ? 'Vom Konto einzahlen' : 'Einzahlen', () => book('boss:deposit'), '', { 'data-id': 'deposit' }), (!payouts.length || data.payOut) && button(payouts.length ? 'Bar auszahlen' : 'Abheben', () => book('boss:withdraw'), '', { 'data-id': 'withdraw' })),
         list(data.log).length > 0 && el('div', { class: 'section' }, el('h2', { class: 'ui-group' }, 'Letzte Buchungen'),
-            facts(list(data.log).map((entry) => [entry.reason, `${entry.delta > 0 ? '+' : '−'}${UI.money(Math.abs(entry.delta))}`]))),
+            facts(list(data.log).map((entry) => [entry.name && entry.delta < 0 ? `${entry.reason}, ${entry.name}` : entry.reason, `${entry.delta > 0 ? '+' : '−'}${UI.money(Math.abs(entry.delta))}`]))),
     ].filter(Boolean));
 }
 
@@ -361,6 +371,8 @@ function open(name) {
         data = value;
         chosen = error = confirming = sent = null;
         amount = '';
+        payout = {};
+        if (list(data?.payouts).length) account = 'bank';
         waiting = false;
         render();
     };

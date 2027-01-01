@@ -3,11 +3,16 @@
 Tickets = {}
 local ITEM = 'police_ticket'
 local OVERDUE = "t.status = 'open' AND t.due_at < NOW()"
-local SELECT = "SELECT t.id, t.character_id, t.officer_id, t.reason, t.note, t.amount, t.status, (" .. OVERDUE .. ") AS overdue, DATE_FORMAT(t.due_at, '%d.%m.%Y, %H:%i') AS due, DATE_FORMAT(t.created_at, '%d.%m.%Y') AS day, CONCAT(c.firstname, ' ', c.lastname) AS name, CONCAT(o.firstname, ' ', o.lastname) AS officer FROM police_tickets t JOIN characters c ON c.id = t.character_id JOIN characters o ON o.id = t.officer_id"
+local PAID = '(SELECT COALESCE(SUM(p.amount), 0) FROM police_payments p WHERE p.ticket_id = t.id)'
+local SELECT = "SELECT t.id, " .. PAID .. " AS paid, t.character_id, t.officer_id, t.reason, t.note, t.amount, t.status, (" .. OVERDUE .. ") AS overdue, DATE_FORMAT(t.due_at, '%d.%m.%Y, %H:%i') AS due, DATE_FORMAT(t.created_at, '%d.%m.%Y') AS day, CONCAT(c.firstname, ' ', c.lastname) AS name, CONCAT(o.firstname, ' ', o.lastname) AS officer FROM police_tickets t JOIN characters c ON c.id = t.character_id JOIN characters o ON o.id = t.officer_id"
+
+-- Den muss man bei der Überweisung angeben, daran erkennt server/payments.lua den Strafzettel.
+function Tickets.purpose(id) return ('SZ-%05d'):format(id) end
 
 local function view(row)
     local overdue = tonumber(row.overdue) == 1 or row.overdue == true
-    return { id = row.id, characterId = row.character_id, name = row.name, officer = row.officer, reason = row.reason, note = row.note, amount = row.amount, due = row.due, day = row.day, status = overdue and 'overdue' or row.status }
+    local paid = math.tointeger(tonumber(row.paid)) or 0
+    return { purpose = Tickets.purpose(row.id), paid = paid, left = row.status == 'open' and math.max(0, row.amount - paid) or 0, id = row.id, characterId = row.character_id, name = row.name, officer = row.officer, reason = row.reason, note = row.note, amount = row.amount, due = row.due, day = row.day, status = overdue and 'overdue' or row.status }
 end
 
 local function find(id)
@@ -18,11 +23,12 @@ local function find(id)
     if not row then return nil, 'ticket_gone' end
     return row
 end
+Tickets.find, Tickets.view, Tickets.SELECT = find, view, SELECT
 
 -- Für die Akte: Strafzettel, offene Summe, Gründe für eine Fahndung
 function Tickets.of(characterId)
     local ok, rows = DB.run('query', SELECT .. " WHERE t.character_id = ? AND t.status <> 'void' ORDER BY t.id DESC LIMIT 25", { characterId })
-    local okSum, open = DB.run('scalar', "SELECT COALESCE(SUM(amount), 0) AS n FROM police_tickets WHERE character_id = ? AND status = 'open'", { characterId })
+    local okSum, open = DB.run('scalar', "SELECT COALESCE(SUM(GREATEST(CAST(t.amount AS SIGNED) - " .. PAID .. ", 0)), 0) AS n FROM police_tickets t WHERE t.character_id = ? AND t.status = 'open'", { characterId })
     local okManual, manual = DB.run('query', 'SELECT reason FROM police_wanted WHERE character_id = ?', { characterId })
     local okLate, late = DB.run('query', 'SELECT t.id FROM police_tickets t WHERE t.character_id = ? AND ' .. OVERDUE, { characterId })
     if not ok or not okSum or not okManual or not okLate then return nil end
@@ -48,7 +54,7 @@ Do.on('police', 'mdt:tickets', function(_, _, _, text)
     local sql, params = SELECT .. ' WHERE 1 = 1', {}
     if text ~= '' then
         local pattern = '%' .. text:gsub('[\\%%_]', '\\%0') .. '%'
-        sql, params = sql .. " AND (CONCAT(c.firstname, ' ', c.lastname) LIKE ? OR t.reason LIKE ? OR t.id = ?)", { pattern, pattern, math.tointeger(tonumber(text)) or 0 }
+        sql, params = sql .. " AND (CONCAT(c.firstname, ' ', c.lastname) LIKE ? OR t.reason LIKE ? OR t.id = ?)", { pattern, pattern, math.tointeger(tonumber(text:match('%d+$'))) or 0 }
     end
     local ok, rows = DB.run('query', sql .. ' ORDER BY t.id DESC LIMIT 30', params)
     if not ok then return false, 'database_error' end
@@ -105,38 +111,15 @@ Do.on('police', 'mdt:ticket:void', function(src, _, _, id)
     return true
 end)
 
--- Bezahlen: Wer den Zettel in der Hand hat, öffnet ihn im Inventar ------------------------------------
-
-local function held(src, id)
-    for _, item in ipairs(exports.rp_inventory:GetItems(src, ITEM) or {}) do if item.meta.ticket == id then return item end end
-end
+-- Ansehen kann ihn, wer ihn in der Hand hat. Bezahlt wird per Überweisung (server/payments.lua). --------
 
 AddEventHandler('rp_inventory:server:use', function(src, item)
     if item.name ~= ITEM or not DB.ready then return end
     local ticket = find(item.meta.ticket)
     if not ticket then return Notice(src, 'Der Zettel ist nicht mehr lesbar.', true) end
-    TriggerClientEvent('rp_emergency:client:ticket', src, view(ticket))
-end)
-
--- Erst als bezahlt markieren, dann abbuchen: So wird nie doppelt kassiert.
-Do.on('any', 'ticket:pay', function(src, id)
-    if IsDown(src) or exports.rp_inventory:IsRestrained(src) then return false, 'not_now' end
-    local ticket, err = find(id)
-    if not ticket then return false, err end
-    if not held(src, ticket.id) then return false, 'ticket_missing' end
-    local ok, changed = DB.run('update', "UPDATE police_tickets SET status = 'paid' WHERE id = ? AND status = 'open'", { ticket.id })
-    if not ok then return false, 'database_error' end
-    if changed ~= 1 then return false, 'ticket_closed' end
-    local reason = ('Strafzettel Nr. %d: %s'):format(ticket.id, ticket.reason)
-    local paid, why = Core.RemoveMoney(src, 'bank', ticket.amount, reason)
-    if not paid then
-        DB.run('update', "UPDATE police_tickets SET status = 'open' WHERE id = ?", { ticket.id })
-        return false, why
-    end
-    exports.rp_jobs:AddFunds('police', ticket.amount, reason, ticket.character_id)
-    local item = held(src, ticket.id)
-    if item then exports.rp_inventory:RemoveItemById(src, item.id) end
-    return true
+    local result = view(ticket)
+    result.iban, result.receiver = Config.PoliceAccount.number, Config.PoliceAccount.name
+    TriggerClientEvent('rp_emergency:client:ticket', src, result)
 end)
 
 -- Fahndung -----------------------------------------------------------------------------------------------
@@ -158,7 +141,7 @@ Do.on('police', 'mdt:wanted', function()
     return list
 end)
 
-local function tell(text) for _, other in ipairs(exports.rp_jobs:GetOnDuty('police')) do Notice(other, text, true) end end
+function Tickets.tell(text) for _, other in ipairs(exports.rp_jobs:GetOnDuty('police')) do Notice(other, text, true) end end
 
 Do.on('police', 'mdt:wanted:set', function(src, _, _, id, reason)
     id, reason = math.tointeger(tonumber(id)), Trim(tostring(reason or ''):gsub('%c', ' '), 75)
@@ -166,7 +149,7 @@ Do.on('police', 'mdt:wanted:set', function(src, _, _, id, reason)
     if not name then return false, 'nobody_found' end
     if #reason < 3 then return false, 'invalid_reason' end
     if not DB.run('query', 'INSERT INTO police_wanted (character_id, officer_id, reason) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE reason = VALUES(reason), officer_id = VALUES(officer_id)', { id, CharacterId(src), reason }) then return false, 'database_error' end
-    tell(('Fahndung: %s wird gesucht. %s'):format(name, reason))
+    Tickets.tell(('Fahndung: %s wird gesucht. %s'):format(name, reason))
     return true
 end)
 Do.on('police', 'mdt:wanted:clear', function(_, _, _, id)
@@ -181,7 +164,7 @@ local function announce()
     local ok, rows = DB.run('query', SELECT .. ' WHERE t.announced = 0 AND ' .. OVERDUE .. ' ORDER BY t.id LIMIT 5')
     for _, row in ipairs(ok and rows or {}) do
         if DB.run('update', 'UPDATE police_tickets SET announced = 1 WHERE id = ?', { row.id }) then
-            tell(('Fahndung: %s hat Strafzettel Nr. %d über %d $ nicht bezahlt.'):format(row.name, row.id, row.amount))
+            Tickets.tell(('Fahndung: %s hat Strafzettel Nr. %d über %d $ nicht bezahlt.'):format(row.name, row.id, row.amount))
             local src = Core.GetSourceByCharacterId(row.character_id)
             if src then Notice(src, ('Strafzettel Nr. %d ist überfällig. Die Polizei sucht dich.'):format(row.id), true) end
         end

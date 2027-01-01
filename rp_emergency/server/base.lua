@@ -70,6 +70,18 @@ function DB.start()
             CONSTRAINT fk_police_tickets_character FOREIGN KEY (character_id) REFERENCES characters (id),
             CONSTRAINT fk_police_tickets_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_payments (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            character_id INT UNSIGNED NOT NULL,
+            amount INT UNSIGNED NOT NULL,
+            purpose VARCHAR(60) NOT NULL DEFAULT '',
+            ticket_id INT UNSIGNED NULL,
+            officer_id INT UNSIGNED NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_police_payments_ticket (ticket_id),
+            CONSTRAINT fk_police_payments_character FOREIGN KEY (character_id) REFERENCES characters (id),
+            CONSTRAINT fk_police_payments_ticket FOREIGN KEY (ticket_id) REFERENCES police_tickets (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
         [[CREATE TABLE IF NOT EXISTS police_wanted (
             character_id INT UNSIGNED NOT NULL PRIMARY KEY,
             officer_id INT UNSIGNED NOT NULL,

@@ -11,6 +11,10 @@ local function weapons(blocked)
     if GetResourceState('rp_inventory') == 'started' then exports.rp_inventory:SetWeaponsBlocked(blocked) end
 end
 
+local function wheel(blocked)
+    if GetResourceState('rp_wheel') == 'started' then exports.rp_wheel:SetBlocked(blocked) end
+end
+
 local function detach()
     if not escortedBy then return end
     escortedBy = nil
@@ -30,6 +34,7 @@ local function uncuff()
     cuffed = false
     detach()
     weapons(jail ~= nil)
+    wheel(false)
     SetEnableHandcuffs(PlayerPedId(), false)
     StopAnimTask(PlayerPedId(), DICT, CLIP, 2.0)
 end
@@ -39,6 +44,7 @@ RegisterNetEvent('rp_emergency:client:cuffed', function(value)
     if cuffed then return end
     cuffed = true
     HideWindow()
+    wheel(true)
     TriggerEvent('rp_phone:client:close')
     weapons(true)
     SetEnableHandcuffs(PlayerPedId(), true)

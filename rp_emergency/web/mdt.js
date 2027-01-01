@@ -4,6 +4,7 @@ const mdtData = { offences: [], map: null };
 const MDT_MESSAGES = {
     ticket_person: 'Wähle aus, für wen der Strafzettel ist.', ticket_days: 'Gib eine Frist zwischen 1 und 14 Tagen an.', no_printer: 'Der Drucker steht im Dienstwagen. Setz dich in einen Streifenwagen.',
     report_title: 'Gib dem Bericht einen Titel mit mindestens 3 Zeichen.', report_body: 'Schreib mindestens einen Satz zum Einsatz.', report_gone: 'Diesen Bericht gibt es nicht mehr.',
+    payment_gone: 'Diese Zahlung gibt es nicht mehr.', payment_assigned: 'Diese Zahlung ist schon zugeordnet.',
     not_yours: 'Den Bericht kann nur ändern, wer ihn geschrieben hat, oder die Leitung.', database_error: 'Die Datenbank antwortet nicht. Versuche es gleich noch einmal.',
 };
 const mdtText = (code) => MDT_MESSAGES[code] || MESSAGES[code] || 'Das hat nicht geklappt. Versuche es gleich noch einmal.';
@@ -57,7 +58,7 @@ const AREAS = {
         title: 'Strafzettel', load: 'mdt:tickets', search: 'Name, Grund oder Nummer', none: 'Kein Strafzettel gefunden.', recent: 'Zuletzt ausgestellt', create: ['Strafzettel schreiben', () => editTicket()],
         item: (ticket) => mItem(`t-${ticket.id}`, ticket.name, `Nr. ${ticket.id}, ${UI.money(ticket.amount)}, ${STATUS[ticket.status].toLowerCase()}`, mdt.view?.id === ticket.id, () => loadView('mdt:ticket', ticket.id)),
         detail: (ticket) => [
-            facts([['Nummer', ticket.id], ['Grund', ticket.reason], ['Betrag', UI.money(ticket.amount)], ['Zahlen bis', ticket.due], ['Stand', el('span', { class: late(ticket) }, STATUS[ticket.status])], ['Ausgestellt von', ticket.officer], ['Am', ticket.day]]),
+            facts([['Verwendungszweck', ticket.purpose], ['Grund', ticket.reason], ['Betrag', UI.money(ticket.amount)], ticket.paid > 0 && ticket.left > 0 && ['Noch offen', UI.money(ticket.left)], ['Zahlen bis', ticket.due], ['Stand', el('span', { class: late(ticket) }, STATUS[ticket.status])], ['Ausgestellt von', ticket.officer], ['Am', ticket.day]].filter(Boolean)),
             ticket.note && el('p', { class: 'body-text' }, ticket.note), ...mNotices(),
             el('div', { class: 'pair' }, mBtn('Akte öffnen', () => jump(ticket.characterId), '', 'owner'),
                 ['open', 'overdue'].includes(ticket.status) && mBtn('Noch einmal drucken', async () => { if (await act('mdt:ticket:reprint', ticket.id) !== null) { mdt.done = 'Der Strafzettel liegt bei deinen Sachen.'; drawMdt(); } }, '', 'reprint'),
@@ -66,6 +67,20 @@ const AREAS = {
                     if (await act('mdt:ticket:void', ticket.id) !== null) { await refresh(); await loadView('mdt:ticket', ticket.id); }
                 }, 'ui-btn--danger', 'void')),
         ],
+    },
+    payments: {
+        title: 'Zahlungen', load: 'mdt:payments', search: 'Name oder Verwendungszweck', none: 'Keine Zahlung gefunden.', recent: 'Eingegangen, nicht zugeordnete zuerst',
+        item: (entry) => mItem(`z-${entry.id}`, entry.name, el('span', { class: entry.ticket ? '' : 'amount--open' }, `${UI.money(entry.amount)}, ${entry.ticket ? `Strafzettel Nr. ${entry.ticket}` : 'nicht zugeordnet'}`), mdt.view?.id === entry.id, () => loadView('mdt:payment', entry.id)),
+        detail: (entry) => [
+            facts([['Betrag', UI.money(entry.amount)], ['Verwendungszweck', entry.purpose || 'Keiner'], ['Eingegangen', entry.day], ['Strafzettel', entry.ticket ? `Nr. ${entry.ticket}` : 'Nicht zugeordnet'], entry.officer && ['Zugeordnet von', entry.officer]].filter(Boolean)),
+            ...mNotices(),
+            entry.ticket ? mBtn('Strafzettel öffnen', async () => { await openTab('tickets'); loadView('mdt:ticket', entry.ticket); }, '', 'open-ticket') : assignNodes(entry),
+        ],
+    },
+    funds: {
+        title: 'Kassenbuch', load: 'mdt:funds', search: 'Grund oder Name', none: 'Keine Buchung gefunden.', recent: 'Letzte Buchungen',
+        item: (entry) => mItem(`k-${entry.id}`, signed(entry.amount), entry.reason, mdt.view?.id === entry.id, () => select({ ...entry, title: signed(entry.amount) })),
+        detail: (entry) => [facts([['Grund', entry.reason], [entry.amount < 0 ? 'Genommen von' : 'Von', entry.name || 'Unbekannt'], ['Wann', entry.day], ['Danach in der Kasse', UI.money(entry.balance)]])],
     },
     vehicles: {
         title: 'Fahrzeuge', load: 'mdt:vehicles', search: 'Kennzeichen, Modell oder Halter', none: 'Kein Fahrzeug gefunden.', recent: 'Zuletzt zugelassen',
@@ -92,6 +107,33 @@ const AREAS = {
         ],
     },
 };
+
+const signed = (amount) => `${amount > 0 ? '+' : '−'}${UI.money(Math.abs(amount))}`;
+
+// Zahlung ohne passenden Verwendungszweck: Der Polizist sucht den Strafzettel dazu aus.
+function assignNodes(entry) {
+    const pick = (ticket) => mItem(`a-${ticket.id}`, `${ticket.purpose}, ${ticket.name}`, `${ticket.reason}, offen: ${UI.money(ticket.left)}`, mdt.sure === ticket.id, () => { mdt.sure = ticket.id; mdt.error = null; chosenTicket = ticket; drawMdt(); });
+    const others = el('div', { class: 'ui-list hits' });
+    let timer = null, run = 0;
+    const find = async (value) => {
+        const mine = ++run;
+        if (!value.trim()) return others.replaceChildren();
+        const result = await query('mdt:tickets', value);
+        const tickets = list(result.data).filter((ticket) => ticket.left > 0).slice(0, 5);
+        if (mine === run) others.replaceChildren(...(tickets.length ? tickets.map(pick) : [empty('Kein offener Strafzettel gefunden.')]));
+    };
+    return section('Zu welchem Strafzettel gehört das?',
+        list(entry.tickets).length ? el('div', { class: 'ui-list' }, list(entry.tickets).map(pick)) : empty('Diese Person hat keinen offenen Strafzettel.'),
+        el('input', { class: 'ui-input', 'data-id': 'other-ticket', placeholder: 'Anderen suchen: Name oder Nummer', 'aria-label': 'Anderen Strafzettel suchen', maxlength: 60, oninput: (event) => { clearTimeout(timer); const { value } = event.target; timer = setTimeout(() => find(value), 300); } }), others,
+        mdt.sure && mBtn(`${UI.money(entry.amount)} auf ${chosenTicket.purpose} buchen`, async () => {
+            if (await act('mdt:payment:assign', entry.id, mdt.sure) === null) return;
+            await refresh();
+            await loadView('mdt:payment', entry.id);
+            mdt.done = 'Zugeordnet. Die Person bekommt Bescheid.';
+            drawMdt();
+        }, 'ui-btn--confirm', 'assign'));
+}
+let chosenTicket = null;
 
 function personNodes(person) {
     return [
@@ -229,7 +271,7 @@ const wantedForm = () => [
 
 // Karte ------------------------------------------------------------------------------------------------------
 
-// Zur Orientierung, auch falls die Kacheln des Spiels nicht laden
+// Nur zur Orientierung, falls die Kacheln des Spiels nicht laden. Sonst stehen die Namen schon auf der Karte.
 const TOWNS = [['Los Santos', 100, -900], ['Flughafen', -1100, -2900], ['Vinewood', 300, 300], ['Hafen', 900, -3000], ['Del Perro', -1700, -700], ['Sandy Shores', 1850, 3700], ['Grapeseed', 2100, 4900], ['Paleto Bay', -200, 6300], ['Mount Chiliad', 500, 5550], ['Fort Zancudo', -2200, 3200]];
 const view2 = { x: 300, y: 0, scale: 0.12 }; // Weltpunkt in der Mitte, Pixel je Meter
 let mapTimer = null, units = [], unitError = false, shownCall = null, follow = false;
@@ -246,8 +288,8 @@ function centre(x, y) { follow = false; Object.assign(view2, { x, y, scale: Math
 
 function mapArea() {
     const { map } = mdtData;
-    const world = el('div', { class: 'map-world' }, list(map?.tiles).map((tile) => el('img', { src: tile.url, alt: '', draggable: 'false', 'data-row': tile.row, 'data-column': tile.column, onerror: (event) => event.target.remove() })));
-    const area = el('div', { class: 'map', id: 'map' }, world, el('div', { class: 'map-marks' }), el('p', { class: 'ui-panel map-info' }));
+    const world = el('div', { class: 'map-world' }, list(map?.tiles).map((tile) => el('img', { src: tile.url, alt: '', draggable: 'false', 'data-row': tile.row, 'data-column': tile.column, onload: (event) => event.target.closest('.map')?.classList.add('map--tiles'), onerror: (event) => event.target.remove() })));
+    const area = el('div', { class: 'map', id: 'map' }, world, el('div', { class: 'map-marks' }), el('div', { class: 'ui-panel map-info', onpointerdown: (event) => event.stopPropagation(), onwheel: (event) => event.stopPropagation() }));
     let drag = null;
     area.addEventListener('pointerdown', (event) => { follow = false; drag = { x: event.clientX, y: event.clientY }; area.setPointerCapture(event.pointerId); });
     area.addEventListener('pointerup', () => { drag = null; });
@@ -281,15 +323,43 @@ function placeMap() {
     }
     drawMarkers();
 }
+const initials = (name) => name.split(' ').filter(Boolean).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+
+// Wer fast am selben Punkt steht, teilt sich einen Punkt auf der Karte.
+function groups(area) {
+    const reach = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.75, result = [];
+    for (const unit of [...units].sort((a, b) => Number(b.me) - Number(a.me))) {
+        const x = area.clientWidth / 2 + (unit.x - view2.x) * view2.scale, y = area.clientHeight / 2 - (unit.y - view2.y) * view2.scale;
+        const near = result.find((group) => Math.hypot(group.x - x, group.y - y) < reach);
+        if (near) near.units.push(unit); else result.push({ x, y, units: [unit] });
+    }
+    return result;
+}
+
 function drawMarkers() {
     const area = $('map');
     if (!area) return;
-    const mark = (style, x, y, ...inner) => el('div', { class: `mark ${style}`, style: `left:${area.clientWidth / 2 + (x - view2.x) * view2.scale}px;top:${area.clientHeight / 2 - (y - view2.y) * view2.scale}px` }, ...inner);
-    area.querySelector('.map-marks').replaceChildren(
-        ...TOWNS.map(([name, x, y]) => mark('mark--town', x, y, name)),
-        ...(shownCall ? [mark('mark--down', shownCall.x, shownCall.y, el('i'), el('span', {}, el('strong', {}, shownCall.title), shownCall.street || ''))] : []),
-        ...units.map((unit) => mark(unit.me ? 'mark--me' : unit.down ? 'mark--down' : 'mark--unit', unit.x, unit.y, el('i'), el('span', {}, el('strong', {}, unit.me ? 'Du' : unit.name), unit.down ? 'Bewusstlos' : unit.info))));
-    area.querySelector('.map-info').textContent = unitError ? mdtText(unitError) : `${units.length} im Dienst`;
+    const marks = area.querySelector('.map-marks');
+    const mark = (style, left, top, ...inner) => el('div', { class: `mark ${style}`, style: `left:${left}px;top:${top}px` }, ...inner);
+    const place = (x, y) => [area.clientWidth / 2 + (x - view2.x) * view2.scale, area.clientHeight / 2 - (y - view2.y) * view2.scale];
+    const pins = groups(area).map((group) => {
+        const first = group.units[0], name = group.units.map((unit) => (unit.me ? 'Du' : unit.name)).slice(0, 2).join(', ') + (group.units.length > 2 ? ` und ${group.units.length - 2} weitere` : '');
+        const style = group.units.some((unit) => unit.down) ? 'mark--down' : first.me ? 'mark--me' : '';
+        return mark(style, group.x, group.y, el('i', {}, group.units.length > 1 ? group.units.length : first.me ? '' : initials(first.name)), el('span', {}, name));
+    });
+    marks.replaceChildren(...TOWNS.map(([name, x, y]) => mark('mark--town', ...place(x, y), name)), ...pins,
+        ...(shownCall ? [mark('mark--call', ...place(shownCall.x, shownCall.y), el('i', {}, '!'), el('span', {}, shownCall.title))] : []));
+    // Namen stehen unter dem Punkt, sonst darüber. Ist beides belegt, bleibt nur der Punkt, die Liste zeigt ihn trotzdem.
+    const taken = [...marks.querySelectorAll('.mark i')].map((node) => [node, node.getBoundingClientRect()]);
+    for (const label of [...marks.querySelectorAll('.mark span')].reverse()) {
+        const hits = () => { const box = label.getBoundingClientRect(); return taken.some(([node, other]) => node.parentNode !== label.parentNode && box.left < other.right + 2 && box.right > other.left - 2 && box.top < other.bottom + 2 && box.bottom > other.top - 2); };
+        if (hits()) label.classList.add('above');
+        if (hits()) label.remove(); else taken.push([label, label.getBoundingClientRect()]);
+    }
+    const info = area.querySelector('.map-info'), scroll = info.scrollTop;
+    info.replaceChildren(el('h2', { class: 'ui-group' }, unitError ? mdtText(unitError) : `${units.length} im Dienst`),
+        ...units.map((unit) => el('button', { class: 'unit', type: 'button', onclick: () => centre(unit.x, unit.y) }, el('i', { class: unit.down ? 'unit--down' : unit.me ? 'unit--me' : '' }), text(unit.me ? `${unit.name} (Du)` : unit.name, unit.down ? 'Bewusstlos' : unit.info))));
+    info.scrollTop = scroll;
 }
 
 // Fenster ------------------------------------------------------------------------------------------------------

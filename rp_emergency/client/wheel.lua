@@ -1,6 +1,5 @@
--- Das Rad der Polizei. Es öffnet sich mit Alt, man kann dabei weiterlaufen. Der Server prüft jede Aktion selbst.
-local page, near, person, asking, token = 'root', {}, nil, false, 0
-local isOpen = false
+-- Die Kategorie "Job" der Polizei im Rad (rp_wheel). Der Server prüft jede Aktion selbst.
+local person, asking, askedAt = nil, nil, 0
 
 local function run(name, ...)
     local result, err = Core.Await('rp_emergency:' .. name, ...)
@@ -8,128 +7,82 @@ local function run(name, ...)
     return result
 end
 local function done(name, message, ...) if run(name, ...) ~= nil then Notice(message, false) end end
-
 local function window(kind, view) Show('tools', { job = 'police', label = 'Polizei', page = kind, person = person and person.id, view = view, offences = Config.Offences }, true, kind ~= 'penalty') end
+local function ask(name, kind, id) local result = run(name, id) if result then window(kind, result) end end
 
--- Jeder Eintrag: id, Text, Zusatz, möglich?, was passiert. Mit go wechselt nur die Seite.
-local PAGES = {}
-function PAGES.root()
-    local p, list = person, {}
-    local function add(id, label, can, action, go) list[#list + 1] = { id = id, label = label, can = can and true or false, run = action, go = go } end
+-- Was der Server über die Person weiß. Kommt kurz nach dem Öffnen, das Rad zeichnet sich dann von selbst neu.
+local function about(id)
+    if not id then person = nil return nil end
+    if person and person.id ~= id then person = nil end
+    if asking ~= id and (not person or GetGameTimer() - askedAt > 2000) then
+        asking, askedAt = id, GetGameTimer()
+        CreateThread(function()
+            local result = Core.Await('rp_emergency:person', id)
+            if asking == id then asking, person = nil, result or person end
+        end)
+    end
+    return person
+end
+
+local ACTIONS = {
+    cuff = function(id) run('cuff', id) end,
+    escort = function(id) run('escort', id) end,
+    seat = function(id, vehicle) run('seat', id, vehicle or nil) end,
+    search = function(id) ask('search', 'search', id) end,
+    identify = function(id) ask('identify', 'record', id) end,
+    penalty = function() window('penalty', person) end,
+    free = function(id) done('free', 'Die Person ist frei.', id) end,
+    license = function(id) done('license', 'Waffenschein ausgestellt.', id) end,
+    check = function(_, vehicle) ask('vehicle:check', 'vehicle', vehicle) end,
+    unlock = function(_, vehicle) done('vehicle:unlock', 'Das Fahrzeug ist offen.', vehicle) end,
+    mdt = function() Mdt.open() end,
+}
+
+local function entries(context)
+    if State.job.name ~= 'police' then return false end
+    if not OnDuty() then return false, 'Du bist nicht im Dienst' end
+    local p, vehicle, list = about(context.person), context.vehicle, {}
+    local function add(target, id, label, icon, off, children) target[#target + 1] = { id = id, label = label, icon = icon, off = off or nil, entries = children } end
+    local nobody = not context.person and 'Niemand steht neben dir' or not p and 'Einen Moment …' or nil
     local cuffed = p and p.cuffed
-    add('cuff', cuffed and 'Handschellen abnehmen' or 'Handschellen anlegen', p and (cuffed or not (p.inVehicle or p.down)), function(id) run('cuff', id) end)
-    add('escort', p and p.escorted and 'Loslassen' or 'Abführen', cuffed and not p.inVehicle and not p.down, function(id) run('escort', id) end)
-    add('seat', p and p.inVehicle and 'Aus dem Auto holen' or 'Ins Auto setzen', cuffed and (p.inVehicle or near.vehicle), function(id) run('seat', id, near.vehicle or nil) end)
-    add('search', 'Durchsuchen', cuffed, function(id) local result = run('search', id) if result then window('search', result) end end)
+    local free = nobody or not cuffed and 'Erst Handschellen anlegen' or nil
+
+    add(list, 'cuff', cuffed and 'Handschellen abnehmen' or 'Handschellen anlegen', 'cuffs', nobody or not cuffed and (p.inVehicle and 'Die Person sitzt im Auto' or p.down and 'Die Person ist bewusstlos'))
+    add(list, 'escort', p and p.escorted and 'Loslassen' or 'Abführen', 'walk', free or p.inVehicle and 'Die Person sitzt im Auto' or p.down and 'Die Person ist bewusstlos')
+    add(list, 'seat', p and p.inVehicle and 'Aus dem Auto holen' or 'Ins Auto setzen', 'seat', free or not p.inVehicle and not vehicle and 'Kein Fahrzeug in der Nähe')
+    add(list, 'search', 'Durchsuchen', 'search', free)
     if p and p.license then
-        add('papers', 'Papiere', true, nil, 'papers')
+        local papers = {}
+        add(papers, 'identify', 'Personalien', 'card', free)
+        add(papers, 'license', 'Waffenschein ausstellen', 'shield', nobody)
+        add(list, 'papers', 'Papiere', 'card', nil, papers)
     else
-        add('identify', 'Personalien', cuffed, function(id) local result = run('identify', id) if result then window('record', result) end end)
+        add(list, 'identify', 'Personalien', 'card', free)
     end
-    if p and p.jailed then
-        add('free', 'Aus der Haft entlassen', true, function(id) done('free', 'Die Person ist frei.', id) end)
-    else
-        add('penalty', 'Einsperren', cuffed, function() window('penalty', person) end)
-    end
-    add('vehicle', 'Fahrzeug', near.vehicle, nil, 'vehicle')
-    add('mdt', 'Polizeicomputer', true, function() Mdt.open() end)
+    if p and p.jailed then add(list, 'free', 'Aus der Haft entlassen', 'key') else add(list, 'penalty', 'Einsperren', 'jail', free) end
+
+    local car, fees = {}, {}
+    for index, fee in ipairs(Config.ImpoundFees) do add(fees, 'fee:' .. index, ('Halter zahlt %d $'):format(fee), 'cash') end
+    add(car, 'check', 'Halter abfragen', 'search')
+    add(car, 'unlock', 'Aufschließen', 'key')
+    add(car, 'impound', 'Abschleppen', 'tow', nil, fees)
+    add(list, 'car', 'Fahrzeug prüfen', 'car', not vehicle and 'Kein Fahrzeug in der Nähe', car)
+    add(list, 'mdt', 'Polizeicomputer', 'computer')
     return list
 end
-function PAGES.papers()
-    return {
-        { id = 'identify', label = 'Personalien', can = person and person.cuffed or false, run = function(id) local result = run('identify', id) if result then window('record', result) end end },
-        { id = 'license', label = 'Waffenschein ausstellen', can = person ~= nil, run = function(id) done('license', 'Waffenschein ausgestellt.', id) end },
-    }
-end
-function PAGES.vehicle()
-    local can = near.vehicle and true or false
-    return {
-        { id = 'check', label = 'Halter abfragen', can = can, run = function() local result = run('vehicle:check', near.vehicle) if result then window('vehicle', result) end end },
-        { id = 'unlock', label = 'Aufschließen', can = can, run = function() done('vehicle:unlock', 'Das Fahrzeug ist offen.', near.vehicle) end },
-        { id = 'impound', label = 'Abschleppen', can = can, go = 'impound' },
-    }
-end
-function PAGES.impound()
-    local list = {}
-    for index, fee in ipairs(Config.ImpoundFees) do
-        list[index] = { id = 'fee' .. index, label = ('Gebühr %d $'):format(fee), can = near.vehicle and true or false, run = function() done('vehicle:impound', 'Das Fahrzeug wurde abgeschleppt.', near.vehicle, { fee = fee }) end }
-    end
-    return list
-end
-local PARENT = { papers = 'root', vehicle = 'root', impound = 'vehicle' }
-local TITLES = { papers = 'Papiere', vehicle = 'Fahrzeug', impound = 'Abschleppen: Das zahlt der Halter' }
 
-local function push()
-    local list = {}
-    for index, entry in ipairs(PAGES[page]()) do list[index] = { id = entry.id, label = entry.label, can = entry.can, more = entry.go ~= nil } end
-    SendNUIMessage({ action = 'wheel', data = { entries = list, title = TITLES[page] or (person and 'Person neben dir' or near.person and 'Einen Moment …' or 'Niemand neben dir'), back = PARENT[page] ~= nil } })
+local function choose(id, context)
+    local fee = Config.ImpoundFees[tonumber(id:match('^fee:(%d+)$'))]
+    if fee then return done('vehicle:impound', 'Das Fahrzeug wurde abgeschleppt.', context.vehicle, { fee = fee }) end
+    if ACTIONS[id] then ACTIONS[id](context.person, context.vehicle) end
 end
 
--- Wer daneben steht, kann wechseln, solange das Rad offen ist.
-local function watch(mine)
-    while isOpen and IsOpen() and token == mine do
-        local now = Nearest()
-        local changed = now.person ~= near.person or now.vehicle ~= near.vehicle
-        if now.person ~= near.person then person = nil end
-        near = now
-        if near.person and not person then
-            asking = true
-            local result = Core.Await('rp_emergency:person', near.person)
-            asking = false
-            if not isOpen or token ~= mine then return end
-            person, changed = result or nil, true
-        end
-        if changed then push() end
-        Wait(300)
-    end
+local function register()
+    exports.rp_wheel:Register('job', { label = 'Job', icon = 'badge', order = 40, entries = entries, select = choose })
+    exports.rp_wheel:SetBlocked(Police.isCuffed())
 end
-
-local function close()
-    if not isOpen then return end
-    isOpen = false
-    HideWindow()
-end
-
-RegisterCommand('polizeirad', function()
-    if isOpen and IsOpen() then return close() end
-    if State.job.name ~= 'police' or IsOpen() or Police.isCuffed() then return end
-    if not OnDuty() then return Notice('off_duty') end
-    page, near, person = 'root', { person = false, vehicle = false }, nil
-    if not Show('wheel', { entries = {}, title = '' }, true, true) then return end
-    isOpen, token = true, token + 1
-    push()
-    local mine = token
-    CreateThread(function() watch(mine) end)
-    while isOpen and IsOpen() and token == mine do
-        local player = near.person and GetPlayerFromServerId(near.person) or -1
-        if player ~= -1 then
-            local pos = GetEntityCoords(GetPlayerPed(player))
-            DrawMarker(2, pos.x, pos.y, pos.z + 1.1, 0.0, 0.0, 0.0, 180.0, 0.0, 0.0, 0.18, 0.18, 0.18, 90, 146, 245, 200, false, true, 2, false, nil, nil, false)
-        end
-        Wait(0)
-    end
-    isOpen = false
-end, false)
-RegisterKeyMapping('polizeirad', 'Polizei: Rad mit Aktionen', 'keyboard', 'LMENU')
-
-RegisterNUICallback('wheel', function(data, cb)
-    cb({ ok = true })
-    if not isOpen then return end
-    if data.id == 'back' then
-        if not PARENT[page] then return close() end
-        page = PARENT[page]
-        return push()
-    end
-    for _, entry in ipairs(PAGES[page]()) do
-        if entry.id == data.id and entry.can then
-            if entry.go then
-                page = entry.go
-                return push()
-            end
-            local target = person and person.id
-            close()
-            while asking do Wait(0) end
-            return entry.run(target)
-        end
-    end
+AddEventHandler('rp_wheel:client:ready', register)
+CreateThread(function()
+    Wait(1000)
+    if GetResourceState('rp_wheel') == 'started' then register() end
 end)

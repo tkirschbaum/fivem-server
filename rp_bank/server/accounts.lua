@@ -33,6 +33,21 @@ local SELECT = [[SELECT b.character_id, b.number, b.card, b.cards, b.failed,
     CONCAT(c.firstname, ' ', c.lastname) AS name, c.bank
     FROM bank_accounts b JOIN characters c ON c.id = b.character_id AND c.deleted_at IS NULL ]]
 
+-- Konten von Behörden und Firmen. Sie gehören keinem Charakter, das Geld verwaltet das Skript, das sie anmeldet.
+-- Ihre Nummern liegen unter 20000000, die der Spieler darüber.
+local companies = {} -- [nummer] = { number, name, receive, resource }
+
+function Accounts.registerCompany(number, name, receive, resource)
+    number = int(number)
+    if not number or number < 10000000 or number >= 20000000 or type(name) ~= 'string' or name == '' or not receive then return false, 'invalid_data' end
+    if companies[number] and companies[number].resource ~= resource then return false, 'number_taken' end
+    companies[number] = { number = number, name = name, receive = receive, resource = resource }
+    return true
+end
+AddEventHandler('onResourceStop', function(resource)
+    for number, company in pairs(companies) do if company.resource == resource then companies[number] = nil end end
+end)
+
 local function find(where, params)
     local ok, row = db('single', SELECT .. where, params)
     if not ok then return false, 'database_error' end
@@ -49,7 +64,7 @@ function Accounts.get(characterId)
     if account or err ~= 'account_not_found' then return account, err end
     for _ = 1, 20 do -- die Nummer kann schon vergeben sein
         if not db('update', 'INSERT IGNORE INTO bank_accounts (character_id, number) SELECT id, ? FROM characters WHERE id = ? AND deleted_at IS NULL',
-            { math.random(10000000, 99999999), characterId }) then return false, 'database_error' end
+            { math.random(20000000, 99999999), characterId }) then return false, 'database_error' end
         account, err = find('WHERE b.character_id = ?', { characterId })
         if account or err ~= 'account_not_found' then return account, err end
     end
@@ -59,6 +74,7 @@ end
 function Accounts.byNumber(number)
     number = int(number)
     if not number then return false, 'account_not_found' end
+    if companies[number] then return companies[number] end
     return find('WHERE b.number = ?', { number })
 end
 
@@ -124,6 +140,17 @@ local function cleanPurpose(text)
     return (text:gsub('%c', ' '):gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
+-- Erst abbuchen, dann dem zuständigen Skript geben. Nimmt es das Geld nicht an, kommt es zurück.
+local function toCompany(from, company, amount, purpose, suffix)
+    local text = TO:format(company.number)
+    local ok, err = Core.RemoveMoneyFrom(from.characterId, 'bank', amount, text .. suffix)
+    if not ok then return false, err end
+    local called, accepted = pcall(company.receive, { characterId = from.characterId, name = from.name, number = from.number, amount = amount, purpose = purpose })
+    if called and accepted == true then return true end
+    Core.AddMoneyTo(from.characterId, 'bank', amount, 'Rückgabe: ' .. text)
+    return false, 'company_unreachable'
+end
+
 -- Von einem Charakter an eine Kontonummer. Beide dürfen gerade nicht im Spiel sein.
 function Accounts.transfer(characterId, number, amount, purpose)
     purpose = cleanPurpose(purpose)
@@ -134,6 +161,7 @@ function Accounts.transfer(characterId, number, amount, purpose)
     if not to then return false, reason end
     if to.characterId == characterId then return false, 'same_character' end
     local suffix = purpose ~= '' and ': ' .. purpose or ''
+    if to.receive then return toCompany(from, to, int(amount), purpose, suffix) end
     return Core.TransferBetween(characterId, 'bank', to.characterId, 'bank', int(amount), TO:format(to.number) .. suffix, FROM:format(from.number) .. suffix)
 end
 
@@ -150,8 +178,9 @@ function Accounts.history(characterId, count)
             if number then
                 entry.direction, entry.number, entry.purpose = direction, int(number), purpose ~= '' and purpose or nil
                 if not names[entry.number] then
-                    names[entry.number] = 'unbekannt'
-                    numbers[#numbers + 1] = entry.number
+                    local company = companies[entry.number]
+                    names[entry.number] = company and company.name or 'unbekannt'
+                    if not company then numbers[#numbers + 1] = entry.number end
                 end
             end
         end

@@ -7,7 +7,7 @@ const MESSAGES = {
     no_space: 'Du hast keinen Platz dafür.', too_heavy: 'Das wird dir zu schwer.', too_big_pockets: 'Dafür brauchst du einen Rucksack oder eine Dufflebag.', too_long: 'Dafür brauchst du eine Dufflebag.',
     no_bag_in_bag: 'Du trägst schon so etwas.', one_handgun: 'In die Hosentaschen passt nur eine Handfeuerwaffe. Hol dir zuerst einen Waffengurt.', hands_full: 'Du trägst schon etwas in den Händen.',
     has_vehicle: 'Du hast schon einen Dienstwagen draußen. Stell ihn zuerst ab.', blocked: 'Der Parkplatz ist gerade voll. Versuche es gleich noch einmal.', spawn_failed: 'Der Dienstwagen konnte nicht bereitgestellt werden.',
-    insufficient_funds: 'So viel Geld ist nicht auf deinem Konto.', ticket_closed: 'Dieser Strafzettel ist schon bezahlt oder storniert.', ticket_missing: 'Du hast den Strafzettel nicht mehr dabei.', ticket_gone: 'Diesen Strafzettel gibt es nicht mehr.',
+    ticket_closed: 'Dieser Strafzettel ist schon bezahlt oder storniert.', ticket_gone: 'Diesen Strafzettel gibt es nicht mehr.',
     nobody_near: 'Die Person ist nicht mehr neben dir.', no_handcuffs: 'Du hast keine Handschellen dabei. Die gibt es in der Waffenkammer.', not_cuffed: 'Die Person trägt keine Handschellen.', in_vehicle: 'Das geht nur zu Fuß.',
     person_down: 'Die Person ist bewusstlos.', item_gone: 'Das hat die Person nicht mehr.', has_license: 'Die Person hat schon einen Waffenschein dabei.', invalid_amount: 'Gib einen gültigen Betrag ein.',
     invalid_reason: 'Gib einen Grund an, 3 bis 75 Zeichen.', invalid_minutes: 'Gib eine gültige Haftzeit ein.', not_at_station: 'Bring die Person zuerst zur Wache.', already_jailed: 'Die Person sitzt schon in Haft.',
@@ -233,14 +233,17 @@ function toolsBody() {
 
 // Strafzettel, den jemand in der Hand hat ------------------------------------------------------------------
 
+const ibanText = (number) => String(number).replace(/(\d{4})(\d{4})/, '$1 $2');
 function ticketBody() {
-    const paid = done || data.status === 'paid' || data.status === 'void';
+    const open_ = data.status === 'open' || data.status === 'overdue';
     return [
-        facts([['Nummer', data.id], ['Ausgestellt für', data.name], ['Grund', data.reason], ['Betrag', UI.money(data.amount)], ['Zahlen bis', data.due], ['Ausgestellt von', data.officer], ['Am', data.day]]),
-        data.note && el('p', { class: 'body-text' }, data.note), ...notices(),
-        data.status === 'overdue' && !done && el('p', { class: 'ui-notice ui-notice--error' }, 'Die Frist ist vorbei. Bezahlst du jetzt, endet die Fahndung wegen dieses Strafzettels.'),
-        !done && data.status === 'paid' && empty('Dieser Strafzettel ist schon bezahlt.'), !done && data.status === 'void' && empty('Die Polizei hat diesen Strafzettel storniert. Du musst nichts bezahlen.'),
-        !paid && button(`${UI.money(data.amount)} vom Konto bezahlen`, async () => { if (waiting) return; if (await ask('ticket:pay', data.id) !== null) done = 'Bezahlt. Der Strafzettel ist erledigt.'; render(); }, 'ui-btn--confirm', { 'data-id': 'pay' }),
+        el('div', { class: 'slip' }, el('span', { class: 'ui-muted' }, 'Verwendungszweck'), el('strong', { class: 'ui-number' }, data.purpose)),
+        open_ && facts([['Zu zahlen', UI.money(data.left)], ['Zahlen bis', `${data.due} Uhr`], ['IBAN', ibanText(data.iban)], ['Empfänger', data.receiver]]),
+        data.status === 'overdue' && el('p', { class: 'ui-notice ui-notice--error' }, 'Die Frist ist vorbei und die Polizei sucht dich. Sobald du bezahlt hast, endet die Fahndung wegen dieses Strafzettels.'),
+        data.status === 'paid' && el('p', { class: 'ui-notice' }, 'Bezahlt. Dieser Strafzettel ist erledigt.'), data.status === 'void' && el('p', { class: 'ui-notice' }, 'Die Polizei hat diesen Strafzettel storniert. Du musst nichts bezahlen.'),
+        section('Warum', facts([['Ausgestellt für', data.name], ['Grund', data.reason], ['Strafe', UI.money(data.amount)], data.paid > 0 && data.left > 0 && ['Schon bezahlt', UI.money(data.paid)], ['Ausgestellt von', data.officer], ['Am', data.day]].filter(Boolean)),
+            data.note && el('p', { class: 'body-text' }, data.note)),
+        open_ && el('p', { class: 'ui-muted note' }, 'Überweise den Betrag in einer Bank oder mit dem Handy. Gib den Verwendungszweck genau so an. Ohne ihn muss die Polizei deine Zahlung von Hand zuordnen, geh dafür zur Wache.'),
         button('Schließen', close, '', { 'data-id': 'back' }),
     ];
 }
@@ -300,7 +303,7 @@ async function open(name, value) {
 UI.on('locker', (value) => open('locker', value));
 UI.on('tools', (value) => open('tools', value));
 UI.on('ticket', (value) => open('ticket', { ...value, label: 'Polizei' }));
-UI.on('close', () => { kind = null; closeMdt(); $('window').hidden = $('wheel').hidden = true; });
+UI.on('close', () => { kind = null; closeMdt(); $('window').hidden = true; });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && kind) close(); });
 
 // Anzeigen über dem Spiel -----------------------------------------------------------------------------------

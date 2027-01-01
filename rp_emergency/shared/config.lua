@@ -9,6 +9,7 @@ Config.Departments = {
         accepted = 'Eine Streife ist unterwegs.',
         blip = { sprite = 60, colour = 29, label = 'Polizeiwache' },
         account = true, -- Firmenkasse, hier landen die Bußgelder
+        payouts = { 'Geiselnahme', 'Sondereinsatz' }, -- nur dafür gibt es Geld aus der Kasse, immer mit Begründung. Auszahlen darf der ranghöchste Polizist im Dienst.
         locker = { x = 452.6, y = -992.8, z = 30.69 },
         armory = { x = 451.7, y = -980.1, z = 30.69 },
         desk = { x = 454.6, y = -1017.4, z = 28.4 },
@@ -94,6 +95,7 @@ Config.Offences = {
     { label = 'Mord', fine = 8000, minutes = 50 },
 }
 Config.MaxFine = 25000
+Config.PoliceAccount = { number = 10000911, name = 'Polizei Los Santos' } -- IBAN für Strafzettel, muss unter 20000000 liegen
 Config.TicketMaxDays = 14       -- längste Zahlungsfrist in echten Tagen
 Config.MaxJailMinutes = 60      -- echte Minuten, zählen nur im Spiel
 Config.ImpoundFees = { 250, 500, 1000 }

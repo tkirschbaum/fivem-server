@@ -85,7 +85,10 @@ Dienstfahrzeuge: `exports.rp_vehicles:CreateServiceVehicle` (siehe dort), Vorbil
 | `GetBalance(beruf)` * | Stand der Firmenkasse |
 | `AddFunds` / `RemoveFunds(beruf, betrag, grund[, charakterId])` * | nie unter 0 |
 | `DepositFunds` / `WithdrawFunds(src, 'cash' oder 'bank', betrag)` * | Mitarbeiter zahlt ein oder hebt ab (Recht `funds`) |
-| `GetFundsLog(beruf[, anzahl])` * | letzte Buchungen |
+| `GetFundsLog(beruf[, anzahl[, text]])` * | letzte Buchungen mit `name`, text sucht in Grund und Name |
+
+Mit `payouts = { 'Geiselnahme', ... }` in der Anmeldung gibt es Geld aus der Kasse nur bar, für einen dieser Zwecke und mit Begründung (`WithdrawFunds(src, 'cash', betrag, zweck, begründung)`). Auszahlen darf dann nicht `funds`, sondern wer im Dienst gerade den höchsten Rang hat (`not_highest, payout_purpose, payout_note`). Vorbild: Polizei.
+
 
 \* wartet auf die Datenbank, nur in einem Thread oder Callback. Fehler kommen als `false, 'code'`: `not_loaded, invalid_data, unknown_job, job_taken, invalid_grade, character_not_found, no_job, no_account, no_right, invalid_amount, invalid_account, insufficient_funds, on_shift, database_error`.
 

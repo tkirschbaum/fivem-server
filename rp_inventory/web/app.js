@@ -231,7 +231,7 @@ function facts(item, def) {
     if (meta.plate) list.push(['Kennzeichen', meta.plate]);
     if (item.name === 'phone' && meta.number) list.push(['Nummer', String(meta.number).replace(/(\d{3})(\d{3})/, '$1 $2')]);
     if (meta.name) list.push(['Name', meta.name]);
-    if (meta.account) list.push(['Kontonummer', String(meta.account).replace(/(\d{4})(\d{4})/, '$1 $2')]);
+    if (meta.account) list.push(['IBAN', String(meta.account).replace(/(\d{4})(\d{4})/, '$1 $2')]);
     if (def.clothing) list.push(['Modell', `${meta.style}, Farbe ${meta.texture + 1}`]);
     return el('dl', { class: 'ui-facts' }, list.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, String(value)))));
 }
