@@ -222,8 +222,8 @@ function choose(key) {
     if (data.page) { sub = data.page; extra = data.view; view = key === 'penalty' || key === 'vehicle' ? data.view : { id: data.person, cuffed: true }; render(); return; }
 }
 
-const SUBTITLES = { locker: 'Umkleide', armory: 'Waffenkammer', desk: 'Dienstwagen', penalty: 'Einsperren', search: 'Durchsuchung', record: 'Personalien', vehicle: 'Fahrzeug' };
-const subtitle = () => SUBTITLES[data.place || data.page] || 'Spind';
+const SUBTITLES = { locker: 'Umkleide', desk: 'Dienstwagen', penalty: 'Einsperren', search: 'Durchsuchung', record: 'Personalien', vehicle: 'Fahrzeug' };
+const subtitle = () => (data.place === 'armory' && data.armoryLabel) || SUBTITLES[data.place || data.page] || 'Spind';
 
 function render() {
     if (!kind) return;

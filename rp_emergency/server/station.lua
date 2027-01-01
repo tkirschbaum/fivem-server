@@ -5,7 +5,11 @@ local vehicles = {} -- [charakterId] = id des Dienstwagens
 local issued = {}   -- [charakterId .. item] = Zeitpunkt
 
 -- place: 'locker', 'armory' oder 'desk'. Ohne eigenen Ort gehört alles zum Spind.
-local function at(src, dept, place) return VehicleOf(src) == 0 and Near(src, dept[place] or dept.locker, LOCKER_REACH) end
+local function at(src, dept, place)
+    if VehicleOf(src) ~= 0 then return false end
+    local outside = dept.room and dept.room.outside[place]
+    return Near(src, dept[place] or dept.locker, LOCKER_REACH) or outside ~= nil and Near(src, outside, LOCKER_REACH)
+end
 
 local function held(src, entry)
     local items = exports.rp_inventory:GetItems(src, entry.item) or {}
@@ -24,7 +28,7 @@ Do.on('staff', 'locker', function(src, dept, job, place)
     end
     for index, car in ipairs(dept.vehicles) do cars[index] = { model = car.model, label = car.label, rank = car.rank } end
     return {
-        job = job.name, label = dept.label, place = dept[place] and dept.armory and place or nil, grade = job.grade, gradeLabel = job.gradeLabel, wage = job.wage, duty = job.duty,
+        job = job.name, label = dept.label, place = dept[place] and dept.armory and place or nil, armoryLabel = dept.armoryLabel, grade = job.grade, gradeLabel = job.gradeLabel, wage = job.wage, duty = job.duty,
         equipment = equipment, vehicles = cars, store = dept.store and dept.store.label or nil, hasVehicle = vehicles[CharacterId(src)] ~= nil,
     }
 end)

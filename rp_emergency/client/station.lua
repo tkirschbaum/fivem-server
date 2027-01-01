@@ -25,26 +25,87 @@ local function returnVehicle()
     if ok then Notice('Dienstwagen abgestellt.', false) else Notice(err) end
 end
 
-local PLACES = { { 'locker', 'Umkleide' }, { 'armory', 'Waffenkammer' }, { 'desk', 'Dienstwagen' } }
+local PLACES = { { 'locker', 'Umkleide' }, { 'armory' }, { 'desk', 'Dienstwagen' } }
+
+-- Räume hinter einer Tür. Der Innenraum gehört zum Spiel, muss aber angefordert werden.
+local missing = {} -- [Beruf] = true, wenn es den Innenraum nicht gibt
+for _, dept in pairs(Config.Departments) do if dept.room then RequestIpl(dept.room.ipl) end end
+
+local function move(pos)
+    local ped = PlayerPedId()
+    FreezeEntityPosition(ped, true)
+    SetEntityCoords(ped, pos.x, pos.y, pos.z - 0.9, false, false, false, false)
+    SetEntityHeading(ped, pos.h or 0.0)
+    SetGameplayCamRelativeHeading(0.0)
+    RequestCollisionAtCoord(pos.x, pos.y, pos.z)
+    local limit = GetGameTimer() + 5000
+    repeat Wait(100) until HasCollisionLoadedAroundEntity(ped) or GetGameTimer() > limit
+    FreezeEntityPosition(ped, false)
+end
+
+local function through(action)
+    DoScreenFadeOut(300)
+    Wait(350)
+    action()
+    DoScreenFadeIn(500)
+end
+
+local function enter(name, room)
+    through(function()
+        local limit, interior = GetGameTimer() + 3000, 0
+        repeat
+            interior = GetInteriorAtCoords(room.inside.x, room.inside.y, room.inside.z)
+            if interior == 0 then Wait(200) end
+        until interior ~= 0 or GetGameTimer() > limit
+        if interior ~= 0 then
+            PinInteriorInMemory(interior)
+            move(room.inside)
+            Wait(700)
+            if GetEntityCoords(PlayerPedId()).z > room.inside.z - 2.5 then return end
+            move(room.door) -- kein Boden
+        end
+        missing[name] = true
+        Notice('Der Raum ist geschlossen. Umkleide und Material sind vor der Tür.')
+    end)
+end
+
+-- Hinaus darf jeder, auch wer drinnen seinen Beruf verliert.
+local function exitNear(own)
+    for _, dept in pairs(Config.Departments) do
+        local room = dept.room
+        if room and #(own - vector3(room.inside.x, room.inside.y, room.inside.z)) < 1.5 then
+            return { text = 'Rausgehen', run = function() through(function() move(room.door) end) end }
+        end
+    end
+end
 
 local function context(dept)
-    local ped = PlayerPedId()
+    local name, ped = State.job.name, PlayerPedId()
     local own, vehicle = GetEntityCoords(ped), GetVehiclePedIsIn(ped, false)
     if vehicle == 0 then
+        local leave = exitNear(own)
+        if leave or not dept then return leave end
+        local room = dept.room
+        if room and not missing[name] then
+            local door = vector3(room.door.x, room.door.y, room.door.z)
+            local gap = #(own - door)
+            if gap < 6.0 then marker = door end
+            if gap < 1.5 then return { text = dept.label .. ': Reingehen', run = function() enter(name, room) end } end
+        end
         local cell = State.job.name == 'police' and OnDuty() and Cells.near(own)
         if cell then return { text = Cells.label(cell), run = function() Cells.toggle(cell) end } end
         local action, best
         for _, place in ipairs(PLACES) do
-            local point = dept[place[1]]
+            local point = missing[name] and room and room.outside[place[1]] or dept[place[1]]
             local pos = point and vector3(point.x, point.y, point.z)
             local gap = pos and #(own - pos)
             if gap and gap < 15.0 and (not best or gap < best) then
                 best, marker = gap, pos
-                action = gap < 1.5 and { text = dept.label .. ': ' .. (dept.armory and place[2] or 'Spind'), run = function() OpenLocker(place[1]) end } or nil
+                action = gap < 1.5 and { text = dept.label .. ': ' .. (dept.armory and (place[2] or dept.armoryLabel) or 'Spind'), run = function() OpenLocker(place[1]) end } or nil
             end
         end
         return action
-    elseif OnDuty() and GetPedInVehicleSeat(vehicle, -1) == ped and GetEntitySpeed(vehicle) < 2.0 then
+    elseif dept and OnDuty() and GetPedInVehicleSeat(vehicle, -1) == ped and GetEntitySpeed(vehicle) < 2.0 then
         local state = Entity(vehicle).state.rpVehicle
         if state and state.id and state.id < 0 and #(own - vector3(dept.garage.x, dept.garage.y, dept.garage.z)) < dept.garage.radius then
             return { text = 'Dienstwagen abstellen', drive = true, run = returnVehicle }
@@ -57,7 +118,7 @@ CreateThread(function()
         Wait(300)
         current, marker = nil, nil
         local dept = Dept()
-        if dept and IsPlaying() and not IsNuiFocused() and not IsPauseMenuActive() and not IsEntityDead(PlayerPedId()) and not Police.isCuffed() then current = context(dept) end
+        if IsPlaying() and not IsNuiFocused() and not IsPauseMenuActive() and not IsEntityDead(PlayerPedId()) and not Police.isCuffed() then current = context(dept) end
         setHint(current and current.text or nil)
     end
 end)

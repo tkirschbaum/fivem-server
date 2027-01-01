@@ -1,17 +1,17 @@
-# rp_emergency 1.7.0
+# rp_emergency 1.8.0
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
-Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.13.0, rp_vehicles 1.4.0, rp_shops 1.4.0, rp_jobs 1.3.0, rp_bank 1.3.0, rp_wheel. In der server.cfg steht `ensure rp_emergency` nach `ensure rp_jobs` und `ensure rp_wheel`. Die Tabellen `police_records`, `police_jail`, `police_reports`, `police_report_people`, `police_tickets`, `police_payments` und `police_wanted` legt das Skript selbst an.
+Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.14.0, rp_vehicles 1.4.0, rp_shops 1.4.0, rp_jobs 1.3.0, rp_bank 1.3.0, rp_wheel. In der server.cfg steht `ensure rp_emergency` nach `ensure rp_jobs` und `ensure rp_wheel`. Die Tabellen `police_records`, `police_jail`, `police_reports`, `police_report_people`, `police_tickets`, `police_payments` und `police_wanted` legt das Skript selbst an.
 
 ## Einstellen
 - Erster Chef: `/job <SpielerID> police 5` oder `/job <SpielerID> medic 5` (Admin). Danach stellt der Chef im Chefbüro selbst ein, der andere muss zustimmen.
 
 ## Tasten
 - **E** bei der Polizei: in der Umkleide nur Kleidung (Uniform oder Zivil beginnt den Dienst, eigene Kleidung beendet ihn), in der Waffenkammer Ausrüstung und Asservatenkammer, hinten an der Garage Dienstwagen ausleihen. Im Wagen auf dem Hof: zurückgeben.
-- **E** beim Rettungsdienst: alles am Spind.
+- **E** beim Rettungsdienst: Die Tür am Krankenhaus führt in die Diensträume. Dort gibt es die Umkleide (nur Kleidung) und den Materialraum. Krankenwagen leiht man draußen neben der Einfahrt aus und gibt sie dort zurück. Fehlt der Innenraum im Spiel, merkt das Skript das, stellt einen zurück vor die Tür, und beides gibt es dort.
 - **Alt**: Das Rad aus `rp_wheel`. Im Dienst hat die Polizei dort die Kategorie „Job“ mit allen Aktionen für die Person oder das Fahrzeug neben dir.
-  Der Rettungsdienst hat dort: Wiederbeleben, Verletzungen versorgen, Notrufe (Auswählen übernimmt den Einsatz und setzt die Route). Die Rechte prüft immer der Server.
+  Der Rettungsdienst hat dort: Untersuchen (`rp_injuries`), Wiederbeleben, Verletzungen versorgen, Notrufe (Auswählen übernimmt den Einsatz und setzt die Route). Die Rechte prüft immer der Server.
 - **G**: letzten Notruf auf der Karte markieren. Wer bewusstlos ist, ruft damit den Rettungsdienst.
 - Notruf im Handy: 911 Polizei, 912 Rettungsdienst.
 

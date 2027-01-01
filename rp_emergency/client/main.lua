@@ -195,7 +195,7 @@ RegisterNetEvent('rp_jobs:client:job', function(job)
 end)
 
 CreateThread(function()
-    for _, dept in pairs(Config.Departments) do Blip(dept.locker, dept.blip) end
+    for _, dept in pairs(Config.Departments) do Blip(dept.room and dept.room.door or dept.locker, dept.blip) end
     Wait(500)
     if not playing and Core.IsCharacterLoaded() and not DoesCamExist(GetRenderingCam()) then hello() end
     while true do

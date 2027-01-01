@@ -33,6 +33,7 @@ Config.Light = 3            -- darunter passiert nichts
 
 -- Aufnahme im Krankenhaus: behandelt alles, aber nur, wenn kein Rettungsdienst im Dienst ist.
 Config.Reception = {
-    price = 400, seconds = 10, reach = 2.0,
-    places = { { x = 296.3, y = -583.4, z = 43.2 }, { x = 1839.6, y = 3672.9, z = 34.28 }, { x = -247.8, y = 6331.5, z = 32.43 } },
+    price = 400, seconds = 10, reach = 1.7, -- die Tür zur Umkleide ist gleich daneben
+   
+    places = { { x = 295.6, y = -583.0, z = 43.2 }, { x = 1839.6, y = 3672.9, z = 34.28 }, { x = -247.8, y = 6331.5, z = 32.43 } },
 }

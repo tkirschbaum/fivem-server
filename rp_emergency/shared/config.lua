@@ -1,6 +1,7 @@
 Config = {}
 
 -- Beide Berufe. locker = Umkleide, armory = Waffenkammer, desk = Dienstwagen ausleihen (fehlt eins davon, gibt es alles am Spind),
+-- room = Räume, die man durch eine Tür betritt (fehlt der Innenraum im Spiel, gelten die Orte aus outside),
 -- office = Chefbüro (rp_jobs), garage = hier gibt man den Dienstwagen ab, spots = hier steht ein neuer. Ausrüstung mit loan gehört dem Staat und geht bei Dienstende zurück.
 Config.Departments = {
     police = {
@@ -11,6 +12,7 @@ Config.Departments = {
         account = true, -- Firmenkasse, hier landen die Bußgelder
         payouts = { 'Geiselnahme', 'Sondereinsatz' }, -- nur dafür gibt es Geld aus der Kasse, immer mit Begründung. Auszahlen darf der ranghöchste Polizist im Dienst.
         locker = { x = 452.6, y = -992.8, z = 30.69 },
+        armoryLabel = 'Waffenkammer',
         armory = { x = 451.7, y = -980.1, z = 30.69 },
         desk = { x = 454.6, y = -1017.4, z = 28.4 },
         office = { x = 448.4, y = -973.2, z = 30.69 },
@@ -51,7 +53,16 @@ Config.Departments = {
         service = { number = 912, label = 'Rettungsdienst' },
         accepted = 'Ein Rettungswagen ist unterwegs.',
         blip = { sprite = 61, colour = 1, label = 'Krankenhaus' },
-        locker = { x = 298.6, y = -584.4, z = 43.26 },
+        room = {
+            ipl = 'Coroner_Int_on', -- Innenraum aus dem Spiel selbst
+            door = { x = 298.6, y = -584.4, z = 43.26, h = 70.0 },
+            inside = { x = 272.8, y = -1358.8, z = 24.54, h = 140.0 },
+            outside = { locker = { x = 298.6, y = -584.4, z = 43.26 }, armory = { x = 301.8, y = -585.6, z = 43.26 } },
+        },
+        armoryLabel = 'Materialraum',
+        locker = { x = 270.5, y = -1363.0, z = 24.54 },
+        armory = { x = 275.4, y = -1361.1, z = 24.54 },
+        desk = { x = 299.3, y = -577.8, z = 43.2 },
         office = { x = 296.5, y = -579.5, z = 43.2 },
         garage = { x = 294.58, y = -574.76, z = 43.18, radius = 12.0 },
         spots = { { x = 294.58, y = -574.76, z = 43.18, h = 35.8 } },
