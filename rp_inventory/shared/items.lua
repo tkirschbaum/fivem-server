@@ -44,6 +44,7 @@ Items = {
     -- Größeres
     sandwich = { label = 'Sandwich', description = 'Mit Käse, Salat und Tomate.', weight = 250, stack = 5, size = 'large', use = { label = 'Essen', hunger = 35, time = 5000, anim = 'eat', prop = 'prop_sandwich_01' } },
     medkit = { label = 'Verbandskasten', description = 'Versorgt auch schwere Wunden.', weight = 1500, size = 'large', use = { label = 'Benutzen', heal = 100, time = 10000, anim = 'heal' } },
+    police_ticket = { label = 'Strafzettel', description = 'Hier stehen IBAN und Verwendungszweck für die Überweisung. Nach Ablauf der Frist sucht dich die Polizei.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Ansehen', external = true } },
     handcuffs = { label = 'Handschellen', description = 'Aus Stahl. Benutzen kann sie nur die Polizei im Dienst.', weight = 300, size = 'small', belt = true },
     ducttape = { label = 'Klebeband', description = 'Hält fast alles.', weight = 200, stack = 5, size = 'large' },
 

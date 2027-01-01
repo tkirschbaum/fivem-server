@@ -1,7 +1,7 @@
 Config = {}
 
--- Beide Berufe. locker = Spind und Ausrüstung, office = Chefbüro (rp_jobs), garage = hier gibt man den Dienstwagen ab,
--- spots = hier steht ein neuer. Ausrüstung mit loan gehört dem Staat und geht bei Dienstende zurück.
+-- Beide Berufe. locker = Umkleide, armory = Waffenkammer, desk = Dienstwagen ausleihen (fehlt eins davon, gibt es alles am Spind),
+-- office = Chefbüro (rp_jobs), garage = hier gibt man den Dienstwagen ab, spots = hier steht ein neuer. Ausrüstung mit loan gehört dem Staat und geht bei Dienstende zurück.
 Config.Departments = {
     police = {
         label = 'Polizei',
@@ -9,7 +9,10 @@ Config.Departments = {
         accepted = 'Eine Streife ist unterwegs.',
         blip = { sprite = 60, colour = 29, label = 'Polizeiwache' },
         account = true, -- Firmenkasse, hier landen die Bußgelder
+        payouts = { 'Geiselnahme', 'Sondereinsatz' }, -- nur dafür gibt es Geld aus der Kasse, immer mit Begründung. Auszahlen darf der ranghöchste Polizist im Dienst.
         locker = { x = 452.6, y = -992.8, z = 30.69 },
+        armory = { x = 451.7, y = -980.1, z = 30.69 },
+        desk = { x = 454.6, y = -1017.4, z = 28.4 },
         office = { x = 448.4, y = -973.2, z = 30.69 },
         garage = { x = 446.0, y = -1020.5, z = 28.4, radius = 16.0 },
         spots = {
@@ -92,13 +95,23 @@ Config.Offences = {
     { label = 'Mord', fine = 8000, minutes = 50 },
 }
 Config.MaxFine = 25000
+Config.PoliceAccount = { number = 10000911, name = 'Polizei Los Santos' } -- IBAN für Strafzettel, muss unter 20000000 liegen
+Config.TicketMaxDays = 14       -- längste Zahlungsfrist in echten Tagen
 Config.MaxJailMinutes = 60      -- echte Minuten, zählen nur im Spiel
 Config.ImpoundFees = { 250, 500, 1000 }
+
+-- Karte im Polizeicomputer: die sechs Kacheln der Spielkarte, left und top = Ecke links oben in der Welt
+Config.Map = { left = -4140.0, top = 8400.0, tile = 4500.0, columns = 2, rows = 3, dict = 'minimap_%d_%d' } -- Zeile, Spalte
 
 Config.Jail = {
     reach = 60.0,               -- so nah muss man an der Wache sein, um jemanden einzusperren
     radius = 3.2,               -- weiter kommt man in der Zelle nicht
-    cells = { { x = 459.7, y = -994.3, z = 24.91, h = 270.0 }, { x = 459.7, y = -998.0, z = 24.91, h = 270.0 }, { x = 459.7, y = -1001.6, z = 24.91, h = 270.0 } },
+    doorReach = 1.8,            -- so nah an der Zellentür kann die Polizei auf- und abschließen
+    cells = { -- door = Mitte der Gittertür
+        { x = 459.7, y = -994.3, z = 24.91, h = 270.0, door = { x = 461.81, y = -993.76, z = 25.06 } },
+        { x = 459.7, y = -998.0, z = 24.91, h = 270.0, door = { x = 461.81, y = -998.31, z = 25.06 } },
+        { x = 459.7, y = -1001.6, z = 24.91, h = 270.0, door = { x = 461.81, y = -1001.95, z = 25.06 } },
+    },
     release = { x = 428.2, y = -981.0, z = 30.71, h = 90.0 },
 }
 

@@ -15,6 +15,8 @@ end
 exports('GetAccount', ready(function(characterId) return public(Accounts.get(characterId)) end))
 exports('FindAccount', ready(function(number) return public(Accounts.byNumber(number)) end))
 exports('Transfer', ready(function(characterId, number, amount, purpose) return Accounts.transfer(characterId, number, amount, purpose) end))
+-- Konto für eine Behörde oder Firma: receive({ characterId, name, number, amount, purpose }) muss true liefern, sonst geht das Geld zurück.
+exports('RegisterCompanyAccount', function(number, name, receive) return Accounts.registerCompany(number, name, receive, GetInvokingResource()) end)
 -- Kontostand und letzte Buchungen, auch wenn der Besitzer nicht im Spiel ist
 exports('GetOverview', ready(function(characterId, count)
     local account, err = Accounts.get(characterId)

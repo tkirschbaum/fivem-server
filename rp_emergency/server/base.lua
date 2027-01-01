@@ -37,6 +37,59 @@ function DB.start()
             reason VARCHAR(80) NOT NULL,
             CONSTRAINT fk_police_jail_character FOREIGN KEY (character_id) REFERENCES characters (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_reports (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            officer_id INT UNSIGNED NOT NULL,
+            title VARCHAR(80) NOT NULL,
+            body TEXT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            deleted_at TIMESTAMP NULL DEFAULT NULL,
+            CONSTRAINT fk_police_reports_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_report_people (
+            report_id INT UNSIGNED NOT NULL,
+            character_id INT UNSIGNED NOT NULL,
+            PRIMARY KEY (report_id, character_id),
+            KEY ix_police_report_people_character (character_id),
+            CONSTRAINT fk_police_report_people_report FOREIGN KEY (report_id) REFERENCES police_reports (id),
+            CONSTRAINT fk_police_report_people_character FOREIGN KEY (character_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_tickets (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            character_id INT UNSIGNED NOT NULL,
+            officer_id INT UNSIGNED NOT NULL,
+            reason VARCHAR(80) NOT NULL,
+            note VARCHAR(300) NOT NULL DEFAULT '',
+            amount INT UNSIGNED NOT NULL,
+            status VARCHAR(10) NOT NULL DEFAULT 'open',
+            announced TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            due_at DATETIME NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_police_tickets_character (character_id),
+            KEY ix_police_tickets_due (status, due_at),
+            CONSTRAINT fk_police_tickets_character FOREIGN KEY (character_id) REFERENCES characters (id),
+            CONSTRAINT fk_police_tickets_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_payments (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            character_id INT UNSIGNED NOT NULL,
+            amount INT UNSIGNED NOT NULL,
+            purpose VARCHAR(60) NOT NULL DEFAULT '',
+            ticket_id INT UNSIGNED NULL,
+            officer_id INT UNSIGNED NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_police_payments_ticket (ticket_id),
+            CONSTRAINT fk_police_payments_character FOREIGN KEY (character_id) REFERENCES characters (id),
+            CONSTRAINT fk_police_payments_ticket FOREIGN KEY (ticket_id) REFERENCES police_tickets (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_wanted (
+            character_id INT UNSIGNED NOT NULL PRIMARY KEY,
+            officer_id INT UNSIGNED NOT NULL,
+            reason VARCHAR(80) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_police_wanted_character FOREIGN KEY (character_id) REFERENCES characters (id),
+            CONSTRAINT fk_police_wanted_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
     }) do while not DB.run('query', sql) do Wait(5000) end end
     DB.ready = true
 end

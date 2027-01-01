@@ -21,7 +21,7 @@ const shift = (x, w) => ({ id: 1, job: 'parcel', leader: true, open: true, earne
   await send('menu', { ...menu, atDepot: false, shift: shift() }); await click('[data-id=abort]'); await shot(); await send('close'); // 5
   await send('menu', { ...menu, shift: shift({}, { phase: 'return' }) }); await shot(); await send('close'); // 6
   await send('bill', { amount: 74, km: 1.6, driver: 'Max Muster' }); reply = { ok: true }; await shot(); await click('[data-id=pay]'); await send('close'); // 7
-  await send('panel', { title: 'Paketbote', task: 'Spanish Avenue', detail: 'Bring das Paket zur Haustür.', step: 4, total: 8, earned: 188, key: 'F6' }); await send('hint', { key: 'E', text: 'Paket zustellen' }); await send('meter', { amount: 42, km: 0.8 }); await shot(true); // 8
+  await send('panel', { title: 'Paketbote', task: 'Spanish Avenue', detail: 'Bring das Paket zur Haustür.', step: 4, total: 8, earned: 188, key: 'Alt' }); await send('hint', { key: 'E', text: 'Paket zustellen' }); await send('meter', { amount: 42, km: 0.8 }); await shot(true); // 8
   // Trucker
   for (const a of ['panel', 'hint', 'meter']) await send(a, false); reply = { ok: false, error: 'offer_gone' };
   const T = { ...J('truck', 'Trucker', false, 'Spedition am Hafen'), rank: 3, rankLabel: 'Erfahren', wage: 2650, deposit: 250, atDepot: true, group: false };
@@ -32,7 +32,7 @@ const shift = (x, w) => ({ id: 1, job: 'parcel', leader: true, open: true, earne
   await send('menu', ts({ phase: 'free' }, { board })); await click('[data-id=offer-2]'); await shot(); await click('[data-id=accept]'); await shot(); await send('close'); // 10, 11
   await send('menu', ts({ phase: 'haul', good: 'Benzin', type: 'Kraftstoff', from: 'Tanklager am Hafen', to: 'Tankstelle Sandy Shores', condition: 92 }, { atDepot: false })); await click('[data-id=drop]'); await shot(); await send('close'); // 12
   await send('menu', ts({ phase: 'couple', good: 'Baumstämme', type: 'Holz', from: 'Holzhof Route 68', to: 'Baustelle Innenstadt', condition: 100 }, { atDepot: false })); await p.locator('#window').screenshot({ path: `${OUT}/k1.png` }); await send('close');
-  await send('panel', { title: 'Trucker', task: 'Tankstelle Sandy Shores', detail: 'Liefere die Fracht ab: Benzin.', earned: 1188, key: 'F6', stats: [{ label: 'Ladung', value: '92 %', bad: true }, { label: 'Zeit', value: '8:04' }, { label: 'Höchstens', value: '80 km/h' }] });
+  await send('panel', { title: 'Trucker', task: 'Tankstelle Sandy Shores', detail: 'Liefere die Fracht ab: Benzin.', earned: 1188, key: 'Alt', stats: [{ label: 'Ladung', value: '92 %', bad: true }, { label: 'Zeit', value: '8:04' }, { label: 'Höchstens', value: '80 km/h' }] });
   await send('guide', { x: 1.6, y: 4, turn: 14, width: 2.96, length: 12.7 }); await send('hint', { key: 'E', text: 'Auf dem Hof abstellen, ohne Rampenbonus' }); await shot(true); await p.locator('#guide').screenshot({ path: `${OUT}/g1.png` });
   await send('guide', { x: 0.3, y: -0.4, turn: -3, ok: true, width: 4.7, length: 16.6 }); await p.locator('#guide').screenshot({ path: `${OUT}/g2.png` }); // 13
   console.log(posts.join('\n')); await b.close();

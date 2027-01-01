@@ -5,8 +5,8 @@ local offers = {} -- [charakterId] = { job, by, expires }
 
 local function office(member, right)
     local def = member.job and Jobs.defs[member.job]
-    if not def or not def.office or not Jobs.isBoss(member) then return nil, 'no_right' end
-    if right and not Jobs.hasRight(member, right) then return nil, 'no_right' end
+    if not def or not def.office or not (Jobs.isBoss(member) or Jobs.mayPayOut(member)) then return nil, 'no_right' end
+    if right and not Jobs.hasRight(member, right) and not (right == 'funds' and Jobs.mayPayOut(member)) then return nil, 'no_right' end
     local coords = Shift.onFoot(member.src)
     if not coords or Shift.distance(coords, def.office) > REACH then return nil, 'too_far' end
     return def
@@ -52,10 +52,12 @@ Work.on('boss', function(member)
     if not employees then return false, failed end
     local grades = {}
     for index, grade in ipairs(def.grades) do grades[index] = { label = grade.label, wage = grade.wage } end
-    local funds = def.account and Jobs.hasRight(member, 'funds')
+    local payOut = Jobs.mayPayOut(member)
+    local funds = def.account and (payOut or Jobs.hasRight(member, 'funds'))
     return {
         label = def.label, grades = grades, own = member.id, ownGrade = Jobs.gradeOf(member), hire = Jobs.hasRight(member, 'hire'), funds = funds or false,
         employees = employees, visitors = visitors(member), balance = funds and Company.balance(def.name) or 0, log = funds and Company.log(def.name, 12) or {},
+        payouts = def.payouts or false, payOut = payOut,
     }
 end)
 
@@ -129,7 +131,7 @@ local function booking(fn)
         if type(data) ~= 'table' then return false, 'invalid_data' end
         local amount = math.tointeger(tonumber(data.amount))
         if not amount or amount <= 0 then return false, 'invalid_amount' end
-        return fn(member.src, data.account, amount)
+        return fn(member.src, data.account, amount, data.purpose, data.note)
     end
 end
 Work.on('boss:deposit', booking(Company.deposit))

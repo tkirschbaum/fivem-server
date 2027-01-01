@@ -10,6 +10,7 @@ local MESSAGES = {
     not_driver = 'Setz dich dafür ans Steuer deines Taxis.', no_passenger = 'Im Taxi sitzt kein Fahrgast.', call_gone = 'Den Ruf hat schon jemand angenommen.', open_bill = 'Der Fahrgast hat die letzte Fahrt noch nicht bezahlt.',
     not_driving = 'Setz dich dafür ans Steuer deiner Zugmaschine.', yard_blocked = 'Auf dem Hof ist gerade kein Platz für deinen Auflieger. Warte kurz.', still_moving = 'Halte erst ganz an.',
     not_coupled = 'Der Auflieger ist zu weit weg. Kupple ihn an.', no_freight = 'Du hast gerade keine Fracht.', spawn_failed = 'Der Auflieger konnte nicht bereitgestellt werden. Gleich kommt ein neuer Versuch.',
+    not_leader = 'Das kann nur die Person, die die Schicht begonnen hat.', not_done = 'Die Tour ist noch nicht fertig.',
     no_right = 'Das darfst du mit deinem Rang nicht.', no_shift = 'Du hast gerade keine Schicht.', no_job = 'Für deinen Beruf gibt es hier keine Schicht. Freie Jobs findest du im Jobcenter.',
 }
 function Notice(text, isError) TriggerEvent('rp_inventory:client:notice', { text = MESSAGES[text] or text, error = isError ~= false }) end
@@ -169,7 +170,7 @@ CreateThread(function() Blip(Config.JobCenter.pos, 407, 3, Config.JobCenter.labe
 local current, marker
 local center = vector3(Config.JobCenter.pos.x, Config.JobCenter.pos.y, Config.JobCenter.pos.z)
 
-local KEYS = { arbeit = 'E', schicht = 'F6' }
+local KEYS = { arbeit = 'E', rad = 'Alt' }
 function KeyName(command)
     local text = GetControlInstructionalButton(0, joaat(command) | 0x80000000, true) or ''
     return text:match('^t_(.+)') or KEYS[command]
@@ -251,23 +252,17 @@ CreateThread(function()
     end
 end)
 
+-- Mit E oder über das Rad
 local running = false
-RegisterCommand('arbeit', function()
-    local action = current
+function Perform(action)
     if not action or running or IsNuiFocused() then return end
     running = true
     local ok, err = pcall(action.run)
     running = false
     if not ok then print('^1[rp_jobs] ' .. tostring(err) .. '^7') end
-end, false)
+end
+RegisterCommand('arbeit', function() Perform(current) end, false)
 RegisterKeyMapping('arbeit', 'Arbeiten: Jobcenter, Chefbüro, Depot, Pakete, Müll, Taxi, Trucker', 'keyboard', 'E')
-
-RegisterCommand('schicht', function()
-    if IsNuiFocused() or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) or not playing then return end
-    if not State.shift then return Notice('no_shift') end
-    openWindow('menu')
-end, false)
-RegisterKeyMapping('schicht', 'Laufende Schicht anzeigen', 'keyboard', 'F6')
 
 AddEventHandler('onResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end
@@ -293,6 +288,6 @@ function Panel.update()
     if not shift then return SendNUIMessage({ action = 'panel', data = false }) end
     local lines = Activity[shift.job].panel(shift)
     SendNUIMessage({ action = 'panel', data = {
-        title = Config.Jobs[shift.job].label, task = lines.task, detail = lines.detail, step = lines.step, total = lines.total, stats = lines.stats, earned = shift.earned, key = KeyName('schicht'),
+        title = Config.Jobs[shift.job].label, task = lines.task, detail = lines.detail, step = lines.step, total = lines.total, stats = lines.stats, earned = shift.earned, key = KeyName('rad'),
     } })
 end

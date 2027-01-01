@@ -2,7 +2,7 @@
 local function register()
     for name, dept in pairs(Config.Departments) do
         local ok, err = exports.rp_jobs:RegisterJob(name, {
-            label = dept.label, kind = 'hired', account = dept.account == true, salary = true, service = dept.service, office = dept.office, grades = dept.grades,
+            label = dept.label, kind = 'hired', account = dept.account == true, payouts = dept.payouts, salary = true, service = dept.service, office = dept.office, grades = dept.grades,
         })
         if not ok then print(('^1[rp_emergency] %s nicht angemeldet: %s^7'):format(dept.label, tostring(err))) end
     end

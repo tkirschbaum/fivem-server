@@ -25,6 +25,7 @@ Läden, Waren, Preise: `shared/config.lua`. Taste (änderbar): `E`.
 | `SetDiscount(id, prozent, minuten)` | alle Waren außer dem Waffenschein sind eine Weile billiger, z. B. nach einer Lieferung des Truckers. Gilt höchstens bis zum Neustart |
 | `HasWeaponLicense(src)` | true, wenn der eigene Schein dabei ist |
 | `GiveWeaponLicense(src)` | stellt einen Schein kostenlos aus |
+| `FindWeapons({text, characterId}, anzahl)` | im Laden verkaufte Waffen: `{serial, name, label, characterId, day}`, neueste zuerst. Wartet auf die Datenbank (für die Polizei) |
 
 Server-Event `rp_shops:server:sold` (src, ladenId, betrag, items). items: Liste `{name, count, meta}`, Waffen mit `meta.serial`.
 

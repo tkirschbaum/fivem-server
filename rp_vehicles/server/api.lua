@@ -89,6 +89,17 @@ exports('GetVehicleByPlate', function(plate)
     for _, rec in pairs(Vehicles.all) do if rec.plate == plate then return public(rec) end end
     return false, 'not_found'
 end)
+-- Für die Polizei: zugelassene Fahrzeuge nach Kennzeichen oder Modell, neueste zuerst. Ohne Text die letzten.
+exports('FindVehicles', function(text, limit)
+    text = tostring(text or ''):upper():gsub('%s', '')
+    local ids, list = {}, {}
+    for id, rec in pairs(Vehicles.all) do
+        if not rec.service and (rec.plate:gsub('%s', ''):find(text, 1, true) or Vehicles.def(rec).label:upper():gsub('%s', ''):find(text, 1, true)) then ids[#ids + 1] = id end
+    end
+    table.sort(ids, function(a, b) return a > b end)
+    for index = 1, math.min(#ids, math.tointeger(limit) or 30) do list[index] = public(Vehicles.all[ids[index]]) end
+    return list
+end)
 exports('GetVehicleByEntity', function(entity)
     local rec = Vehicles.byEntity[entity]
     if not rec then return false, 'not_found' end

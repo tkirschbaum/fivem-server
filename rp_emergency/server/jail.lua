@@ -7,6 +7,7 @@ function Jail.of(src) return Jail.all[src] end
 local function save(entry) return DB.run('update', 'UPDATE police_jail SET seconds = ? WHERE character_id = ?', { math.max(1, entry.seconds), entry.characterId }) end
 local function send(src, entry) TriggerClientEvent('rp_emergency:client:jail', src, { cell = Config.Jail.cells[entry.cell], seconds = entry.seconds, reason = entry.reason }) end
 
+-- Wer schon in einer Zelle steht, bleibt dort. Sonst die leerste.
 local function freeCell()
     local used, best = {}, 1
     for _, entry in pairs(Jail.all) do used[entry.cell] = (used[entry.cell] or 0) + 1 end
@@ -15,7 +16,8 @@ local function freeCell()
 end
 
 local function enter(src, characterId, seconds, reason)
-    Jail.all[src] = { characterId = characterId, seconds = seconds, reason = reason, cell = freeCell(), saved = seconds }
+    Jail.all[src] = { characterId = characterId, seconds = seconds, reason = reason, cell = Cells.at(src) or freeCell(), saved = seconds }
+    Cells.set(Jail.all[src].cell, true)
     send(src, Jail.all[src])
 end
 
@@ -31,6 +33,7 @@ function Jail.finish(src)
     local entry = Jail.all[src]
     if not entry then return false, 'not_jailed' end
     Jail.all[src] = nil
+    Cells.release(entry.cell)
     TriggerClientEvent('rp_emergency:client:jail', src, false)
     DB.run('update', 'DELETE FROM police_jail WHERE character_id = ?', { entry.characterId })
     Notice(src, 'Du bist wieder frei.')
@@ -47,6 +50,7 @@ function Jail.leave(src)
     local entry = Jail.all[src]
     if not entry then return end
     Jail.all[src] = nil
+    Cells.release(entry.cell)
     CreateThread(function() save(entry) end)
 end
 

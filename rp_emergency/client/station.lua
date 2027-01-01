@@ -1,4 +1,4 @@
--- Spind, Dienstwagen, Uniform, Notrufe
+-- Umkleide, Waffenkammer, Dienstwagen, Uniform, Notrufe
 Station = {}
 local current, marker, shown
 local uniform = false
@@ -25,14 +25,25 @@ local function returnVehicle()
     if ok then Notice('Dienstwagen abgestellt.', false) else Notice(err) end
 end
 
+local PLACES = { { 'locker', 'Umkleide' }, { 'armory', 'Waffenkammer' }, { 'desk', 'Dienstwagen' } }
+
 local function context(dept)
     local ped = PlayerPedId()
     local own, vehicle = GetEntityCoords(ped), GetVehiclePedIsIn(ped, false)
     if vehicle == 0 then
-        local locker = vector3(dept.locker.x, dept.locker.y, dept.locker.z)
-        local gap = #(own - locker)
-        if gap < 15.0 then marker = locker end
-        if gap < 1.5 then return { text = dept.label .. ': Spind', run = OpenLocker } end
+        local cell = State.job.name == 'police' and OnDuty() and Cells.near(own)
+        if cell then return { text = Cells.label(cell), run = function() Cells.toggle(cell) end } end
+        local action, best
+        for _, place in ipairs(PLACES) do
+            local point = dept[place[1]]
+            local pos = point and vector3(point.x, point.y, point.z)
+            local gap = pos and #(own - pos)
+            if gap and gap < 15.0 and (not best or gap < best) then
+                best, marker = gap, pos
+                action = gap < 1.5 and { text = dept.label .. ': ' .. (dept.armory and place[2] or 'Spind'), run = function() OpenLocker(place[1]) end } or nil
+            end
+        end
+        return action
     elseif OnDuty() and GetPedInVehicleSeat(vehicle, -1) == ped and GetEntitySpeed(vehicle) < 2.0 then
         local state = Entity(vehicle).state.rpVehicle
         if state and state.id and state.id < 0 and #(own - vector3(dept.garage.x, dept.garage.y, dept.garage.z)) < dept.garage.radius then
@@ -75,7 +86,7 @@ RegisterCommand('dienst', function()
     running = false
     if not ok then print('^1[rp_emergency] ' .. tostring(err) .. '^7') end
 end, false)
-RegisterKeyMapping('dienst', 'Dienst: Spind, Dienstwagen abstellen', 'keyboard', 'E')
+RegisterKeyMapping('dienst', 'Dienst: Spind, Zellentür, Dienstwagen abstellen', 'keyboard', 'E')
 
 -- Uniform. Sie liegt nur über der eigenen Kleidung, im Inventar ändert sich nichts.
 local function parts()
@@ -102,6 +113,17 @@ RegisterNUICallback('uniform', function(_, cb)
     if uniform then undress() elseif OnDuty() then uniform = true wear() end
     cb({ ok = true, data = { on = uniform } })
 end)
+-- Umkleide der Polizei: Umziehen ist zugleich Dienstbeginn und Feierabend.
+RegisterNUICallback('outfit', function(data, cb)
+    local on = data.name ~= 'off'
+    if on ~= OnDuty() then
+        local ok, err = Core.Await('rp_emergency:duty', on)
+        if not ok then return cb({ ok = false, error = err or 'internal_error' }) end
+    end
+    undress()
+    if data.name == 'uniform' then uniform = true wear() end
+    cb({ ok = true })
+end)
 RegisterNUICallback('uniformState', function(_, cb) cb({ ok = true, data = { on = uniform } }) end)
 
 CreateThread(function()
@@ -119,6 +141,7 @@ local function street(call)
     local name = GetStreetNameFromHashKey((GetStreetNameAtCoord(call.x + 0.0, call.y + 0.0, call.z + 0.0)))
     return name ~= '' and name or 'Los Santos'
 end
+Station.street = street
 RegisterNUICallback('street', function(data, cb) cb({ ok = true, data = { name = street(data) } }) end)
 
 RegisterNetEvent('rp_emergency:client:call', function(call)

@@ -9,7 +9,7 @@ Jeder Spieler braucht unter `Einstellungen > Sprachchat` einen aktiven Sprachcha
 
 ## Regeln
 
-- `F2` (änderbar) schaltet zwischen Flüstern, Normal und Rufen um. `rp_hud` zeigt die Reichweite, das Mikrofon wird beim Sprechen grün.
+- `F2` (änderbar) schaltet zwischen Flüstern, Normal und Rufen um, im Rad wählt man direkt. `GetModes()` liefert die Reichweiten (`label`, `active`). `rp_hud` zeigt die Reichweite, das Mikrofon wird beim Sprechen grün.
 - Im Gespräch hören sich die Teilnehmer überall. Wer daneben steht, hört nur die Person neben sich.
 - Stehen Gesprächspartner näher als 4 m beieinander, klingt die Stimme normal.
 - Reichweiten und Lautstärke: `shared/config.lua`.
