@@ -20,6 +20,7 @@ Einstellungen in `config.lua`: Ankunftsort neuer Charaktere, Ort der Auswahl, Kr
 3. Nach "Spielen" (oder `/corechar <ID> select <CharID>`) spawnt der Charakter an seiner letzten Position, ein neuer am Ankunftsort.
 4. `/corechar <ID> logout` führt zurück in die Auswahl.
 5. Nach dem Tod geht es nach 10 Sekunden am nächsten Krankenhaus weiter. Läuft `rp_emergency`, bestimmt dieses Skript, wann.
+6. Spieler können einander verletzen, mit Waffen und Fäusten.
 
 ## Für andere Skripte
 

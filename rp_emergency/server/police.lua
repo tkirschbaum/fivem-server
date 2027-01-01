@@ -27,7 +27,7 @@ Do.on('duty', 'person', function(src, _, job, target)
     local _, ped = Position(id)
     local jail = Jail.of(id)
     return {
-        id = id, cuffed = Police.cuffed[id] == true, escorted = Police.escort[id] == src, inVehicle = VehicleOf(id) ~= 0, down = IsDown(id),
+        id = id, cuffed = Police.cuffed[id] == true, escorted = Police.escort[id] == src, inVehicle = VehicleOf(id) ~= 0, down = IsDown(id), bleeding = Bleeding(id),
         health = math.max(0, math.min(100, GetEntityHealth(ped) - 100)), jailed = jail and math.ceil(jail.seconds / 60) or nil,
         license = job.name == 'police' and exports.rp_jobs:HasRight(src, 'license') == true,
         atStation = job.name == 'police' and Near(src, Config.Departments.police.locker, Config.Jail.reach),

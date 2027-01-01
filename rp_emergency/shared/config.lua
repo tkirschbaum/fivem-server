@@ -1,6 +1,7 @@
 Config = {}
 
 -- Beide Berufe. locker = Umkleide, armory = Waffenkammer, desk = Dienstwagen ausleihen (fehlt eins davon, gibt es alles am Spind),
+-- room = Räume, die man durch eine Tür betritt (fehlt der Innenraum im Spiel, gelten die Orte aus outside),
 -- office = Chefbüro (rp_jobs), garage = hier gibt man den Dienstwagen ab, spots = hier steht ein neuer. Ausrüstung mit loan gehört dem Staat und geht bei Dienstende zurück.
 Config.Departments = {
     police = {
@@ -9,8 +10,10 @@ Config.Departments = {
         accepted = 'Eine Streife ist unterwegs.',
         blip = { sprite = 60, colour = 29, label = 'Polizeiwache' },
         account = true, -- Firmenkasse, hier landen die Bußgelder
+        bill = { item = 'police_ticket', prefix = 'SZ', word = 'Strafzettel', max = 25000, iban = 10000911, name = 'Polizei Los Santos' }, -- iban muss unter 20000000 liegen
         payouts = { 'Geiselnahme', 'Sondereinsatz' }, -- nur dafür gibt es Geld aus der Kasse, immer mit Begründung. Auszahlen darf der ranghöchste Polizist im Dienst.
         locker = { x = 452.6, y = -992.8, z = 30.69 },
+        armoryLabel = 'Waffenkammer',
         armory = { x = 451.7, y = -980.1, z = 30.69 },
         desk = { x = 454.6, y = -1017.4, z = 28.4 },
         office = { x = 448.4, y = -973.2, z = 30.69 },
@@ -48,10 +51,22 @@ Config.Departments = {
     },
     medic = {
         label = 'Rettungsdienst',
+        account = true, -- hier landen bezahlte Rechnungen
+        payouts = { 'Medizinisches Material', 'Sondereinsatz' },
+        bill = { item = 'medical_bill', prefix = 'RE', word = 'Rechnung', max = 5000, iban = 10000912, name = 'Krankenhaus Los Santos' },
         service = { number = 912, label = 'Rettungsdienst' },
         accepted = 'Ein Rettungswagen ist unterwegs.',
         blip = { sprite = 61, colour = 1, label = 'Krankenhaus' },
-        locker = { x = 298.6, y = -584.4, z = 43.26 },
+        room = {
+            ipl = 'Coroner_Int_on', -- Innenraum aus dem Spiel selbst
+            door = { x = 298.6, y = -584.4, z = 43.26, h = 70.0 },
+            inside = { x = 272.8, y = -1358.8, z = 24.54, h = 140.0 },
+            outside = { locker = { x = 298.6, y = -584.4, z = 43.26 }, armory = { x = 301.8, y = -585.6, z = 43.26 } },
+        },
+        armoryLabel = 'Materialraum',
+        locker = { x = 270.5, y = -1363.0, z = 24.54 },
+        armory = { x = 275.4, y = -1361.1, z = 24.54 },
+        desk = { x = 299.3, y = -577.8, z = 43.2 },
         office = { x = 296.5, y = -579.5, z = 43.2 },
         garage = { x = 294.58, y = -574.76, z = 43.18, radius = 12.0 },
         spots = { { x = 294.58, y = -574.76, z = 43.18, h = 35.8 } },
@@ -61,9 +76,12 @@ Config.Departments = {
             { label = 'Sanitäter', wage = 2800 },
             { label = 'Notfallsanitäter', wage = 3200 },
             { label = 'Notarzt', wage = 3600, rights = { 'hire' } },
-            { label = 'Chefarzt', wage = 4000, rights = { 'hire' } },
+            { label = 'Chefarzt', wage = 4000, rights = { 'hire', 'funds' } },
         },
-        equipment = { { item = 'medkit', count = 4, loan = true }, { item = 'bandage', count = 10 }, { item = 'weapon_flashlight', count = 1, loan = true } },
+        equipment = {
+            { item = 'medkit', count = 4, loan = true }, { item = 'bandage', count = 10 }, { item = 'forceps', count = 1, loan = true }, { item = 'suture_kit', count = 5, loan = true },
+            { item = 'splint', count = 5, loan = true }, { item = 'burn_gel', count = 5, loan = true }, { item = 'painkillers', count = 5, loan = true }, { item = 'weapon_flashlight', count = 1, loan = true },
+        },
         vehicles = { { model = 'ambulance', label = 'Rettungswagen', rank = 1 } },
         uniform = {
             male = { { 11, 250, 0 }, { 8, 129, 0 }, { 3, 85, 0 }, { 4, 96, 0 }, { 6, 54, 0 }, { 7, 127, 0 }, { 10, 58, 0 } },
@@ -94,9 +112,13 @@ Config.Offences = {
     { label = 'Versuchter Mord', fine = 5000, minutes = 35 },
     { label = 'Mord', fine = 8000, minutes = 50 },
 }
-Config.MaxFine = 25000
-Config.PoliceAccount = { number = 10000911, name = 'Polizei Los Santos' } -- IBAN für Strafzettel, muss unter 20000000 liegen
-Config.TicketMaxDays = 14       -- längste Zahlungsfrist in echten Tagen
+
+-- Rechnungen des Rettungsdienstes: Vorschläge, der Medic darf den Betrag ändern
+Config.Treatments = {
+    { label = 'Erste Hilfe', fine = 150 }, { label = 'Wiederbelebung', fine = 600 }, { label = 'Schusswunde behandelt', fine = 800 }, { label = 'Schnittwunde genäht', fine = 300 },
+    { label = 'Knochenbruch geschient', fine = 500 }, { label = 'Verbrennung versorgt', fine = 250 }, { label = 'Transport ins Krankenhaus', fine = 200 },
+}
+Config.TicketMaxDays = 14       -- längste Zahlungsfrist in echten Tagen, auch für Rechnungen
 Config.MaxJailMinutes = 60      -- echte Minuten, zählen nur im Spiel
 Config.ImpoundFees = { 250, 500, 1000 }
 

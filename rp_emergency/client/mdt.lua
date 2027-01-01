@@ -1,4 +1,4 @@
--- Polizeicomputer öffnen. Zu Fuß hält die Figur dabei ein Tablet.
+-- Computer von Polizei und Rettungsdienst öffnen. Zu Fuß hält die Figur dabei ein Tablet.
 Mdt = {}
 local DICT, CLIP, MODEL = 'amb@code_human_in_bus_passenger_idles@female@tablet@base', 'base', `prop_cs_tablet`
 local isOpen, tablet = false, nil
@@ -33,7 +33,7 @@ local function tiles()
 end
 
 function Mdt.open()
-    if not Show('mdt', { map = tiles(), offences = Config.Offences, maxDays = Config.TicketMaxDays }, true) then return end
+    if not Show('mdt', { map = tiles(), job = State.job.name, offences = State.job.name == 'medic' and Config.Treatments or Config.Offences, maxDays = Config.TicketMaxDays }, true) then return end
     isOpen = true
     CreateThread(hold)
 end
