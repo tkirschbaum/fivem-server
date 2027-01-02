@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_emergency'
 description 'Polizei und Medic: Dienst, Ausrüstung, Dienstwagen, Notrufe, Handschellen, Bußgelder, Gefängnis, Wiederbelebung'
-version '1.12.0'
+version '1.12.1'
 
 dependencies {
     '/onesync',
@@ -67,4 +67,8 @@ files {
     'web/desk.js',
     'web/sign.js',
     'web/sign.html',
+    'stream/rp_signs.ytyp',
 }
+
+-- Mast, Traverse und Tafel der Autobahnschilder
+data_file 'DLC_ITYP_REQUEST' 'stream/rp_signs.ytyp'

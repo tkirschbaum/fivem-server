@@ -1,4 +1,4 @@
-# rp_emergency 1.12.0
+# rp_emergency 1.12.1
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
@@ -23,7 +23,7 @@ Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.21.0, rp_vehicles 1.4
 - **Lizenzen:** Der Waffenschein steht in der Personenakte. Wer ihn ausstellen darf (ab Sergeant), kann ihn entziehen. Dann verkauft `rp_shops` der Person keine Waffen und keinen neuen Schein mehr.
 - **Beweismittel:** Was in die Asservatenkammer gelegt wird, bekommt von selbst eine Nummer (`BW-00012`). Sie klebt am Gegenstand und steht im Inventar. Berichte können darauf verweisen, der Verlauf zeigt, wer etwas entnommen hat. Wer es zurücklegt, behält die Nummer.
 - **Strafkatalog:** `shared/laws.lua`. Strafzettel und Haft können mehrere Delikte zusammenzählen, Haft höchstens 60 Minuten.
-- **Autobahnschilder:** auf der Karte anklicken, Zeichen und bis zu drei Zeilen Text wählen. Alle Spieler sehen sie über der Fahrbahn, nach einem Neustart sind sie leer. Die Orte stehen in `Config.Signs`, das Spiel sucht dort selbst die nächste Autobahnspur. Sitzt ein Schild schlecht, setzt `/schild <ort>:1` (Admin) es dorthin, wo man gerade in Fahrtrichtung steht, `/schild <ort>:1 weg` nimmt das zurück.
+- **Autobahnschilder:** auf der Karte anklicken, Zeichen und bis zu drei Zeilen Text wählen. Alle Spieler sehen sie über der Fahrbahn, nach einem Neustart sind sie leer. Die Orte stehen in `Config.Signs`, das Spiel sucht dort selbst die nächste Autobahnspur. Masten, Traverse und Tafel sind eigene Modelle in `stream/` mit fester Kollision (Bauplan: `tests/rp_emergency/schild_modell`), die Masten rücken von selbst an die Leitplanken. Sitzt ein Schild schlecht, setzt `/schild <ort>:1` (Admin) es dorthin, wo man gerade in Fahrtrichtung steht, `/schild <ort>:1 weg` nimmt das zurück.
 - **Notrufe:** übernehmen, Route setzen, auf der Karte zeigen.
 - **Karte:** alle Polizisten im Dienst, aktualisiert alle 2 Sekunden. Links steht die Liste, ein Klick springt hin. Ziehen und Mausrad. Die Kartenbilder kommen aus dem Spiel, ihre Lage steht in `Config.Map`.
 - **Personen, Fahrzeuge, Waffen:** Jeder Charakter, jedes eigene Auto und jede im Laden gekaufte Waffe steht von selbst drin. Akten zeigen Einträge, Autos, Waffen und Berichte.
