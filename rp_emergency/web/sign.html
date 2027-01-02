@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <title>Autobahnschild</title>
+    <link rel="stylesheet" href="https://cfx-nui-rp_ui/ui.css">
+</head>
+<body>
+    <canvas id="sign" width="1024" height="320"></canvas>
+    <script src="sign.js"></script>
+    <script>
+        const canvas = document.getElementById('sign');
+        let shown = null;
+        const draw = () => drawSign(canvas, shown);
+        window.addEventListener('message', ({ data }) => {
+            if (data?.action !== 'sign' || JSON.stringify(data.data) === JSON.stringify(shown)) return;
+            shown = data.data;
+            draw();
+        });
+        draw();
+        document.fonts.load("700 40px 'RP Inter'").then(draw, draw);
+    </script>
+</body>
+</html>

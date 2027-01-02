@@ -81,7 +81,8 @@ RegisterNUICallback('close', function(_, cb) cb({ ok = true }) HideWindow() end)
 
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
-for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'take', 'jail', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'medic:patient', 'medic:note', 'mdt:tickets', 'mdt:ticket', 'mdt:ticket:print', 'mdt:ticket:reprint', 'mdt:ticket:void', 'mdt:payments', 'mdt:payment', 'mdt:payment:assign', 'mdt:funds', 'mdt:wanted', 'mdt:wanted:set', 'mdt:wanted:clear', 'calls', 'calls:take' }) do ALLOWED[name] = true end
+for _, name in ipairs({ 'locker', 'duty', 'equip', 'person', 'take', 'jail', 'mdt:people', 'mdt:person', 'mdt:vehicles', 'mdt:weapons', 'mdt:homes', 'mdt:reports', 'mdt:report', 'mdt:report:save', 'mdt:report:delete', 'mdt:units', 'medic:patient', 'medic:note', 'mdt:tickets', 'mdt:ticket', 'mdt:ticket:print', 'mdt:ticket:reprint', 'mdt:ticket:void', 'mdt:payments', 'mdt:payment', 'mdt:payment:assign', 'mdt:funds', 'mdt:wanted', 'mdt:wanted:set', 'mdt:wanted:clear', 'calls', 'calls:take',
+    'mdt:overview', 'mdt:chat:send', 'mdt:search', 'mdt:vehicle', 'mdt:vehicle:wanted', 'mdt:license', 'mdt:note:add', 'mdt:note:delete', 'mdt:evidence', 'mdt:evidence:view', 'mdt:evidence:note', 'mdt:signs', 'mdt:sign:set', 'panic' }) do ALLOWED[name] = true end
 local RESULTS = {
     no_handcuffs = 'Du hast keine Handschellen dabei. Die gibt es in der Waffenkammer.', has_license = 'Die Person hat schon einen Waffenschein dabei.', rank_locked = 'Dafür ist dein Rang noch zu niedrig.',
     not_jailed = 'Die Person sitzt nicht in Haft.', not_registered = 'Dieses Fahrzeug ist nicht gemeldet.', occupied = 'Im Fahrzeug sitzt noch jemand.', is_service = 'Dienst- und Firmenfahrzeuge kannst du nicht beschlagnahmen.',
@@ -153,6 +154,8 @@ RegisterNUICallback('vehicle', function(data, cb)
     SetNewWaypoint(result.x + 0.0, result.y + 0.0)
     Notice(('%s steht bereit: %s. Der Platz ist auf deiner Karte markiert.'):format(result.label, result.plate), false)
 end)
+
+RegisterNetEvent('rp_emergency:client:chat', function(entry) SendNUIMessage({ action = 'chat', data = entry }) end)
 
 -- Karte ---------------------------------------------------------------------------------------
 

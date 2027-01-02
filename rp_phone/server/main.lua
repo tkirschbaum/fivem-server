@@ -32,7 +32,8 @@ local lastUsed = {} -- [src] = Nummer des zuletzt benutzten Handys
 -- data.item: ein bestimmtes Handy aus dem Inventar, sonst das zuletzt benutzte
 Sessions.on('open', 'none', function(src, data, _, _, character)
     Sessions.close(src)
-    if GetPlayerRoutingBucket(src) ~= 0 or GetEntityHealth(GetPlayerPed(src)) <= 0 then return false, 'not_now' end
+    -- 1 bis 9999: Innenräume wie Wohnungen. Darüber: Charakterauswahl und Probefahrt
+    if GetPlayerRoutingBucket(src) >= 10000 or GetEntityHealth(GetPlayerPed(src)) <= 0 then return false, 'not_now' end
     if exports.rp_inventory:IsRestrained(src) then return false, 'restrained' end
     local items = exports.rp_inventory:GetItems(src, 'phone')
     if not items then return false, 'not_ready' end

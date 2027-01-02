@@ -7,6 +7,13 @@ local function view(call)
     return { id = call.id, title = call.title, text = call.text, x = call.coords.x, y = call.coords.y, z = call.coords.z, minutes = (GetGameTimer() - call.at) // 60000, takenBy = call.takenBy }
 end
 
+-- Woran dieser Kollege gerade arbeitet: der letzte übernommene Einsatz der vergangenen halben Stunde
+function Calls.of(job, characterId)
+    for _, call in ipairs(lists[job] or {}) do
+        if call.takenId == characterId and GetGameTimer() - call.takenAt < 30 * 60000 then return call.title end
+    end
+end
+
 local function send(job, call)
     for _, src in ipairs(exports.rp_jobs:GetOnDuty(job)) do TriggerClientEvent('rp_emergency:client:call', src, view(call)) end
 end
@@ -43,17 +50,18 @@ AddEventHandler('rp_phone:server:serviceMessage', function(number, message)
     end
 end)
 
-Do.on('duty', 'calls', function(_, _, job)
+function Calls.list(job)
     local result = {}
-    for index, call in ipairs(lists[job.name] or {}) do result[index] = view(call) end
+    for index, call in ipairs(lists[job] or {}) do result[index] = view(call) end
     return result
-end)
+end
+Do.on('duty', 'calls', function(_, _, job) return Calls.list(job.name) end)
 
 Do.on('duty', 'calls:take', function(src, dept, job, id)
     for _, call in ipairs(lists[job.name] or {}) do
         if call.id == id then
             if call.takenBy then return false, 'call_taken' end
-            call.takenBy = Core.GetCharacter(src).name
+            call.takenBy, call.takenId, call.takenAt = Core.GetCharacter(src).name, CharacterId(src), GetGameTimer()
             if call.from and GetResourceState('rp_phone') == 'started' then exports.rp_phone:SendServiceMessage(dept.service.number, call.from, dept.accepted) end
             for _, other in ipairs(exports.rp_jobs:GetOnDuty(job.name)) do if other ~= src then Notice(other, call.takenBy .. ' übernimmt: ' .. call.title .. '.') end end
             return true

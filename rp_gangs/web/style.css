@@ -1,0 +1,76 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#panel { position: absolute; left: 50%; top: 50%; width: 72rem; max-width: 96vw; height: 44rem; max-height: 92vh; transform: translate(-50%, -50%); }
+#window { position: absolute; left: 50%; top: 50%; width: 28rem; max-width: 96vw; transform: translate(-50%, -50%); }
+#window > .ui-body { display: grid; gap: 1.25rem; align-content: start; max-height: 60vh; }
+#hint { position: absolute; left: 50%; bottom: 13vh; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }
+.key { display: inline-block; min-width: 1.5rem; padding: .0625rem .375rem; border: 1px solid var(--ui-line); border-radius: .25rem; background: var(--ui-surface); font-size: .75rem; font-weight: 600; text-align: center; }
+
+.main { display: flex; flex: 1; min-height: 0; }
+.nav { width: 13rem; flex: none; display: flex; flex-direction: column; gap: .375rem; padding: 1rem; border-right: 1px solid var(--ui-line); }
+.nav .ui-item { min-height: 2.75rem; font-weight: 500; }
+.nav .apart { margin-top: auto; }
+.page { flex: 1; min-width: 0; display: grid; gap: 1.5rem; align-content: start; padding: 1.25rem; overflow-y: auto; }
+.page--map { display: flex; gap: 0; padding: 0; overflow: hidden; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+.list-side { grid-template-columns: 22rem 1fr; }
+.section { display: grid; gap: .5rem; min-width: 0; }
+.section .ui-group { margin: 0; }
+.stack { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+.rows { display: grid; gap: .375rem; }
+.row { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .5rem .75rem; background: var(--ui-surface); border-radius: var(--ui-radius); }
+.row .ui-item__title { white-space: normal; overflow-wrap: anywhere; }
+.row .ui-btn { flex: none; min-height: 2.25rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.amount { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.amount--out { color: var(--ui-red); }
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .625rem; }
+.number { display: grid; gap: .125rem; padding: .875rem 1rem; background: var(--ui-surface); border-radius: var(--ui-radius); }
+.number strong { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dot { width: .75rem; height: .75rem; flex: none; border-radius: 50%; }
+.presence { width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: var(--ui-line); }
+.presence--on { background: var(--ui-green); }
+.check { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 2.75rem; padding: .375rem .75rem; background: var(--ui-surface); border: 1px solid transparent; border-radius: var(--ui-radius); text-align: left; cursor: pointer; }
+.check[aria-pressed='true'] { background: var(--ui-blue-soft); border-color: var(--ui-blue); }
+.check:disabled { cursor: default; }
+.check .ui-icon { color: var(--ui-blue); visibility: hidden; }
+.check[aria-pressed='true'] .ui-icon { visibility: visible; }
+.colors { display: flex; flex-wrap: wrap; gap: .5rem; }
+.colors button { width: 2.25rem; height: 2.25rem; padding: 0; border: .1875rem solid var(--ui-bg); outline: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.colors button[aria-pressed='true'] { outline-color: var(--ui-text); }
+.text-input { height: auto; padding: .75rem; line-height: 1.5; resize: none; font-family: inherit; color: inherit; }
+.search { display: flex; gap: .625rem; }
+.search .ui-btn { flex: none; }
+
+.map { position: relative; flex: 1; overflow: hidden; background: var(--ui-surface); cursor: grab; touch-action: none; }
+.map img { position: absolute; user-select: none; }
+.map-marks { position: absolute; inset: 0; pointer-events: none; }
+.mark { position: absolute; }
+.mark--town { transform: translate(-50%, -50%); color: var(--ui-muted); font-size: .75rem; white-space: nowrap; }
+.map--tiles .mark--town { display: none; }
+.mark i { position: absolute; width: 1.125rem; height: 1.125rem; border: .125rem solid var(--ui-text); border-radius: 50%; transform: translate(-50%, -50%); }
+.mark span { position: absolute; top: .875rem; padding: .125rem .5rem; border-radius: 1rem; background: var(--ui-bg); font-size: .75rem; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
+.map-side { width: 19rem; flex: none; display: grid; gap: 1.5rem; align-content: start; padding: 1.25rem; border-left: 1px solid var(--ui-line); overflow-y: auto; }
+
+.lock { display: grid; gap: 1rem; }
+.pins { display: flex; justify-content: center; gap: .5rem; }
+.pins i { width: 1.25rem; height: 2rem; border-radius: .25rem; background: var(--ui-line); }
+.pins .set { background: var(--ui-green); }
+.pins .now { background: var(--ui-blue); }
+.slide { position: relative; height: 2.5rem; overflow: hidden; background: var(--ui-surface); border-radius: var(--ui-radius); }
+.slide .zone { position: absolute; top: 0; bottom: 0; background: var(--ui-green-soft); border: 1px solid var(--ui-green); border-width: 0 1px; }
+.slide .needle { position: absolute; top: 0; bottom: 0; width: .1875rem; margin-left: -.09375rem; background: var(--ui-text); }
+
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.map polygon { fill-opacity: .35; stroke-width: 2; stroke-linejoin: round; }
+.map polygon.chosen { fill-opacity: .55; stroke: var(--ui-text); stroke-width: 3; }
+.mark--area { transform: translate(-50%, -50%); padding: .0625rem .375rem; border-radius: .25rem; background: rgba(22, 24, 29, .75); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.corner { position: absolute; width: .875rem; height: .875rem; border: .125rem solid var(--ui-bg); border-radius: 50%; background: var(--ui-text); transform: translate(-50%, -50%); cursor: move; pointer-events: auto; }
+.map--draw { cursor: crosshair; }
+.map-side .pair { align-items: start; }
+.times { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+
+#fight:not([hidden]) { position: absolute; left: 50%; top: 2rem; width: 20rem; display: grid; gap: .5rem; transform: translateX(-50%); }
+.fight__top { display: flex; justify-content: space-between; gap: 1rem; }
+.fight__bar { height: .5rem; border-radius: 1rem; background: var(--ui-red); overflow: hidden; }
+.fight__bar i { display: block; height: 100%; background: var(--ui-green); transition: width .5s; }

@@ -7,6 +7,23 @@ local places = {}
 for index, garage in ipairs(Config.Garages) do places[#places + 1] = { id = index, spot = garage, pos = vector3(garage.pos.x, garage.pos.y, garage.pos.z) } end
 places[#places + 1] = { id = 'impound', spot = Config.Impound, pos = vector3(Config.Impound.pos.x, Config.Impound.pos.y, Config.Impound.pos.z) }
 
+
+-- Garagen am eigenen Haus. Das Menü öffnet das Skript des Hauses, hier geht es nur ums Einparken.
+local private = {}
+local function privateNear(own)
+    for _, garage in ipairs(private) do if #(own - garage.at) < garage.reach then return garage end end
+end
+function PrivateGarage(id) for _, garage in ipairs(private) do if garage.id == id then return garage end end end
+RegisterNetEvent('rp_vehicles:client:privateGarages', function(list)
+    private = list
+    for _, garage in ipairs(list) do garage.at = vector3(garage.pos.x, garage.pos.y, garage.pos.z) end
+end)
+CreateThread(function()
+    Wait(1500)
+    if Core.IsCharacterLoaded() then TriggerServerEvent('rp_vehicles:server:privateGarages') end
+end)
+exports('OpenGarage', function(id) if PrivateGarage(id) then Menu.garage(id) end end)
+
 local function blip(pos, sprite, colour, label)
     local handle = AddBlipForCoord(pos.x, pos.y, pos.z)
     SetBlipSprite(handle, sprite)
@@ -79,7 +96,8 @@ local function onFoot(ped, own, entry, gap)
 end
 
 local function inVehicle(ped, own, entry, gap)
-    local vehicle = GetVehiclePedIsIn(ped, false)
+    local vehicle, home = GetVehiclePedIsIn(ped, false), privateNear(own)
+    if home then entry, gap = home, 0.0 end
     if entry.id == 'impound' or GetPedInVehicleSeat(vehicle, -1) ~= ped then return end
     local info = Entity(vehicle).state.rpVehicle
     if not info or info.service then return end

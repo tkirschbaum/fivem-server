@@ -20,6 +20,8 @@ function Records.people(text, limit)
     return rows or {}
 end
 
+Records.like = like
+
 function Records.names(ids)
     local wanted, marks, names = {}, {}, {}
     for id in pairs(ids) do wanted[#wanted + 1], marks[#marks + 1] = id, '?' end
@@ -41,6 +43,7 @@ end
 local STATES = { garage = 'In der Garage', impound = 'Beim Abschlepphof' }
 local function car(vehicle) return { id = vehicle.id, plate = vehicle.plate, label = vehicle.label, characterId = vehicle.characterId, state = STATES[vehicle.state] or 'Unterwegs' } end
 
+Records.car = car
 function Records.vehicles(characterId)
     local list = {}
     for _, vehicle in ipairs(exports.rp_vehicles:GetVehicles(characterId) or {}) do list[#list + 1] = car(vehicle) end
@@ -60,13 +63,14 @@ end
 
 Do.on('duty', 'mdt:people', function(_, _, _, text) return Records.people(text) end)
 
-Do.on('police', 'mdt:person', function(_, _, _, id)
+Do.on('police', 'mdt:person', function(src, _, _, id)
     id = math.tointeger(tonumber(id))
     if not id then return false, 'invalid_data' end
     local view, err = Records.view(id)
     if not view then return false, err end
     view.id, view.vehicles, view.weapons = id, Records.vehicles(id), Records.weapons({ characterId = id })
-    view.reports = Records.reports(id, 'police')
+    view.reports, view.notes = Records.reports(id, 'police'), Registry.notes(src, 'person', id)
+    view.homes, view.mayLicense = Registry.homes(id, view.name), exports.rp_jobs:HasRight(src, 'license') == true
     return view
 end)
 
@@ -82,6 +86,11 @@ Do.on('police', 'mdt:vehicles', function(_, _, _, text)
     return withNames(list)
 end)
 
+-- Bewohnte Wohnungen und Häuser mit Durchsuchungen, aus rp_housing
+Do.on('police', 'mdt:homes', function(_, _, _, text)
+    if GetResourceState('rp_housing') ~= 'started' then return {} end
+    return exports.rp_housing:FindHomes(Trim(text, 60)) or {}
+end)
 Do.on('police', 'mdt:weapons', function(_, _, _, text)
     text = Trim(text, 60)
     local list, seen = Records.weapons({ text = text }, LIMIT), {}
@@ -111,6 +120,8 @@ end)
 
 local function mayEdit(src, row) return row.officer_id == CharacterId(src) or exports.rp_jobs:HasRight(src, 'hire') == true end
 
+Records.mayEdit = mayEdit
+
 local function report(id, job)
     id = math.tointeger(tonumber(id))
     if not id then return nil, 'invalid_data' end
@@ -124,7 +135,7 @@ Do.on('duty', 'mdt:report', function(src, _, job, id)
     local row, err = report(id, job)
     if not row then return false, err end
     local ok, people = DB.run('query', "SELECT c.id, CONCAT(c.firstname, ' ', c.lastname) AS name FROM police_report_people p JOIN characters c ON c.id = p.character_id WHERE p.report_id = ? ORDER BY c.lastname", { row.id })
-    return { id = row.id, title = row.title, body = row.body, officer = row.officer, day = row.day, people = ok and people or {}, edit = mayEdit(src, row) }
+    return { id = row.id, title = row.title, body = row.body, officer = row.officer, day = row.day, people = ok and people or {}, evidence = job.name == 'police' and Evidence.ofReport(row.id) or nil, edit = mayEdit(src, row) }
 end)
 
 Do.on('duty', 'mdt:report:save', function(src, _, job, data)
@@ -154,6 +165,7 @@ Do.on('duty', 'mdt:report:save', function(src, _, job, data)
     for _, person in ipairs(people) do
         if known[person] then DB.run('insert', 'INSERT INTO police_report_people (report_id, character_id) VALUES (?, ?)', { id, person }) end
     end
+    if job.name == 'police' then Evidence.link(id, data.evidence) end
     return { id = id }
 end)
 
@@ -166,15 +178,20 @@ end)
 
 -- Karte ---------------------------------------------------------------------------------------------
 
-Do.on('duty', 'mdt:units', function(src, _, job)
+function Records.units(src, job)
     local units = {}
     for _, other in ipairs(exports.rp_jobs:GetOnDuty(job.name)) do
-        local character, coords = Core.GetCharacter(other), Position(other)
+        local character, coords = Core.GetCharacter(other), Core.GetPlace(other)
         if character and coords then
             local entity = VehicleOf(other)
             local vehicle = entity ~= 0 and exports.rp_vehicles:GetVehicleByEntity(entity)
-            units[#units + 1] = { name = character.name, x = coords.x, y = coords.y, me = other == src, info = vehicle and vehicle.plate or 'Zu Fuß', down = IsDown(other) }
+            local employment = exports.rp_jobs:GetJob(other)
+            units[#units + 1] = {
+                name = character.name, rank = employment and employment.gradeLabel or nil, x = coords.x, y = coords.y, z = coords.z, me = other == src,
+                info = vehicle and vehicle.plate or 'Zu Fuß', down = IsDown(other), panic = Panic.isOn(other), call = Calls.of(job.name, character.id),
+            }
         end
     end
     return units
-end)
+end
+Do.on('duty', 'mdt:units', function(src, _, job) return Records.units(src, job) end)

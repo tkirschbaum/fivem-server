@@ -56,7 +56,7 @@ RegisterNUICallback('close', function(_, cb) cb({ ok = true }) Menu.hide() end)
 
 -- Freie Stellen auf der Straße neben der Garage, falls alle festen Plätze belegt sind
 local function streetSpots()
-    local spot = place == 'impound' and Config.Impound or Config.Garages[place]
+    local spot = place == 'impound' and Config.Impound or Config.Garages[place] or PrivateGarage(place)
     local list = {}
     for index = 1, 10 do
         local found, coords, heading = GetNthClosestVehicleNodeWithHeading(spot.pos.x, spot.pos.y, spot.pos.z, index, 1, 3.0, 0)

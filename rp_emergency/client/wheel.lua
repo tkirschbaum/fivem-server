@@ -36,6 +36,7 @@ local ACTIONS = {
     check = function(_, vehicle) ask('vehicle:check', 'vehicle', vehicle) end,
     unlock = function(_, vehicle) done('vehicle:unlock', 'Das Fahrzeug ist offen.', vehicle) end,
     mdt = function() Mdt.open() end,
+    panic = function() Station.panic() end,
 }
 
 local function add(target, id, label, icon, off, children) target[#target + 1] = { id = id, label = label, icon = icon, off = off or nil, entries = children } end
@@ -67,6 +68,7 @@ local function policeEntries(context)
     add(car, 'impound', 'Abschleppen', 'tow', nil, fees)
     add(list, 'car', 'Fahrzeug prüfen', 'car', not vehicle and 'Kein Fahrzeug in der Nähe', car)
     add(list, 'mdt', 'Polizeicomputer', 'computer')
+    add(list, 'panic', Station.inPanic() and 'Panikruf beenden' or 'Panikknopf', 'shield')
     local cell = not context.seated and Cells.near(GetEntityCoords(PlayerPedId()))
     if cell then table.insert(list, 1, { id = 'cell:' .. cell, label = Cells.label(cell), icon = Cells.isLocked(cell) and 'key' or 'lock' }) end
     return list
@@ -103,6 +105,7 @@ local function medicEntries(context)
     end
     add(list, 'calls', 'Notrufe', 'phone', not known and 'Einen Moment …' or #open == 0 and 'Keine Notrufe', open)
     add(list, 'mdt', 'Medic-Computer', 'computer')
+    add(list, 'panic', Station.inPanic() and 'Panikruf beenden' or 'Panikknopf', 'shield')
     return list
 end
 

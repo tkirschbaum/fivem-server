@@ -225,8 +225,40 @@ RegisterCommand('notrufroute', function()
 end, false)
 RegisterKeyMapping('notrufroute', 'Letzten Notruf auf der Karte markieren', 'keyboard', 'G')
 
+-- Panikknopf: Der Punkt wandert mit, solange der Server Standorte schickt.
+local panics = {} -- [spielerId] = Blip
+local function calm(id)
+    if panics[id] then RemoveBlip(panics[id]) end
+    panics[id] = nil
+end
+function Station.inPanic() return panics[GetPlayerServerId(PlayerId())] ~= nil end
+function Station.panic()
+    local result, err
+    for _ = 1, 5 do -- direkt nach einer anderen Anfrage ist der Server kurz beschäftigt
+        result, err = Core.Await('rp_emergency:panic')
+        if err ~= 'busy' then break end
+        Wait(200)
+    end
+    if not result then return Notice(err) end
+    Notice(result.on and 'Alle Kollegen sehen jetzt deinen Standort.' or 'Panikruf beendet.', false)
+end
+
+RegisterNetEvent('rp_emergency:client:panic', function(data)
+    if data.off then return calm(data.id) end
+    if not OnDuty() then return end
+    if panics[data.id] then return SetBlipCoords(panics[data.id], data.x, data.y, data.z) end
+    local handle = Blip(data, { sprite = 161, colour = 1, label = 'Panikknopf: ' .. data.name }, 1.6, false)
+    panics[data.id] = handle
+    SetBlipFlashes(handle, true)
+    for _ = 1, 4 do
+        PlaySoundFrontend(-1, 'TIMER_STOP', 'HUD_MINI_GAME_SOUNDSET', true)
+        Wait(350)
+    end
+end)
+
 function Station.reset()
     undress()
+    for id in pairs(panics) do calm(id) end
     latest = nil
     for id, handle in pairs(calls) do RemoveBlip(handle) calls[id] = nil end
     SendNUIMessage({ action = 'call', data = false })

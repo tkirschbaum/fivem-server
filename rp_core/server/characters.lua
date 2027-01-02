@@ -151,6 +151,10 @@ function Characters.updatePosition(character)
     if not character.spawned then return end
     local ped = GetPlayerPed(character.source)
     if not ped or ped == 0 or not DoesEntityExist(ped) then return end
+    if character.place then -- in einem Innenraum: gespeichert wird der Ort davor
+        character.position, character.dirty = character.place, true
+        return
+    end
     local coords = GetEntityCoords(ped)
     if coords.x == 0.0 and coords.y == 0.0 then return end
     local function round(n) return math.floor(n * 100 + 0.5) / 100 end

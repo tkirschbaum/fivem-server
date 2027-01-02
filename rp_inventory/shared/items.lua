@@ -24,6 +24,7 @@ Items = {
     wallet = { label = 'Portemonnaie', description = 'Für Bargeld, Ausweis und Karten. Gehört dir und bleibt bei dir.', weight = 100, size = 'small', slots = 3, personal = true, fixed = true },
     phone = { label = 'Smartphone', description = 'Nummer, Kontakte und Nachrichten sind auf dem Gerät gespeichert.', weight = 200, size = 'small', personal = true, use = { label = 'Öffnen', external = true } },
     keys = { label = 'Schlüssel', description = 'Hängt am Schlüsselbund. Wer ihn hat, kann das Fahrzeug aufschließen und fahren.', weight = 50, size = 'small', key = true, personal = true },
+    home_key = { label = 'Hausschlüssel', description = 'Hängt am Schlüsselbund. Wer ihn hat, kommt hinein.', weight = 50, size = 'small', key = true, personal = true },
     id_card = { label = 'Ausweis', description = 'Dein Personalausweis. Beim Vorzeigen sehen ihn alle direkt neben dir.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Vorzeigen' } },
     driver_license = { label = 'Führerschein', description = 'Beim Vorzeigen sehen ihn alle direkt neben dir.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Vorzeigen' } },
     weapon_license = { label = 'Waffenschein', description = 'Erlaubt den Kauf von Schusswaffen. Gilt nur für die Person, die darauf steht. Beim Vorzeigen sehen ihn alle direkt neben dir.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Vorzeigen' } },
@@ -33,6 +34,8 @@ Items = {
     -- Kleinzeug
     cigarettes = { label = 'Zigaretten', description = 'Redwood. Zum Anzünden brauchst du ein Feuerzeug.', weight = 25, size = 'small', use = { label = 'Rauchen', uses = 20, needs = 'lighter', scenario = 'WORLD_HUMAN_SMOKING', time = 15000 } },
     papers = { label = 'Papes', description = 'Lange Blättchen zum Drehen.', weight = 10, stack = 5, size = 'small' },
+    dirty_money = { label = 'Schwarzgeld', description = 'Scheine, die in keinem Laden und auf keiner Bank jemand haben will.', weight = 0, stack = 1000000, size = 'small' },
+    lockpick = { label = 'Dietrich', description = 'Öffnet einfache Schlösser, wenn man ein ruhiges Händchen hat. Bricht gern ab.', weight = 30, stack = 5, size = 'small' },
     lighter = { label = 'Feuerzeug', description = 'Macht Feuer.', weight = 20, size = 'small' },
     snack = { label = 'Schokoriegel', description = 'Ein Meteorite. Passt in jede Tasche.', weight = 50, stack = 5, size = 'small', use = { label = 'Essen', hunger = 12, time = 3000, anim = 'eat', prop = 'prop_choc_meto' } },
     bandage = { label = 'Verband', description = 'Hilft bei kleinen Wunden.', weight = 50, stack = 5, size = 'small', use = { label = 'Anlegen', heal = 25, time = 5000, anim = 'heal' } },
