@@ -53,6 +53,7 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_mechanic` | Werkstatt: Mechaniker als Beruf, Tuning und Reparatur; ohne Mechaniker im Dienst macht man es selbst | `GlobalState.rpMechanics` |
 | `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Handy-App, Gebiete mit Angriffen, Labore, Schwarzhändler, Geldwäsche | `GetFaction` |
 | `rp_housing` | Wohnungen mieten, Häuser kaufen: Innenraum, Lager, Kleiderschrank, Garage, Klingel, Einbruch, Alarmanlage, Durchsuchung | `FindHomes`, `GetHome` |
+| `rp_weed` | Hanfanbau für alle: Töpfe überall aufstellen, gießen, ernten, abpacken; das Weed-Labor der Fraktionen ist nur eine Halle dafür | `CountPlants` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
 Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Marktplatz-App mit Auktionen. Was davon wer baut, sprechen die beiden ab.
