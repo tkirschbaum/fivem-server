@@ -26,6 +26,7 @@ local function origin(root, place)
     local item = zone.list[slot]
     -- Die ID verhindert, dass ein inzwischen getauschter Platz getroffen wird.
     if not item or place.id and item.id ~= place.id then return nil, 'not_found' end
+    if zone.root ~= root and Inv.locked(Inv.open[root.src], item) then return nil, 'not_allowed' end
     return zone, slot, item
 end
 
@@ -52,6 +53,10 @@ function Actions.move(src, root, data)
     local to, toSlot = resolve(root, data.to)
     if not to then return false, toSlot end
     if data.count and not amountOf(data.count) then return false, 'invalid' end
+    if from.root == root and to.root ~= root then -- beim Tauschen käme das andere Item heraus
+        local item, there = from.list[fromSlot], to.list[toSlot]
+        if there and there.name ~= item.name and Inv.locked(session, there) then return false, 'not_allowed' end
+    end
     local ok, err = Inv.move(from, fromSlot, to, toSlot, amountOf(data.count))
     if not ok then return false, err end
     changed(from.root, to.root)
@@ -143,6 +148,9 @@ function Actions.repack(src, root, data)
     end
     local own = not from and Inv.zone(root, 'bag')
     if not from and not own then return false, 'no_bag' end
+    if data.take then
+        for _, item in pairs(inner.list) do if Inv.locked(Inv.open[src], item) then return false, 'not_allowed' end end
+    end
     local moved, reason
     if data.take then moved, reason = Inv.transfer(inner, own) else moved, reason = Inv.transfer(from or own, inner, slot) end
     if moved then changed(root, inner.root) end
@@ -330,8 +338,10 @@ Core.RegisterCallback('rp_inventory:act', function(src, action, data)
     if busy[src] then return false, 'busy' end
     checkReach(src)
     busy[src] = true
+    local stash = Inv.open[src] and Inv.open[src].other
     local result = table.pack(pcall(fn, src, root, data))
     busy[src] = nil
+    if stash and stash.kind == 'stash' then Inv.report(src, stash) end
     if not result[1] then error(result[2], 0) end
     return table.unpack(result, 2, result.n)
 end)

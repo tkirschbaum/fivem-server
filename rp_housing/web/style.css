@@ -1,0 +1,30 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#window { position: absolute; left: 50%; top: 50%; width: 30rem; max-width: 96vw; max-height: 88vh; transform: translate(-50%, -50%); }
+#window.wide { width: 50rem; height: 38rem; }
+#hint { position: absolute; left: 50%; bottom: 13vh; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }
+.key { display: inline-block; min-width: 1.5rem; padding: .0625rem .375rem; border: 1px solid var(--ui-line); border-radius: .25rem; background: var(--ui-surface); font-size: .75rem; font-weight: 600; text-align: center; }
+
+.main { display: flex; flex: 1; min-height: 0; }
+.side { width: 17rem; flex: none; align-content: start; padding: 1rem; border-right: 1px solid var(--ui-line); overflow-y: auto; }
+.page { flex: 1; min-width: 0; display: grid; gap: 1.25rem; align-content: start; padding: 1.25rem; overflow-y: auto; }
+.section { display: grid; gap: .5rem; min-width: 0; }
+.section .ui-group { margin: 0; }
+.rows { display: grid; gap: .375rem; }
+.row { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .5rem .75rem; background: var(--ui-surface); border-radius: var(--ui-radius); }
+.row .ui-item__title { white-space: normal; overflow-wrap: anywhere; }
+.row .ui-btn { flex: none; min-height: 2.25rem; }
+.buttons { display: grid; gap: .5rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.line { display: flex; gap: .625rem; }
+.line .ui-input { flex: 1; min-width: 0; }
+.line .ui-btn { flex: none; }
+.text { overflow-wrap: anywhere; }
+
+.lock { display: grid; gap: 1rem; }
+.pins { display: flex; justify-content: center; gap: .5rem; }
+.pins i { width: 1.25rem; height: 2rem; border-radius: .25rem; background: var(--ui-line); }
+.pins .set { background: var(--ui-green); }
+.pins .now { background: var(--ui-blue); }
+.slide { position: relative; height: 2.5rem; overflow: hidden; background: var(--ui-surface); border-radius: var(--ui-radius); }
+.slide .zone { position: absolute; top: 0; bottom: 0; background: var(--ui-green-soft); border: 1px solid var(--ui-green); border-width: 0 1px; }
+.slide .needle { position: absolute; top: 0; bottom: 0; width: .1875rem; margin-left: -.09375rem; background: var(--ui-text); }

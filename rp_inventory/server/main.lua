@@ -98,7 +98,7 @@ AddEventHandler('rp_characters:server:respawned', function(src, coords)
         for _, item in pairs(root.pockets) do if not Inv.def(item.name).personal then lost[#lost + 1] = item end end
         for slot, item in pairs(root.pockets) do if not Inv.def(item.name).personal then root.pockets[slot] = nil end end
         if #lost > 0 then
-            Drops.add({ x = coords.x, y = coords.y, z = coords.z - 1.0 }, lost)
+            Drops.add({ x = coords.x, y = coords.y, z = coords.z - 1.0, bucket = GetPlayerRoutingBucket(src) }, lost)
             Inv.notice(src, 'lost_items')
         end
     end

@@ -14,8 +14,14 @@ local function near(src, shop)
     return math.sqrt((c.x - shop.x) ^ 2 + (c.y - shop.y) ^ 2 + (c.z - shop.z) ^ 2) <= Config.Reach + 2.0
 end
 
+-- Die Polizei kann den Waffenschein entziehen (rp_emergency).
+local function isRevoked(character)
+    return GetResourceState('rp_emergency') == 'started' and exports.rp_emergency:IsLicenseRevoked(character.id) == true
+end
+
 -- Der Schein gilt nur für die Person, die darauf steht.
 local function hasLicense(src, character)
+    if isRevoked(character) then return false end
     for _, item in ipairs(exports.rp_inventory:GetItems(src, 'weapon_license') or {}) do
         if item.meta.character == character.id then return true end
     end
@@ -92,6 +98,7 @@ local function price(src, character, shop, cart)
         if product.license and not hasLicense(src, character) then return nil, 'needs_license' end
         local meta
         if product.sells == 'license' then
+            if isRevoked(character) then return nil, 'license_revoked' end
             if count > 1 or hasLicense(src, character) then return nil, 'has_license' end
             meta = licenseMeta(character)
         end

@@ -7,6 +7,7 @@ const MESSAGES = {
     no_bag: 'Dafür brauchst du einen Rucksack oder eine Dufflebag mit freiem Platz.',
     too_long: 'Langwaffen passen nur in eine Dufflebag.',
     one_handgun: 'In die Hosentaschen passt nur eine Handfeuerwaffe.',
+    not_allowed: 'Dein Rang darf das hier nicht herausnehmen.',
     hands_full: 'Du trägst schon etwas in den Händen.',
     only_hands: 'Das trägst du in den Händen, es passt in keine Tasche.',
     no_bag_in_bag: 'Eine Tasche passt nicht in eine Tasche. Du kannst nur eine tragen.',
@@ -58,6 +59,7 @@ let waiting = false;
 let drag = null;
 let openedAt = 0;
 
+const isMoney = (name) => name === 'cash' || name === 'dirty_money';
 const defOf = (name) => config.items[name] || { label: 'Unbekannt', description: 'Dieses Item gibt es nicht mehr.' };
 const kilo = (grams) => `${(grams / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: grams < 100 && grams > 0 ? 2 : 1 })} kg`;
 
@@ -73,7 +75,7 @@ function toast(text, { item, error } = {}) {
 UI.on('notice', ({ code, item, count, text, error }) => {
     if (text) return toast(text, { error }); // fertiger Text aus einem anderen Skript
     const label = item && defOf(item).label;
-    const what = item === 'cash' ? UI.money(count) : count > 1 ? `${count}x ${label}` : label;
+    const what = isMoney(item) ? UI.money(count) : count > 1 ? `${count}x ${label}` : label;
     if (code === 'received') toast(`${what} erhalten`, { item });
     else if (code === 'given') toast(`${what} übergeben`, { item });
     else if (code === 'removed') toast(`${what} abgegeben`, { item });
@@ -120,7 +122,7 @@ function select(next) {
 
 // Plätze ---------------------------------------------------------------------------
 
-const countText = (item) => (item.meta?.plate ? item.meta.plate : item.name === 'cash' ? UI.money(item.count) : (item.count > 1 ? `${item.count}x` : ''));
+const countText = (item) => (item.meta?.plate ? item.meta.plate : isMoney(item.name) ? UI.money(item.count) : (item.count > 1 ? `${item.count}x` : ''));
 
 function slotNode(zone, slot, item, extra = {}) {
     const isSelected = item && selected && selected.id === item.id && zone !== 'quick';
@@ -131,7 +133,7 @@ function slotNode(zone, slot, item, extra = {}) {
         'aria-label': item ? `${def.label}${countText(item) && `, ${countText(item)}`}` : 'Freier Platz', title: item ? def.label : null,
     }, extra.number && el('span', { class: 'slot__number' }, extra.number),
     item && ItemIcons.get(item.name),
-    item && !extra.number && zone !== 'equip' && el('span', { class: `slot__count${item.name === 'cash' || item.meta?.plate ? ' slot__count--wide' : ''}` }, countText(item)),
+    item && !extra.number && zone !== 'equip' && el('span', { class: `slot__count${isMoney(item.name) || item.meta?.plate ? ' slot__count--wide' : ''}` }, countText(item)),
     item && zone === 'other' && state.inner && state.inner.id === item.id && el('span', { class: 'slot__open' }, 'offen'),
     item && !extra.number && state.hand === item.id && el('span', { class: 'slot__hand' }));
     if (item) node.entry = { zone, item, quick: extra.number };
@@ -223,11 +225,14 @@ function facts(item, def) {
     if (def.stack > 1 && item.name !== 'cash') list.push(['Stapelbar', `bis ${def.stack}`]);
     if (def.clip) list.push(['Magazin', `${meta.ammo || 0} / ${def.clip}`]);
     if (def.ammo) list.push(['Munition', defOf(def.ammo).label]);
+    if (meta.evidence) list.push(['Beweisnummer', meta.evidence]);
     if (meta.serial) list.push(['Seriennummer', meta.serial]);
     if (meta.armour != null) list.push(['Schutz', `${meta.armour} %`]);
     if (def.use && def.use.uses) list.push(['Übrig', `${meta.left || def.use.uses} / ${def.use.uses}`]);
     if (item.filled != null && item.name !== 'wallet') list.push(['Inhalt', `${item.filled} / ${def.slots} Plätze`]);
+    if (def.graded && meta.quality) list.push(['Güte', ['Gestreckt', 'Gut', 'Rein'][meta.quality - 1]]);
     if (meta.model) list.push(['Fahrzeug', meta.model]);
+    if (meta.home) list.push(['Passt zu', meta.label]);
     if (meta.plate) list.push(['Kennzeichen', meta.plate]);
     if (item.name === 'phone' && meta.number) list.push(['Nummer', String(meta.number).replace(/(\d{3})(\d{3})/, '$1 $2')]);
     if (meta.name) list.push(['Name', meta.name]);

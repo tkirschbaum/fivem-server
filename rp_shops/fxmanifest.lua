@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_shops'
 description 'Supermarkt, Apotheke, Baumarkt, Waffenladen, Kleidung und Friseur mit Warenkorb, Karte und Bargeld'
-version '1.5.0'
+version '1.7.0'
 
 dependencies {
     '/onesync',

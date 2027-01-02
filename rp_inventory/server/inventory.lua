@@ -64,8 +64,9 @@ function Inv.totalWeight(root) return Inv.listWeight(root.equip) + Inv.listWeigh
 
 local function stackSize(name) return Inv.def(name).stack or 1 end
 
--- Nur Items ohne eigene Merkmale lassen sich stapeln.
+-- Nur Items ohne eigene Merkmale lassen sich stapeln. Ware mit Güte (def.graded) stapelt sich, wenn sie gleich gut ist.
 local function canStack(a, b)
+    if a.name == b.name and Inv.def(a.name).graded then return stackSize(a.name) > 1 and a.meta.quality == b.meta.quality end
     return a.name == b.name and stackSize(a.name) > 1 and next(a.meta) == nil and next(b.meta) == nil
 end
 
@@ -252,6 +253,35 @@ function Inv.count(root, name)
     local total = 0
     Inv.each(root, function(item) if item.name == name then total = total + item.count end end)
     return total
+end
+
+-- Lager ------------------------------------------------------------------------
+
+-- Anzahl je Item, auch in Taschen darin: { water = 3 }
+function Inv.contents(list, result)
+    result = result or {}
+    for _, item in pairs(list) do
+        result[item.name] = (result[item.name] or 0) + item.count
+        if item.items then Inv.contents(item.items, result) end
+    end
+    return result
+end
+
+-- Meldet, was sich seit dem letzten Mal im Lager geändert hat. src: wer es war
+function Inv.report(src, stash)
+    local now, before, changes = Inv.contents(stash.items), stash.counted or {}, {}
+    stash.counted = now
+    for name, count in pairs(now) do if count ~= (before[name] or 0) then changes[name] = count - (before[name] or 0) end end
+    for name, count in pairs(before) do if not now[name] then changes[name] = -count end end
+    if next(changes) then TriggerEvent('rp_inventory:server:stashChanged', src, stash.key:sub(7), changes) end
+end
+
+-- Darf dieses Item aus dem offenen Lager heraus? Gesperrt wird mit deny bei OpenStash.
+function Inv.locked(session, item)
+    if not item or not session or not session.deny then return false end
+    if session.deny[item.name] then return true end
+    for _, inner in pairs(item.items or {}) do if Inv.locked(session, inner) then return true end end
+    return false
 end
 
 -- Ändern ----------------------------------------------------------------------

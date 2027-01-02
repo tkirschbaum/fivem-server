@@ -9,6 +9,7 @@ const MESSAGES = {
     wrong_pin: 'Die PIN ist falsch.',
     needs_license: 'Das gibt es nur mit deinem eigenen Waffenschein. Du musst ihn bei dir haben.',
     has_license: 'Du hast schon einen Waffenschein.',
+    license_revoked: 'Die Polizei hat dir den Waffenschein entzogen. Einen neuen gibt es nur dort.',
     no_space: (item) => `Für ${item} ist kein Platz mehr. Räum im Inventar etwas weg oder nimm weniger.`,
     too_heavy: 'Das wird dir zu schwer. Nimm weniger oder leg etwas ab.',
     too_big_pockets: (item) => `${item} passt nicht in die Hosentasche. Dafür brauchst du einen Rucksack oder eine Dufflebag.`,

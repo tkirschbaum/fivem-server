@@ -12,7 +12,7 @@ Do.on('any', 'help', function(src)
     if helped[src] and GetGameTimer() - helped[src] < 60000 then return false, 'help_sent' end
     if #exports.rp_jobs:GetOnDuty('medic') == 0 then return false, 'no_medics' end
     helped[src] = GetGameTimer()
-    local coords = Position(src)
+    local coords = Core.GetPlace(src) or Position(src)
     Calls.add('medic', { title = 'Bewusstlose Person', text = 'Braucht sofort Hilfe.', coords = { x = coords.x, y = coords.y, z = coords.z } })
     return true
 end)

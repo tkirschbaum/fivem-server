@@ -141,14 +141,19 @@ exports('RemoveItems', function(src, list)
     return true
 end)
 
--- Ein bestimmtes Item, z. B. die Waffe mit dieser Seriennummer
-exports('RemoveItemById', function(src, id)
+-- Ein bestimmtes Item, z. B. die Waffe mit dieser Seriennummer. count: nur so viele vom Stapel, sonst alles
+exports('RemoveItemById', function(src, id, count)
     local root, err = rootOf(src)
     if not root then return false, err end
     local item, zoneName, slot = Inv.findById(root, id)
     if not item then return false, 'not_found' end
     if Inv.def(item.name).fixed then return false, 'fixed' end
-    Inv.zone(root, zoneName).list[slot] = nil
+    if count ~= nil then
+        count = validCount(count)
+        if not count then return false, 'invalid_count' end
+        if count > item.count then return false, 'not_enough' end
+    end
+    Inv.take(Inv.zone(root, zoneName), slot, count or item.count)
     Inv.changed(root)
     return true
 end)
@@ -163,28 +168,87 @@ exports('SetItemMeta', function(src, id, changes)
     return true
 end)
 
+-- Lädt ein Lager. Wartet beim ersten Mal auf die Datenbank.
+local function loadStash(id)
+    local key = 'stash:' .. id
+    if not stashes[key] then
+        local ok, data = Storage.load(key)
+        if not ok then return nil end
+        if not stashes[key] then
+            local items = Storage.unpack(data and data.items)
+            stashes[key] = { kind = 'stash', key = key, items = items, slots = 20, counted = Inv.contents(items) }
+        end
+    end
+    return stashes[key]
+end
+
+-- Was in einem Lager liegt, auch in Taschen darin: { water = 3, cash = 500 }
+exports('GetStashContents', function(id)
+    if type(id) ~= 'string' or id == '' or #id > 70 then return false, 'invalid' end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
+    return Inv.contents(stash.items)
+end)
+
+-- Die einzelnen Items eines Lagers mit ihren Merkmalen, ohne den Inhalt von Taschen: { { id, name, label, count, meta } }
+exports('GetStashItems', function(id)
+    if type(id) ~= 'string' or id == '' or #id > 70 then return false, 'invalid' end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
+    local list = {}
+    for _, item in pairs(stash.items) do list[#list + 1] = { id = item.id, name = item.name, label = Items[item.name].label, count = item.count, meta = Inv.clone(item.meta) } end
+    return list
+end)
+
+-- Ändert Merkmale eines Items im Lager, wie SetItemMeta
+exports('SetStashItemMeta', function(id, itemId, changes)
+    if type(id) ~= 'string' or id == '' or #id > 70 or type(changes) ~= 'table' then return false, 'invalid' end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
+    for _, item in pairs(stash.items) do
+        if item.id == itemId then
+            for key, value in pairs(changes) do item.meta[key] = value end
+            Inv.changed(stash)
+            return true
+        end
+    end
+    return false, 'not_found'
+end)
+
+-- Legt Items in ein Lager, auch wenn es niemand offen hat. Alles oder nichts. slots: Plätze, falls das Lager noch nie offen war
+exports('AddToStash', function(id, name, count, slots)
+    count = validCount(count)
+    if type(id) ~= 'string' or id == '' or #id > 70 or not Items[name] or not count then return false, 'invalid' end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
+    stash.slots = math.max(stash.slots, math.tointeger(slots) or 0)
+    local left, err = Inv.put(stash, Inv.newItem(name, count))
+    if left > 0 then return false, err end
+    Inv.changed(stash)
+    Inv.report(0, stash)
+    return true
+end)
+
 -- Öffnet ein Lager neben dem eigenen Inventar: Kofferraum, Schrank, Tresor.
--- options: label, slots, maxWeight (Gramm), coords und reach (Meter; ohne coords keine Entfernungsprüfung)
+-- options: label, slots, maxWeight (Gramm), coords und reach (Meter; ohne coords keine Entfernungsprüfung),
+--          deny = { 'cash' }: diese Items darf dieser Spieler nur hineinlegen, nicht herausnehmen
 -- Ob der Spieler das darf, prüft das aufrufende Skript.
 exports('OpenStash', function(src, id, options)
     src = tonumber(src)
     local root, err = rootOf(src)
     if not root then return false, err end
     if type(id) ~= 'string' or id == '' or #id > 70 or type(options) ~= 'table' then return false, 'invalid' end
-    local key = 'stash:' .. id
-    if not stashes[key] then
-        local ok, data = Storage.load(key)
-        if not ok then return false, 'database_error' end
-        stashes[key] = stashes[key] or { kind = 'stash', key = key, items = Storage.unpack(data and data.items) }
-    end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
     if Inv.players[src] ~= root then return false, 'not_loaded' end
-    local stash = stashes[key]
     local c = options.coords
     stash.label, stash.maxWeight, stash.reach = options.label or 'Lager', options.maxWeight, options.reach
     stash.coords = c and { x = c.x, y = c.y, z = c.z } or nil
     stash.slots = math.max(math.tointeger(options.slots) or 20, 1)
     for slot in pairs(stash.items) do stash.slots = math.max(stash.slots, slot) end -- verkleinertes Lager: nichts verstecken
-    Inv.open[src] = { other = stash }
+    local deny
+    for _, name in ipairs(options.deny or {}) do deny = deny or {} deny[name] = true end
+    Inv.open[src] = { other = stash, deny = deny }
     TriggerClientEvent('rp_inventory:client:open', src)
     return true
 end)

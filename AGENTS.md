@@ -4,7 +4,7 @@ Lies diese Datei ganz, bevor du etwas baust. Danach die `README.md` jedes Skript
 
 ## Worum es geht
 
-Ein deutschsprachiger Roleplay-Server auf der CFX-Basis, ohne ESX, QBCore oder ox_lib. Alle Skripte sind selbst geschrieben und aufeinander abgestimmt. Einzige fremde Abhängigkeit ist der Datenbanktreiber `oxmysql` (MariaDB). Das Repository enthält den Stand vom Server; die fremden Dateien `oxmysql` und die Automodelle aus `rp_cars` fehlen hier absichtlich.
+Ein deutschsprachiger Roleplay-Server auf der CFX-Basis, ohne ESX, QBCore oder ox_lib. Alle Skripte sind selbst geschrieben und aufeinander abgestimmt. Einzige fremde Abhängigkeit ist der Datenbanktreiber `oxmysql` (MariaDB). Das Repository enthält den Stand vom Server; die fremden Dateien `oxmysql`, die Automodelle aus `rp_cars` und das Gebäude aus `gnd_mechanics` fehlen hier absichtlich.
 
 Antworte den Menschen hier auf Deutsch. Texte im Spiel, Kommentare und README sind deutsch, Namen im Code englisch.
 
@@ -49,9 +49,15 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_wheel` | Das Rad (Alt) für alle Spieler: Person, Fahrzeug, Ich, Job | `Register` für eigene Kategorien, `SetBlocked` |
 | `rp_injuries` | Verletzungen nach Körperteil und ihre Behandlung | `GetInjuries`, `IsBleeding`, `AddInjury`, `Heal` |
 | `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed` |
+| `gnd_mechanics` | Gebäude der Werkstatt (fremdes Modell, `stream/` liegt nur auf dem Server) | |
+| `rp_mechanic` | Werkstatt: Mechaniker als Beruf, Tuning und Reparatur; ohne Mechaniker im Dienst macht man es selbst | `GlobalState.rpMechanics` |
+| `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Handy-App, Gebiete mit Angriffen, Labore, Schwarzhändler, Geldwäsche | `GetFaction` |
+| `rp_housing` | Wohnungen mieten, Häuser kaufen: Innenraum, Lager, Kleiderschrank, Garage, Klingel, Einbruch, Alarmanlage, Durchsuchung | `FindHomes`, `GetHome` |
+| `rp_minigames` | Minispiele mit der Maus für Handgriffe (Anbau, Kokain, Meth) | `Play` |
+| `rp_weed` | Hanfanbau für alle: Töpfe überall aufstellen, gießen, ernten, abpacken; das Weed-Labor der Fraktionen ist nur eine Halle dafür | `CountPlants` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
-Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Werkstatt, Fraktionen. Was davon wer baut, sprechen die beiden ab.
+Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Marktplatz-App mit Auktionen. Was davon wer baut, sprechen die beiden ab.
 
 ## Aufbau eines neuen Skripts
 
@@ -174,17 +180,21 @@ Maßstab sind die Autopreise (`rp_dealer/shared/prices.lua`). Alles Neue daran a
 | Startgeld | 5.500 $ (500 bar, 5.000 Bank) |
 | Autos | Faggio 1.200 $, Asea 4.800 $, Sultan 26.000 $, Adder 600.000 $ |
 | Lohn freie Jobs | etwa 2.000 $ je Stunde am Anfang, 3.500 $ mit höchstem Rang |
+| Tuning | Motor 1.500 bis 8.000 $, Lack 500 $, mal Fahrzeugklasse (`rp_mechanic/shared/config.lua`) |
+| Lohn Werkstatt | 1.600 bis 3.200 $ je Stunde, dazu 10 % Provision |
 | Lohn Polizei und Medic | 2.400 bis 4.000 $ je Stunde |
 | Kaution Firmenwagen | 250 $ |
 | Abschleppen, Ersatzschlüssel, neues Schloss | 250 $, 100 $, 500 $ |
 | Benzin | 2 $ je Liter |
 | Waffenschein | 2.500 $ |
+| Wohnung mieten | 400 bis 1.500 $ je Woche |
+| Haus kaufen | 60.000 bis 1.200.000 $, Rückgabe 50 % |
 
 Kleine Dinge des Alltags stehen in `rp_shops/shared/config.lua`. Bezahlt wird erledigte Arbeit, nicht Warten. Geldquellen brauchen eine Grenze auf dem Server (Zeit, Strecke, Menge).
 
 ## Beruf oder Firma bauen
 
-Nicht selbst Ränge, Lohn oder Kasse programmieren: `exports.rp_jobs:RegisterJob` mit `kind = 'hired'`, dazu `office` für das Chefbüro und `service` für die Rufnummer. Beispiel in `rp_jobs/README.md`, vollständiges Vorbild `rp_emergency`. Dienstfahrzeuge über `exports.rp_vehicles:CreateServiceVehicle`. Rufnummern vergeben: 911 Polizei, 912 Rettungsdienst, 8294 Taxi.
+Nicht selbst Ränge, Lohn oder Kasse programmieren: `exports.rp_jobs:RegisterJob` mit `kind = 'hired'`, dazu `office` für das Chefbüro und `service` für die Rufnummer. Beispiel in `rp_jobs/README.md`, vollständiges Vorbild `rp_emergency`. Dienstfahrzeuge über `exports.rp_vehicles:CreateServiceVehicle`. Rufnummern vergeben: 911 Polizei, 912 Rettungsdienst, 8294 Taxi, 4242 Werkstatt.
 
 ## Prüfen vor dem Pull Request
 

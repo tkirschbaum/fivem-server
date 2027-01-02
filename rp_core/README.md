@@ -26,6 +26,8 @@ Fundament des Servers: Spielerkonten, Charaktere, Bargeld und Bank.
 | `LogoutCharacter(src)` * | true |
 | `DeleteCharacter(src, id)` * | true |
 | `SetSpawned(src, true/false)` | Ab true wird die Position gespeichert. Nach dem Spawn aufrufen. |
+| `SetPlace(src, {x, y, z, heading})`, `SetPlace(src)` | Innenraum, den es mehrfach gibt: Gespeichert wird der Ort davor. Ohne Ort endet es (ab 1.5.0) |
+| `GetPlace(src)` | `{x, y, z}` auf der Karte, in so einem Innenraum der Ort davor. Für Notrufe und Standorte (ab 1.5.0) |
 | `GetMoney(src, 'cash'/'bank')` | Betrag. Bei `cash` zählt auch loses Geld in Rucksack, Dufflebag und Hosentaschen mit; mit `true` als drittem Wert nur das Portemonnaie. Abbuchungen nehmen zuerst das Portemonnaie, dann die Taschen. |
 | `AddMoney(src, konto, betrag, grund)` * | true |
 | `RemoveMoney(src, konto, betrag, grund)` * | true |

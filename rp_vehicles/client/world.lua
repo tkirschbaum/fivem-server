@@ -6,7 +6,9 @@ local working = {}  -- [entity] = token, der gerade angewendet wird
 
 function World.label(entity) local info = Entity(entity).state.rpVehicle return info and info.label or 'Fahrzeug' end
 
+-- Stellt das Aussehen und Tuning vollständig her: Was nicht in props steht, ist Serie.
 local function applyProps(vehicle, props)
+    SetVehicleModKit(vehicle, 0)
     if props.color1 or props.color2 then
         local first, second = GetVehicleColours(vehicle)
         SetVehicleColours(vehicle, props.color1 or first, props.color2 or second)
@@ -15,14 +17,37 @@ local function applyProps(vehicle, props)
         local pearl, wheel = GetVehicleExtraColours(vehicle)
         SetVehicleExtraColours(vehicle, props.pearl or pearl, props.wheelColor or wheel)
     end
-    if props.rgb1 then SetVehicleCustomPrimaryColour(vehicle, props.rgb1[1], props.rgb1[2], props.rgb1[3]) end
-    if props.rgb2 then SetVehicleCustomSecondaryColour(vehicle, props.rgb2[1], props.rgb2[2], props.rgb2[3]) end
+    if props.rgb1 then SetVehicleCustomPrimaryColour(vehicle, props.rgb1[1], props.rgb1[2], props.rgb1[3]) else ClearVehicleCustomPrimaryColour(vehicle) end
+    if props.rgb2 then SetVehicleCustomSecondaryColour(vehicle, props.rgb2[1], props.rgb2[2], props.rgb2[3]) else ClearVehicleCustomSecondaryColour(vehicle) end
+    if props.interiorColor then SetVehicleInteriorColor(vehicle, props.interiorColor) end
+    if props.dashColor then SetVehicleDashboardColor(vehicle, props.dashColor) end
     if props.windowTint then SetVehicleWindowTint(vehicle, props.windowTint) end
+    if props.plateStyle then SetVehicleNumberPlateTextIndex(vehicle, props.plateStyle) end
     if props.livery then SetVehicleLivery(vehicle, props.livery) end
     if props.wheelType then SetVehicleWheelType(vehicle, props.wheelType) end
-    for _, mod in ipairs(props.mods or {}) do SetVehicleMod(vehicle, mod[1], mod[2], false) end -- { { Art, Stufe }, ... }
-    for _, toggle in ipairs(props.toggles or {}) do ToggleVehicleMod(vehicle, toggle, true) end -- z. B. 18 = Turbo
+
+    local mods, toggles = {}, {}
+    for _, mod in ipairs(props.mods or {}) do mods[mod[1]] = mod[2] end -- { { Art, Stufe }, ... }
+    for _, toggle in ipairs(props.toggles or {}) do toggles[toggle] = true end -- 18 = Turbo, 20 = Reifenrauch, 22 = Xenon
+    for kind = 0, 48 do
+        if kind >= 17 and kind <= 22 then
+            ToggleVehicleMod(vehicle, kind, toggles[kind] == true)
+        elseif mods[kind] then
+            SetVehicleMod(vehicle, kind, mods[kind], props.customTyres == true)
+        elseif GetVehicleMod(vehicle, kind) ~= -1 then
+            RemoveVehicleMod(vehicle, kind)
+        end
+    end
+    if toggles[22] then SetVehicleXenonLightsColor(vehicle, props.xenonColor or -1) end
+    if toggles[20] and props.tyreSmoke then SetVehicleTyreSmokeColor(vehicle, props.tyreSmoke[1], props.tyreSmoke[2], props.tyreSmoke[3]) end
+    for side = 0, 3 do SetVehicleNeonLightEnabled(vehicle, side, props.neon and true or false) end
+    if props.neon then SetVehicleNeonLightsColour(vehicle, props.neon[1], props.neon[2], props.neon[3]) end
 end
+
+-- Vorschau in der Werkstatt. Gespeichert wird nur über SetProperties auf dem Server.
+exports('ApplyProperties', function(vehicle, props)
+    if DoesEntityExist(vehicle) and type(props) == 'table' then applyProps(vehicle, props) end
+end)
 
 local function applyCondition(vehicle, c)
     SetVehicleFixed(vehicle)
@@ -46,7 +71,6 @@ local function setup(vehicle, data)
         RequestCollisionAtCoord(GetEntityCoords(vehicle))
         while DoesEntityExist(vehicle) and not HasCollisionLoadedAroundEntity(vehicle) and GetGameTimer() < deadline do Wait(50) end
         if DoesEntityExist(vehicle) and NetworkHasControlOfEntity(vehicle) then
-            SetVehicleModKit(vehicle, 0)
             SetVehicleHasBeenOwnedByPlayer(vehicle, true)
             SetVehicleNeedsToBeHotwired(vehicle, false)
             SetVehRadioStation(vehicle, 'OFF')
