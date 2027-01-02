@@ -67,11 +67,26 @@ end
 -- Orte -------------------------------------------------------------------------------------------------
 
 -- owner: 'door:<id>' oder 'room:<id>'
+Homes.moved = {} -- [owner] = { [kind] = Vorgabe }, im Spiel versetzte Punkte
+local function pointOf(what, id)
+    if what == 'door' then return Homes.doors[id] end
+    return what == 'room' and Config.Interiors[id] or nil
+end
 function Homes.setPoint(owner, kind, pos)
     local what, id = owner:match('^(%a+):(.+)$')
+    local target = pointOf(what, id)
+    if target and target[kind] then
+        Homes.moved[owner] = Homes.moved[owner] or {}
+        Homes.moved[owner][kind] = Homes.moved[owner][kind] or target[kind]
+    end
     if what == 'door' and kind == 'door' and Homes.doors[id] then Homes.doors[id].door = pos return true end
     if what == 'room' and Config.Interiors[id] and (kind == 'exit' or kind == 'stash' or kind == 'wardrobe') then Config.Interiors[id][kind] = pos return true end
     return false
+end
+function Homes.resetPoints(owner)
+    local target = pointOf(owner:match('^(%a+):(.+)$'))
+    for kind, pos in pairs(Homes.moved[owner] or {}) do target[kind] = pos end
+    Homes.moved[owner] = nil
 end
 function Homes.room(home) return Config.Interiors[home.room] end
 

@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_housing'
 description 'Wohnungen und Häuser mit Lager, Kleiderschrank, Garage, Einbruch, Alarmanlage und Durchsuchung'
-version '1.0.0'
+version '1.1.0'
 
 dependencies { '/onesync', 'oxmysql', 'rp_core', 'rp_ui', 'rp_appearance', 'rp_characters', 'rp_inventory', 'rp_vehicles', 'rp_phone', 'rp_jobs', 'rp_emergency' }
 

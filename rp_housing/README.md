@@ -7,7 +7,7 @@ Wohnungen mieten und Häuser kaufen. Entscheidungen von Tobias, 02.01.2027.
 In der `server.cfg` nach `rp_emergency`: `ensure rp_housing`. Braucht `rp_core` ab 1.5.0, `rp_inventory` ab 1.18.0, `rp_vehicles` ab 1.6.0, `rp_phone` ab 1.2.0 und `rp_emergency` ab 1.11.0. Die Tabellen `housing_*` legt das Skript selbst an.
 Preise und Zeiten: `shared/config.lua`. Orte: `shared/places.lua`. Taste (änderbar): `E`.
 
-**Orte richtig setzen:** `/immobilien` (nur Admins, ACE `command.immobilien`). Zu jeder Tür hinteleportieren, in jeden Innenraum gehen und Tür, Ausgang, Lager und Kleiderschrank dorthin setzen, wo man steht. Das steht dann in `housing_points` und hat Vorrang vor `shared/places.lua`.
+**Orte** sind in `shared/places.lua` fertig gesetzt. Passt einer nicht: `/immobilien` (nur Admins, ACE `command.immobilien`), hinteleportieren, an die richtige Stelle stellen und dort setzen. Das steht dann in `housing_points` und hat Vorrang. „Auf Vorgabe zurücksetzen“ nimmt es wieder weg.
 
 ## Regeln
 
