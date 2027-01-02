@@ -63,8 +63,9 @@ local function wanted()
 end
 
 -- Was im Weed-Labor sonst noch herumsteht, wird einzeln ausgeblendet. Selbst Aufgestelltes bleibt.
+-- Die Planen am Boden gehören zur Halle selbst und haben kein eigenes Modell, das man ausblenden könnte.
 local KEEP = { 'cctv', 'clothstrip', 'table', 'bench', 'laptop', 'meatwash', 'light', 'lamp' }
-local hidden, flats, solid = {}, {}, {}
+local hidden = {}
 local function sweep()
     if not current or current.kind ~= 'weed' then return end
     for _, object in ipairs(GetGamePool('CObject')) do
@@ -80,58 +81,6 @@ local function sweep()
     end
 end
 
--- Die Planen am Boden sind feste Teile des Raums und nur von oben zu finden: den Boden abtasten und ausblenden,
--- was flach und kleiner als der Boden selbst ist.
-local function floor()
-    local here, center = current, Config.Kinds[current.kind].center
-    for x = -24, 24, 2 do
-        for y = -24, 24, 2 do
-            local px, py = center.x + x, center.y + y
-            local ray = StartExpensiveSynchronousShapeTestLosProbe(px, py, center.z + 1.5, px, py, center.z - 2.5, 17, PlayerPedId(), 7)
-            local _, hit, at, _, material, entity = GetShapeTestResultIncludingMaterial(ray)
-            if (hit == 1 or hit == true) and entity ~= 0 then
-                -- Die Halle selbst hat kein abfragbares Modell, GTA wirft dann einen Fehler
-                local ok, model = pcall(GetEntityModel, entity)
-                if not ok or model == 0 then
-                    local key = ('Material %s, Höhe %.1f'):format(material, at.z)
-                    solid[key] = (solid[key] or 0) + 1
-                elseif not flats[model] then
-                    local low, high = GetModelDimensions(model)
-                    local size = high - low
-                    local flat = size.z < 0.8 and math.max(size.x, size.y) < 14.0 and math.max(size.x, size.y) > 1.0
-                    flats[model] = { name = GetEntityArchetypeName(entity) or '?', size = size, hide = flat }
-                    if flat then CreateModelHide(center.x, center.y, center.z, 45.0, model, true) end
-                end
-            end
-        end
-        Wait(0)
-        if current ~= here then return end
-    end
-end
-
--- Zum Nachsehen für Admins: schreibt in die F8-Konsole, woraus der Raum besteht
-RegisterCommand('laborteile', function()
-    if not current then return end
-    local count, lines = {}, {}
-    for _, object in ipairs(GetGamePool('CObject')) do
-        if GetInteriorFromEntity(object) == current.interior then
-            local name = GetEntityArchetypeName(object) or '?'
-            count[name] = (count[name] or 0) + 1
-        end
-    end
-    for name, n in pairs(count) do lines[#lines + 1] = ('%dx %s'):format(n, name) end
-    table.sort(lines)
-    print('Teile: ' .. table.concat(lines, ', '))
-    for _, flat in pairs(flats) do print(('Boden: %s, %.1f x %.1f x %.1f m%s'):format(flat.name, flat.size.x, flat.size.y, flat.size.z, flat.hide and ', ausgeblendet' or '')) end
-    for name, n in pairs(solid) do print(('Halle: %dx %s'):format(n, name)) end
-    for _, sets in ipairs({ FIXED[current.kind], CLEAR[current.kind] }) do
-        for _, name in ipairs(sets) do if IsInteriorEntitySetActive(current.interior, name) then print('Gruppe an: ' .. name) end end
-    end
-    local free = 0
-    for _, slot in ipairs(current.slots) do if slot.free then free = free + 1 end end
-    print(('Freie Plätze: %d von %d'):format(free, #current.slots))
-end, false)
-
 local function dress()
     if not current or current.interior == 0 then return end
     local sets, changed = wanted(), false
@@ -143,11 +92,7 @@ end
 
 local function leaveRoom()
     if current then for name in pairs(shown) do DeactivateInteriorEntitySet(current.interior, name) end end
-    if current then
-        local center = Config.Kinds[current.kind].center
-        for model, flat in pairs(flats) do if flat.hide then RemoveModelHide(center.x, center.y, center.z, 45.0, model, false) end end
-    end
-    current, shown, hidden, flats, solid = nil, {}, {}, {}, {}
+    current, shown, hidden = nil, {}, {}
 end
 
 -- Der Server hat ihn schon in die Dimension gesetzt. Fehlt der Raum, geht es zurück.
@@ -170,10 +115,7 @@ local function arrive(data)
         move(exit)
         Wait(700)
         sweep()
-        if GetEntityCoords(PlayerPedId()).z > exit.z - 2.5 then
-            if data.kind == 'weed' then CreateThread(floor) end
-            return
-        end
+        if GetEntityCoords(PlayerPedId()).z > exit.z - 2.5 then return end
     end
     leaveRoom()
     move(Core.Await('rp_gangs:lab:leave') or { x = from.x, y = from.y, z = from.z })
