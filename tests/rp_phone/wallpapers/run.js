@@ -1,0 +1,3 @@
+// Zeichnet die Hintergründe neu: node run.js [Nummern]
+const {chromium}=require('/opt/node-tools/node_modules/playwright'),fs=require('fs');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});const p=await b.newPage();p.on('pageerror',e=>console.log(e.message));await p.goto('file://'+__dirname+'/w.html');const o=__dirname+'/../../../rp_phone/web/wallpapers';fs.mkdirSync(o,{recursive:true});
+for(const i of (process.argv[2]||'1,2,3,4,5,6,7,8,9').split(',')){const d=await p.evaluate(i=>make(i),+i);const f=Buffer.from(d.split(',')[1],'base64');fs.writeFileSync(`${o}/${i}.webp`,f);console.log(i,f.length)}await b.close()})()

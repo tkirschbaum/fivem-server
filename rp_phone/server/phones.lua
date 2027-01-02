@@ -15,7 +15,7 @@ local function deviceId()
     return ('%x-%s'):format(os.time(), table.concat(parts))
 end
 
-local DEFAULTS = { wallpaper = 1, ringtone = 1, volume = 60, silent = false, hideNumber = false }
+local DEFAULTS = { wallpaper = 1, ringtone = 1, volume = 60, silent = false, hideNumber = false, size = 100, case = 1 }
 
 -- Liefert die Zeile oder false, 'number_unknown' / 'database_error'
 function Phones.get(number)
@@ -85,6 +85,18 @@ function Phones.takeOver(src, itemId, characterId, number)
     exports.rp_inventory:SetItemMeta(src, itemId, { number = phone.number, device = device })
     if holder then Phones.check(holder, true) end
     return phone.number
+end
+
+-- Nummer eines gültigen Handys, das der Spieler gerade dabeihat, das eigene zuerst, sonst false
+function Phones.ofPlayer(src)
+    local character = Core.GetCharacter(src)
+    local found = false
+    for number in pairs(Phones.held[src] or {}) do
+        local phone = Phones.get(number)
+        if phone and character and phone.characterId == character.id then return number end
+        found = found or number
+    end
+    return found
 end
 
 -- Wer hat was dabei -------------------------------------------------------------
@@ -189,7 +201,7 @@ function Phones.setCode(phone, code)
     return true
 end
 
-local RANGES = { wallpaper = { 1, 6 }, ringtone = { 1, 3 }, volume = { 0, 100 } }
+local RANGES = { wallpaper = { 1, 9 }, ringtone = { 1, 6 }, volume = { 0, 100 }, size = { 80, 115 }, case = { 1, 5 } }
 
 function Phones.saveSettings(phone, changes)
     local next_ = {}

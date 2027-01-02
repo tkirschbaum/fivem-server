@@ -8,6 +8,7 @@ Config.MaxNumbers = 5          -- so viele Nummern kann ein Charakter haben
 Config.RingSeconds = 30        -- danach gilt ein Anruf als verpasst
 Config.MessageLength = 500     -- Zeichen
 Config.MessageGap = 700        -- Millisekunden zwischen zwei Nachrichten, gegen Spam
+Config.ShareDistance = 5.0     -- Meter, so weit reicht "Nummer teilen"
 Config.MaxContacts = 200
 Config.HistoryCount = 50       -- Anrufe, Unterhaltungen und Buchungen, die das Handy zeigt
 Config.ThreadCount = 100       -- Nachrichten je Unterhaltung

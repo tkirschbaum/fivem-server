@@ -71,6 +71,7 @@ local TABLES = {
         KEY ix_phone_calls_caller (caller, id),
         KEY ix_phone_calls_callee (callee, id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+    [[ALTER TABLE phone_contacts ADD COLUMN IF NOT EXISTS favorite TINYINT UNSIGNED NOT NULL DEFAULT 0]], -- seit 2.0.0
 }
 
 function DB.start()

@@ -151,18 +151,7 @@ end)
 
 -- Für andere Skripte, siehe README.md. Fehler kommen als false, 'fehlercode'. ---------------
 
--- Nummer eines gültigen Handys, das der Spieler gerade dabeihat, das eigene zuerst
-exports('GetNumber', function(src)
-    src = tonumber(src)
-    local character = Core.GetCharacter(src)
-    local found = false
-    for number in pairs(Phones.held[src] or {}) do
-        local phone = Phones.get(number)
-        if phone and character and phone.characterId == character.id then return number end
-        found = found or number
-    end
-    return found
-end)
+exports('GetNumber', function(src) return Phones.ofPlayer(tonumber(src)) end)
 
 exports('GetHolder', function(number) return Phones.holders[int(number)] or false end)
 
@@ -176,9 +165,9 @@ end)
 -- Hinweis auf dem Handy, wird nicht gespeichert
 exports('Notify', function(src, data)
     src = tonumber(src)
-    local number = next(Phones.held[src] or {})
+    local number = Phones.ofPlayer(src)
     local phone = number and Phones.get(number)
     if not phone then return false, 'no_phone' end
-    TriggerClientEvent('rp_phone:client:notify', src, { app = data.app, settings = phone.settings, title = tostring(data.title), text = tostring(data.text or '') })
+    TriggerClientEvent('rp_phone:client:notify', src, { phone = number, app = data.app, settings = phone.settings, title = tostring(data.title), text = tostring(data.text or '') })
     return true
 end)

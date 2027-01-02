@@ -1,0 +1,23 @@
+/* Aussehen für Apps aus anderen Skripten. ui.js lädt diese Datei, wenn die Seite im Handy läuft. */
+html.in-phone {
+    --ui-bg: #000; --ui-surface: #1b1c21; --ui-surface-hover: #26282f; --ui-line: #2b2d35; --ui-text: #fff; --ui-muted: #a0a4b0;
+    --ui-blue: #4c97ff; --ui-green: #34d16c; --ui-red: #ff6159; --ui-radius: 1.25rem;
+    font-size: 16px;
+}
+.in-phone body { background: #000; padding-bottom: 1.75rem; }
+.in-phone ::-webkit-scrollbar { width: 0; }
+.in-phone .ui-btn { min-height: 2.75rem; border: 0; border-radius: 1.375rem; background: #2b2e36; font-weight: 600; }
+.in-phone .ui-btn:hover { background: #383c46; }
+.in-phone .ui-btn--confirm { background: #34d16c; color: #04260f; }
+.in-phone .ui-btn--confirm:hover { background: #55e088; }
+.in-phone .ui-btn--primary { background: #2a7bff; color: #fff; }
+.in-phone .ui-btn--primary:hover { background: #4b90ff; }
+.in-phone .ui-btn--danger { background: rgba(255, 97, 89, .17); color: #ff7b74; }
+.in-phone .ui-input { height: 2.75rem; padding: 0 1rem; border-color: transparent; border-radius: 1.375rem; }
+.in-phone .ui-segment { padding: .1875rem; border-radius: 1.25rem; }
+.in-phone .ui-segment button { height: 2rem; border: 0; border-radius: 1rem; font-size: .8125rem; font-weight: 600; }
+.in-phone .ui-segment button[aria-pressed='true'] { background: #3a3d47; color: #fff; }
+.in-phone .bubble { border-radius: 1.25rem; font-size: .9375rem; line-height: 1.35; }
+.in-phone .bubble--own { background: linear-gradient(165deg, #3d95ff, #1a68f2); }
+.in-phone .bubble--own small { color: rgba(255, 255, 255, .8); }
+.in-phone .card { padding: 1rem .875rem .875rem; }

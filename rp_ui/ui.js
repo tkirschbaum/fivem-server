@@ -59,6 +59,8 @@
     // Läuft die Seite als App im Handy (rp_phone), erfährt es, wann getippt wird und wann Esc kommt.
     if (window.name === 'rp_phone_app') {
         const tell = (action, data) => window.parent.postMessage({ action, data }, '*');
+        document.documentElement.classList.add('in-phone');
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cfx-nui-rp_phone/web/app.css' }));
         const isField = (node) => Boolean(node && node.matches('input:not([type=range]):not([type=checkbox]), textarea'));
         document.addEventListener('focusin', (event) => tell('appTyping', isField(event.target)));
         document.addEventListener('focusout', (event) => { if (!isField(event.relatedTarget)) tell('appTyping', false); });

@@ -103,8 +103,12 @@ Sessions.on('send', 'unlocked', function(src, data, phone)
     return message
 end)
 
+-- Der Absender sieht danach "gelesen", wenn er die Unterhaltung gerade offen hat.
 local function markRead(phone, partner)
-    return DB.update('UPDATE phone_messages SET is_read = 1 WHERE receiver = ? AND sender = ? AND is_read = 0', { phone.number, partner })
+    local ok, changed = DB.update('UPDATE phone_messages SET is_read = 1 WHERE receiver = ? AND sender = ? AND is_read = 0', { phone.number, partner })
+    local holder = ok and int(changed) ~= 0 and Phones.holders[partner]
+    if holder then TriggerClientEvent('rp_phone:client:read', holder, { phone = partner, partner = phone.number }) end
+    return ok
 end
 
 Sessions.on('thread', 'unlocked', function(_, data, phone)
@@ -142,9 +146,9 @@ end)
 Contacts = {}
 
 function Contacts.list(number)
-    local ok, rows = DB.query('SELECT id, name, number FROM phone_contacts WHERE phone = ? ORDER BY name', { number })
+    local ok, rows = DB.query('SELECT id, name, number, favorite FROM phone_contacts WHERE phone = ? ORDER BY name', { number })
     if not ok then return false, 'database_error' end
-    for _, row in ipairs(rows) do row.id, row.number = int(row.id), int(row.number) end
+    for _, row in ipairs(rows) do row.id, row.number, row.favorite = int(row.id), int(row.number), int(row.favorite) == 1 end
     return rows
 end
 
@@ -182,4 +186,35 @@ Sessions.on('deleteContact', 'unlocked', function(_, data, phone)
     return Contacts.list(phone.number)
 end)
 
-AddEventHandler('playerDropped', function() lastSent[source] = nil end)
+Sessions.on('favorite', 'unlocked', function(_, data, phone)
+    if type(data.favorite) ~= 'boolean' then return false, 'invalid_data' end
+    if not DB.update('UPDATE phone_contacts SET favorite = ? WHERE id = ? AND phone = ?', { data.favorite and 1 or 0, int(data.id) or 0, phone.number }) then return false, 'database_error' end
+    return Contacts.list(phone.number)
+end)
+
+-- Schickt die eigene Nummer an alle Handys in der Nähe. Gespeichert wird sie erst, wenn der andere das will.
+local lastShared = {}
+Sessions.on('share', 'unlocked', function(src, data, phone)
+    local name = Messages.clean(data.name, 30)
+    if not name then return false, 'invalid_name' end
+    name = name:gsub('\n', ' ')
+    local now = GetGameTimer()
+    if lastShared[src] and now - lastShared[src] < 3000 then return false, 'too_fast' end
+    lastShared[src] = now
+    local coords, bucket, count = GetEntityCoords(GetPlayerPed(src)), GetPlayerRoutingBucket(src), 0
+    for _, other in ipairs(Core.GetActiveSources()) do
+        local ped = other ~= src and GetPlayerRoutingBucket(other) == bucket and GetPlayerPed(other)
+        if ped and ped ~= 0 and #(GetEntityCoords(ped) - coords) <= Config.ShareDistance then
+            local number = Phones.ofPlayer(other)
+            local target = number and Phones.get(number)
+            if target and Sessions.canRead(other, target) then
+                count = count + 1
+                TriggerClientEvent('rp_phone:client:shared', other, { phone = number, settings = target.settings, number = phone.number, name = name })
+            end
+        end
+    end
+    if count == 0 then return false, 'nobody_near' end
+    return { count = count }
+end)
+
+AddEventHandler('playerDropped', function() lastSent[source], lastShared[source] = nil, nil end)
