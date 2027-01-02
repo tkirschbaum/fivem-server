@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_gangs'
 description 'Fraktionen mit Mitgliedern, Rängen, Lager, Spinden, Gebieten, Laboren und Handy-App'
-version '1.3.2'
+version '1.3.3'
 
 dependencies { '/onesync', 'oxmysql', 'rp_core', 'rp_ui', 'rp_characters', 'rp_inventory', 'rp_wheel', 'rp_phone' }
 

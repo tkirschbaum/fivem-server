@@ -62,23 +62,46 @@ local function wanted()
     return sets
 end
 
--- Was im Weed-Labor trotzdem noch herumsteht: einzelne Teile am Boden ausblenden. Selbst aufgestelltes bleibt.
-local JUNK = { 'hose', 'weed_lrg', 'weed_med', 'weed_01_small', 'weed_bucket', 'weed_plantpot', 'weed_fan_floor', 'wheelbarrow', 'wheelbarow' }
-local hidden = {}
+-- Was im Weed-Labor sonst noch herumsteht, wird einzeln ausgeblendet. Selbst Aufgestelltes bleibt.
+local KEEP = { 'cctv', 'clothstrip', 'table', 'bench', 'laptop', 'meatwash', 'light', 'lamp' }
+local hidden, flats = {}, {}
 local function sweep()
     if not current or current.kind ~= 'weed' then return end
     for _, object in ipairs(GetGamePool('CObject')) do
         if not hidden[object] and not NetworkGetEntityIsNetworked(object) and GetInteriorFromEntity(object) == current.interior and GetEntityPopulationType(object) ~= 7 then
-            local name = (GetEntityArchetypeName(object) or ''):lower()
-            for _, part in ipairs(JUNK) do
-                if name:find(part, 1, true) then
-                    SetEntityVisible(object, false, false)
-                    SetEntityCollision(object, false, false)
-                    hidden[object] = true
-                    break
+            local name, keep = (GetEntityArchetypeName(object) or ''):lower(), false
+            for _, part in ipairs(KEEP) do keep = keep or name:find(part, 1, true) ~= nil end
+            if not keep then
+                SetEntityVisible(object, false, false)
+                SetEntityCollision(object, false, false)
+                hidden[object] = true
+            end
+        end
+    end
+end
+
+-- Die Planen am Boden sind feste Teile des Raums und nur von oben zu finden: den Boden abtasten und ausblenden,
+-- was flach und kleiner als der Boden selbst ist.
+local function floor()
+    local here, center = current, Config.Kinds[current.kind].center
+    for x = -24, 24, 2 do
+        for y = -24, 24, 2 do
+            local px, py = center.x + x, center.y + y
+            local ray = StartExpensiveSynchronousShapeTestLosProbe(px, py, center.z + 1.5, px, py, center.z - 2.5, 17, PlayerPedId(), 7)
+            local _, hit, _, _, entity = GetShapeTestResult(ray)
+            if (hit == 1 or hit == true) and entity ~= 0 then
+                local model = GetEntityModel(entity)
+                if model ~= 0 and not flats[model] then
+                    local low, high = GetModelDimensions(model)
+                    local size = high - low
+                    local flat = size.z < 0.8 and math.max(size.x, size.y) < 14.0 and math.max(size.x, size.y) > 1.0
+                    flats[model] = { name = GetEntityArchetypeName(entity) or '?', size = size, hide = flat }
+                    if flat then CreateModelHide(center.x, center.y, center.z, 45.0, model, true) end
                 end
             end
         end
+        Wait(0)
+        if current ~= here then return end
     end
 end
 
@@ -95,6 +118,13 @@ RegisterCommand('laborteile', function()
     for name, n in pairs(count) do lines[#lines + 1] = ('%dx %s'):format(n, name) end
     table.sort(lines)
     print('Teile: ' .. table.concat(lines, ', '))
+    for _, flat in pairs(flats) do print(('Boden: %s, %.1f x %.1f x %.1f m%s'):format(flat.name, flat.size.x, flat.size.y, flat.size.z, flat.hide and ', ausgeblendet' or '')) end
+    local ok, buildings = pcall(GetGamePool, 'CBuilding')
+    local names = {}
+    for _, building in ipairs(ok and buildings or {}) do
+        if #(GetEntityCoords(building) - GetEntityCoords(PlayerPedId())) < 40.0 then names[GetEntityArchetypeName(building) or '?'] = true end
+    end
+    for name in pairs(names) do print('Fest: ' .. name) end
     for _, sets in ipairs({ FIXED[current.kind], CLEAR[current.kind] }) do
         for _, name in ipairs(sets) do if IsInteriorEntitySetActive(current.interior, name) then print('Gruppe an: ' .. name) end end
     end
@@ -114,7 +144,11 @@ end
 
 local function leaveRoom()
     if current then for name in pairs(shown) do DeactivateInteriorEntitySet(current.interior, name) end end
-    current, shown, hidden = nil, {}, {}
+    if current then
+        local center = Config.Kinds[current.kind].center
+        for model, flat in pairs(flats) do if flat.hide then RemoveModelHide(center.x, center.y, center.z, 45.0, model, false) end end
+    end
+    current, shown, hidden, flats = nil, {}, {}, {}
 end
 
 -- Der Server hat ihn schon in die Dimension gesetzt. Fehlt der Raum, geht es zurück.
@@ -137,7 +171,10 @@ local function arrive(data)
         move(exit)
         Wait(700)
         sweep()
-        if GetEntityCoords(PlayerPedId()).z > exit.z - 2.5 then return end
+        if GetEntityCoords(PlayerPedId()).z > exit.z - 2.5 then
+            if data.kind == 'weed' then CreateThread(floor) end
+            return
+        end
     end
     leaveRoom()
     move(Core.Await('rp_gangs:lab:leave') or { x = from.x, y = from.y, z = from.z })

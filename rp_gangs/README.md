@@ -1,4 +1,4 @@
-# rp_gangs 1.3.2
+# rp_gangs 1.3.3
 
 Fraktionen mit Mitgliedern, Rängen, Lager samt Lagerbuch, aufbrechbaren Spinden und einer Handy-App. Sie kämpfen um Gebiete, die Schwarzgeld bringen, und betreiben dort Labore.
 
