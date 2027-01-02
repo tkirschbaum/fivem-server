@@ -37,6 +37,14 @@ function Labs.load()
         end
     end
     for _, row in ipairs(batches) do if Labs.list[row.area_id] then Labs.list[row.area_id].batches[row.slot] = { id = row.id, ready = row.ready_at, amount = row.amount } end end
+    -- Bis 1.3 liefen auch im Weed-Labor Ansätze. Ihre Ware kommt ins Laborlager.
+    for _, lab in pairs(Labs.list) do
+        if Config.Kinds[lab.kind].free then
+            for slot, batch in pairs(lab.batches) do
+                if exports.rp_inventory:AddToStash(Labs.stashId(lab), 'weed_bag', batch.amount, L.stash.slots) and DB.run('update', 'DELETE FROM faction_batches WHERE id = ?', { batch.id }) then lab.batches[slot] = nil end
+            end
+        end
+    end
     for _, row in ipairs(spots) do Labs.spots[row.id] = { x = row.x, y = row.y, z = row.z, h = row.h } end
     -- Die mitgelieferten Eingänge einmal eintragen, damit sie ein neuer Name nicht stört.
     for id, area in pairs(Areas.list) do
@@ -90,6 +98,7 @@ function Labs.view(faction, member)
             if lab then
                 local stock = exports.rp_inventory:GetStashContents(Labs.stashId(lab))
                 entry.kind, entry.locked, entry.code, entry.slots, entry.stock = lab.kind, lab.locked, boss and lab.code or nil, slots(lab), {}
+                if Config.Kinds[lab.kind].free and GetResourceState('rp_weed') == 'started' then entry.plants = exports.rp_weed:CountPlants(lab.area) end
                 for item, count in pairs(stock or {}) do
                     local def = exports.rp_inventory:GetItemDef(item)
                     entry.stock[#entry.stock + 1] = { label = def and def.label or item, count = count }
@@ -238,6 +247,7 @@ end)
 local function working(src, where)
     local entry = inside[src]
     if not entry then return nil, 'not_inside' end
+    if where ~= 'stash' and Config.Kinds[entry.lab.kind].free then return nil, 'invalid_data' end
     if not near(src, Labs.spot(entry.lab.kind, where), entry.lab.area) then return nil, 'too_far' end
     return entry.lab, Config.Kinds[entry.lab.kind]
 end
@@ -392,6 +402,7 @@ function Labs.remove(areaId)
     if not DB.run('update', 'DELETE FROM faction_batches WHERE area_id = ?', { areaId }) or not DB.run('update', 'DELETE FROM faction_labs WHERE area_id = ?', { areaId }) then return false end
     for src, entry in pairs(inside) do if entry.lab == lab then out(src) end end
     Labs.list[areaId] = nil
+    TriggerEvent('rp_gangs:server:labRemoved', areaId) -- rp_weed räumt die Töpfe weg
     Labs.changed()
     return true
 end

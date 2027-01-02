@@ -19,13 +19,12 @@ Config.Hack = {
 }
 
 -- needs: Rohstoffe je Ansatz. minutes: echte Minuten. gives/amount: Ware bei perfekter Arbeit
--- Die vier Stellen im Raum (Ausgang, Ansetzen, Abholen, Lager) kann ein Admin im Tablet unter „Orte“ versetzen.
+-- Die Stellen im Raum (Ausgang, Ansetzen, Abholen, Lager) kann ein Admin im Tablet unter „Orte“ versetzen.
 Config.Kinds = {
     weed = {
-        price = 8000, needs = { { 'water', 3 } }, minutes = 45, gives = 'weed_bag', amount = 8,
-        start = 'Pflanzen gießen', take = 'Ernten und abpacken',
+        price = 8000, free = true, -- leere Halle: hier stehen Töpfe aus rp_weed, kein Ansetzen und Abholen
         ipl = 'bkr_biker_interior_placement_interior_3_biker_dlc_int_ware02_milo', center = { x = 1051.49, y = -3196.53, z = -39.15 },
-        spots = { exit = { 1066.0, -3183.4, -39.16, 90.0 }, start = { 1057.4, -3197.6, -39.13, 90.0 }, take = { 1039.3, -3205.2, -38.17, 90.0 }, stash = { 1044.5, -3194.9, -38.16, 0.0 } },
+        spots = { exit = { 1066.0, -3183.4, -39.16, 90.0 }, stash = { 1044.5, -3194.9, -38.16, 0.0 } },
     },
     meth = {
         price = 20000, needs = { { 'chemicals', 2 } }, minutes = 45, gives = 'meth_bag', amount = 6,
@@ -65,7 +64,7 @@ Config.Doors = {
 Config.Traders = {
     supplier = {
         label = 'Schwarzhändler', ped = 'g_m_m_chigoon_01', spot = { 999.2, -2251.2, 30.5, 175.0 },
-        sells = { { 'chemicals', 150 }, { 'coca_leaves', 60 }, { 'counterfeit_paper', 40 }, { 'counterfeit_ink', 120 }, { 'card_blanks', 90 }, { 'hack_device', 2500 } },
+        sells = { { 'weed_seed', 40 }, { 'chemicals', 150 }, { 'coca_leaves', 60 }, { 'counterfeit_paper', 40 }, { 'counterfeit_ink', 120 }, { 'card_blanks', 90 }, { 'hack_device', 2500 } },
     },
     drugs = { label = 'Drogenabnehmer', ped = 'g_m_y_lost_01', spot = { -14.5, 3346.5, 40.4, 49.0 }, buys = { { 'weed_bag', 90 }, { 'meth_bag', 230 }, { 'coke_brick', 950 } } },
     fakes = { label = 'Hehler', ped = 'g_m_m_armboss_01', spot = { 110.5, -2713.8, 6.0, 135.0 }, buys = { { 'counterfeit_money', 250 }, { 'fake_passport', 850 } } },

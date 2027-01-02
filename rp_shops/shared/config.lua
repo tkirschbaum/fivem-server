@@ -35,6 +35,10 @@ Config.Types = {
         goods = {
             { name = 'pickaxe', price = 120 },
             { name = 'bucket', price = 25 },
+            { name = 'plant_pot', price = 12 },
+            { name = 'soil', price = 6 },
+            { name = 'watering_can', price = 25 },
+            { name = 'zip_bag', price = 1 },
             { name = 'ducttape', price = 8 },
             { name = 'lockpick', price = 75 },
             { name = 'weapon_flashlight', price = 40 },

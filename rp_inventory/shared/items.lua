@@ -43,6 +43,13 @@ Items = {
     counterfeit_ink = { label = 'Druckfarbe', description = 'Grün und Schwarz, zwei kleine Flaschen.', weight = 250, stack = 10, size = 'small' },
     card_blanks = { label = 'Blankokarten', description = 'Weiße Karten für Dokumente aller Art.', weight = 50, stack = 20, size = 'small' },
     weed_bag = { label = 'Weed', description = 'Ein Tütchen, fertig abgepackt.', weight = 30, stack = 20, size = 'small' },
+    -- Anbau, siehe rp_weed. Die Gießkanne trägt meta.water
+    weed_seed = { label = 'Hanfsamen', description = 'Ein Samen, eine Pflanze. Braucht einen Topf, Erde und Wasser.', weight = 2, stack = 50, size = 'small' },
+    plant_pot = { label = 'Blumentopf', description = 'Lässt sich überall aufstellen und immer wieder bepflanzen.', weight = 500, stack = 10, size = 'large', use = { label = 'Aufstellen', external = true } },
+    soil = { label = 'Blumenerde', description = 'Ein kleiner Sack, reicht für eine Pflanze.', weight = 1000, stack = 10, size = 'large' },
+    watering_can = { label = 'Gießkanne', description = 'Beim Benutzen wird sie gefüllt: im Haus am Hahn, draußen am Wasser oder aus einer Flasche.', weight = 800, size = 'large', use = { label = 'Füllen', external = true } },
+    weed_bud = { label = 'Hanfblüten', description = 'Frisch geerntet. Mit Tütchen lassen sie sich abpacken.', weight = 15, stack = 50, size = 'small', bagFirst = true, use = { label = 'Abpacken', external = true } },
+    zip_bag = { label = 'Tütchen', description = 'Kleine Plastiktüten mit Verschluss.', weight = 1, stack = 100, size = 'small' },
     meth_bag = { label = 'Meth', description = 'Blaue Kristalle in einem Tütchen.', weight = 30, stack = 20, size = 'small' },
     coke_brick = { label = 'Koks', description = 'Ein gepresster Block, in Folie und Klebeband gewickelt.', weight = 1000, stack = 5, size = 'large' },
     counterfeit_money = { label = 'Falschgeld', description = 'Ein Bündel gefälschter Scheine. Im Laden fällt das sofort auf.', weight = 100, stack = 10, size = 'small' },

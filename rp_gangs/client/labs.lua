@@ -184,8 +184,10 @@ function Labs.targets(try)
     if current then
         local kind, spots = Config.Kinds[current.kind], current.spots
         try(spots.exit, true, 'Ausgang', function() if current.id == 0 then Labs.leave() else window('labdoor', 'lab:door', current.id) end end)
-        try(spots.start, true, kind.start, function() window('labwork', 'lab:work', 'start') end)
-        try(spots.take, true, kind.take, function() window('labwork', 'lab:work', 'take') end)
+        if not kind.free then
+            try(spots.start, true, kind.start, function() window('labwork', 'lab:work', 'start') end)
+            try(spots.take, true, kind.take, function() window('labwork', 'lab:work', 'take') end)
+        end
         try(spots.stash, true, 'Laborlager', function()
             local ok, err = Core.Await('rp_gangs:lab:stash')
             if not ok then Notice(err) end
