@@ -1,10 +1,10 @@
 # rp_phone
 
-Handy mit Telefon, Nachrichten, Kontakten, Bank und Einstellungen. Andere Skripte können eigene Apps und Dienste (Taxi, Notruf) anmelden. Entscheidungen von Tobias, 31.12.2026.
+Handy mit Telefon, Nachrichten, Kontakten, Bank und Einstellungen. Andere Skripte können eigene Apps und Dienste (Taxi, Notruf) anmelden. Entscheidungen von Tobias, 31.12.2026. Seit 2.0.0 (02.01.2027) mit neuem Aussehen.
 
 ## Einrichten
 
-In der `server.cfg` nach `rp_core` (ab 1.5.0), `rp_inventory` (ab 1.6.0), `rp_bank` (ab 1.2.0) und `rp_voice`: `ensure rp_phone`. Dazu `rp_ui` ab 1.4.0. Die Tabellen `phones`, `phone_contacts`, `phone_messages`, `phone_calls` legt das Skript selbst an.
+In der `server.cfg` nach `rp_core` (ab 1.5.0), `rp_inventory` (ab 1.6.0), `rp_bank` (ab 1.2.0) und `rp_voice`: `ensure rp_phone`. Dazu `rp_ui` ab 1.5.0. Die Tabellen `phones`, `phone_contacts`, `phone_messages`, `phone_calls` legt das Skript selbst an.
 Taste (änderbar): `F1`. Zahlen und Grenzen: `shared/config.lua`.
 
 ## Regeln
@@ -15,6 +15,11 @@ Taste (änderbar): `F1`. Zahlen und Grenzen: `shared/config.lua`.
 - **Bank:** fragt immer nach der PIN der Bankkarte und zeigt das Konto dessen, der das Handy bedient. Fehlversuche zählen wie am Automaten.
 - **Anrufe** klingeln 30 Sekunden und laufen über `rp_voice`. Sie enden bei Tod, Verlassen und wenn das Handy weg ist.
 - **Nachrichten** kommen auch an, wenn der Empfänger nicht im Spiel ist.
+- **Gelesen:** Der Absender sieht "gelesen" unter seiner letzten Nachricht.
+- **Nummer teilen** schickt die eigene Nummer an alle Handys bis 5 Meter (`Config.ShareDistance`). Gespeichert wird sie erst mit einem Klick des anderen. Den Namen wählt der Absender frei.
+- **Mitteilungszentrale:** Klick auf die Zeile ganz oben. Sie merkt sich Hinweise bis zum Abmelden, nichts davon steht in der Datenbank.
+- **Dienste** zeigen nicht, ob gerade jemand im Dienst ist. Das erfährt man erst beim Anruf.
+- Hintergrund, Klingelton, Gehäusefarbe und Größe (80 bis 115 %) gehören zum Handy.
 - Laufen und Fahren geht bei offenem Handy, beim Tippen steht die Figur.
 - In Wohnungen und Laboren (eigene Dimension) geht das Handy auch. Als Standort gilt dort die Haustür (`Core.GetPlace`). Nur in Charakterauswahl und Probefahrt ist es aus.
 - Der Server prüft bei jeder Anfrage, ob der Spieler das Handy bei sich hat und es entsperrt ist.
@@ -55,11 +60,17 @@ exports.rp_phone:RegisterApp({
 })
 ```
 
-- `icon`: Name aus `rp_ui`. `color`: green, blue, sand, teal, grey, red, yellow. Die Seite muss im eigenen `fxmanifest.lua` unter `files` stehen.
+- `icon`: Name aus `rp_ui`. `color`: green, blue, sand, teal, grey, red, yellow, orange, purple, pink. Die Seite muss im eigenen `fxmanifest.lua` unter `files` stehen.
 - Die Seite bindet `ui.css` und `ui.js` aus `rp_ui` ein und zeigt nur ihren Inhalt, Titel und Rahmen kommen vom Handy. `UI.post` geht an das Skript der App. Tippen und Esc meldet `ui.js` von selbst ans Handy.
+- Im Handy lädt `ui.js` dazu `web/app.css` von hier: schwarzer Hintergrund, runde Knöpfe und Felder, feste Schriftgröße. Die App ordnet nur an und nimmt die Farben über die Variablen aus `rp_ui`. Außerhalb des Handys sieht sie normal aus.
+- `Notify` mit der id der App zählt als Zahl an der Kachel, bis die App geöffnet wird.
 - `SendAppMessage(id, action, data)`: kommt in der offenen App mit `UI.on(action, ...)` an.
 - Lokales Event `rp_phone:client:close`: legt das Handy weg.
 - `RemoveApp(id)`: zum Beispiel bei Dienstende. Beim Stoppen des Skripts verschwindet die App von selbst, nach einem Neustart von `rp_phone` neu anmelden (Event `onClientResourceStart`).
 - Apps hat jeder, der ein Handy öffnet. Rechte prüft das Skript der App auf dem Server.
+
+## Aufbau der Oberfläche
+
+`web/core.js` (Zustand, Seitenwechsel, Bausteine), `web/apps.js` (die Apps), `web/main.js` (Startbildschirm, Sperre, Anrufe, Hinweise, Mitteilungen), `web/icons.js` (Symbole), `web/sound.js` (Töne, im Browser erzeugt), `web/app.css` (Aussehen für Apps aus anderen Skripten). Die Hintergründe sind selbst gezeichnet, Quelle: `tests/rp_phone/wallpapers`.
 
 Tests: `tests/rp_phone`.

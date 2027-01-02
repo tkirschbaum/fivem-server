@@ -50,4 +50,4 @@ Nie `color-scheme` setzen: Der Hintergrund würde im Spiel undurchsichtig.
 
 Beispiele: `rp_characters` (Liste, Formular), `rp_appearance` (Reiter, Regler), `rp_hud` (Balken).
 
-Seiten, die als App im Handy laufen (`rp_phone`), melden Tippen und Esc über `ui.js` von selbst.
+Seiten, die als App im Handy laufen (`rp_phone`), melden Tippen und Esc über `ui.js` von selbst und bekommen das Aussehen des Handys (Klasse `in-phone`, `rp_phone/web/app.css`).

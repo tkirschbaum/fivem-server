@@ -53,6 +53,14 @@ call = ok(A(1, 'dial', { number = n2 }), '2') A(2, 'hangup') eq(last('rp_phone:c
 A(1, 'settings', { hideNumber = true }) A(1, 'dial', { number = n2 }) FX.run(50) eq(last('rp_phone:client:call', 2).number, nil, 'unterdrückt') A(1, 'hangup') FX.run(100) eq(A(2, 'calls')[1].number, nil, 'auch in der Liste') A(1, 'settings', { hideNumber = false })
 A(1, 'dial', { number = n2 }) FX.run(20) A(2, 'accept', { id = last('rp_phone:client:call', 2).id }) leave(1) eq(last('rp_phone:client:call', 2).state, 'ended', 'Verbindungsabbruch') eq(X('rp_voice', 'GetCall', 2), false, 'Ton weg') join(1) play(1) FX.run(1000) ok(A(1, 'open'), 'auf')
 A(1, 'clearCalls') eq(#A(1, 'calls'), 0, 'geleert') ok(#A(2, 'calls') > 0, 'nur bei mir')
+-- Favoriten, Gelesen, Nummer teilen
+A(1, 'open') A(2, 'open') local contact = A(1, 'refresh').contacts[1] eq(contact.favorite, false, 'kein Favorit') d = ok(A(1, 'favorite', { id = contact.id, favorite = true }), 'Favorit') for _, c in ipairs(d) do eq(c.favorite, c.id == contact.id, 'nur dieser') end err('Favorit Unsinn', 'invalid_data', A(1, 'favorite', { id = contact.id, favorite = 1 })) A(2, 'favorite', { id = contact.id, favorite = false }) eq(A(1, 'refresh').contacts[1].favorite, true, 'fremde Kontakte bleiben')
+FX.run(1000) clear() ok(A(2, 'send', { to = n1, text = 'Gelesen?' }), 'senden') eq(last('rp_phone:client:read', 2), nil, 'noch nicht') ok(A(1, 'thread', { partner = n2 }), 'öffnen') got = last('rp_phone:client:read', 2) eq(got.phone, n2, 'an dieses Handy') eq(got.partner, n1, 'gelesen von') clear() A(1, 'thread', { partner = n2 }) eq(last('rp_phone:client:read', 2), nil, 'nur beim ersten Mal')
+do local V = {} local function vector3(x, y, z) return setmetatable({ x = x, y = y, z = z }, V) end
+V.__sub = function(a, b) return vector3(a.x - b.x, a.y - b.y, a.z - b.z) end V.__len = function(a) return math.sqrt(a.x ^ 2 + a.y ^ 2 + a.z ^ 2) end
+local old = rawget(T, 'GetEntityCoords') T.GetEntityCoords = function(ped) return FX.players[ped - 100].coords end
+local p = FX.players local a, b, c = p[1].coords, p[2].coords, p[3].coords p[1].coords = vector3(10.0, 10.0, 10.0) p[2].coords = vector3(13.0, 10.0, 10.0) p[3].coords = vector3(40.0, 10.0, 10.0) clear()
+err('ohne Name', 'invalid_name', A(1, 'share', { name = ' ' })) eq(ok(A(1, 'share', { name = 'Jan' }), 'teilen').count, 1, 'einer nah') got = last('rp_phone:client:shared', 2) eq(got.number, n1, 'Nummer') eq(got.name, 'Jan', 'Name') eq(last('rp_phone:client:shared', 3), nil, 'zu weit') err('zu schnell', 'too_fast', A(1, 'share', { name = 'Jan' })) p[2].coords = vector3(90.0, 10.0, 10.0) FX.run(3100) err('allein', 'nobody_near', A(1, 'share', { name = 'Jan' })) p[1].coords, p[2].coords, p[3].coords = a, b, c T.GetEntityCoords = old end
 -- Dienste
 local agents = { 2, 3 } local heard = {} T.AddEventHandler('rp_phone:server:serviceMessage', function(num, data) heard = { num, data } end)
 ok(X('rp_phone', 'RegisterService', 911, { label = 'Notruf' }), 'Dienst') err('niemand', 'nobody_there', A(1, 'dial', { number = 911 })) ok(X('rp_phone', 'SetServiceAgents', 911, agents), 'im Dienst') A(1, 'settings', { hideNumber = true }) call = ok(A(1, 'dial', { number = 911 }), 'Notruf') FX.run(50)
@@ -84,6 +92,6 @@ for i = 2, 5 do ok(ex('AddItem', 1, 'phone', 1), 'Handy') FX.run(300) local new 
 -- Benutzen im Inventar
 clear() local v1 = view(3) ok(act(3, 'use', { from = P('pockets', find(v1, 'pockets', 'phone')) }), 'benutzen') eq(last('rp_phone:client:open', 3), phoneItem(3).id, 'öffnet dieses Handy')
 -- Tod: Handy bleibt. Einstellungen
-for _, bad in ipairs { { wallpaper = 9 }, { volume = 'x' }, { silent = 1 }, { hack = true }, { hack = 1 } } do err('Einstellung', 'invalid_data', A(3, 'settings', bad)) end A(3, 'open') ok(A(3, 'settings', { wallpaper = 3.0, silent = true }), 'ok') FX.players[3].health = 0 err('tot', 'not_now', A(3, 'open')) FX.players[3].health = 200
+for _, bad in ipairs { { wallpaper = 10 }, { ringtone = 7 }, { size = 79 }, { size = 116 }, { case = 6 }, { volume = 'x' }, { silent = 1 }, { hack = true }, { hack = 1 } } do err('Einstellung', 'invalid_data', A(3, 'settings', bad)) end A(3, 'open') ok(A(3, 'settings', { wallpaper = 3.0, silent = true }), 'ok') FX.players[3].health = 0 err('tot', 'not_now', A(3, 'open')) FX.players[3].health = 200
 eq(FX.errors or 0, 0, 'keine Fehler')
 print('OK Telefon ' .. pass)

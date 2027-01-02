@@ -37,7 +37,7 @@ AddEventHandler('rp_core:server:moneyChanged', function(src, account, _, delta, 
         for number in pairs(Phones.held[src] or {}) do
             local phone = Phones.get(number)
             if phone and character and phone.characterId == character.id then
-                TriggerClientEvent('rp_phone:client:notify', src, { app = 'bank', settings = phone.settings, title = 'Bank', money = int(delta) })
+                TriggerClientEvent('rp_phone:client:notify', src, { phone = number, app = 'bank', settings = phone.settings, title = 'Bank', money = int(delta) })
                 return
             end
         end

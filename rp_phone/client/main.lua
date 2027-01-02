@@ -42,6 +42,22 @@ local function guard()
     end)
 end
 
+-- Ort und Wetter für den Startbildschirm
+local WEATHER = {
+    EXTRASUNNY = 'clear', CLEAR = 'clear', NEUTRAL = 'clear', CLOUDS = 'clouds', OVERCAST = 'clouds', SMOG = 'fog', FOGGY = 'fog', RAIN = 'rain', CLEARING = 'rain', THUNDER = 'thunder',
+    HALLOWEEN = 'thunder', SNOW = 'snow', SNOWLIGHT = 'snow', BLIZZARD = 'snow', XMAS = 'snow',
+}
+local kinds = {}
+for name, kind in pairs(WEATHER) do kinds[joaat(name) & 0xffffffff] = kind end
+
+local function sendWorld()
+    local coords, hour = GetEntityCoords(PlayerPedId()), GetClockHours()
+    local place = GetLabelText(GetNameOfZone(coords.x, coords.y, coords.z))
+    SendNUIMessage({ action = 'world', data = {
+        place = place ~= 'NULL' and place or 'San Andreas', weather = kinds[GetPrevWeatherTypeHashName() & 0xffffffff] or 'clear', night = hour >= 21 or hour < 6,
+    } })
+end
+
 local function hide()
     if not shown then return end
     shown, typing = false, false
@@ -67,11 +83,18 @@ local function show(item)
     shown = true
     SetNuiFocus(true, true)
     setTyping(false)
+    sendWorld()
     SendNUIMessage({ action = 'open', data = data })
     optional('rp_hud', function(hud) hud:SetCornerHidden(true) end)
     optional('rp_inventory', function(inventory) inventory:SetWeaponsBlocked(true) end)
     guard()
     updateHand()
+    CreateThread(function()
+        while shown do
+            Wait(15000)
+            if shown then sendWorld() end
+        end
+    end)
 end
 
 RegisterCommand('handy', function() if shown then hide() else show() end end, false)
@@ -147,6 +170,8 @@ end)
 
 RegisterNetEvent('rp_phone:client:message', function(data) SendNUIMessage({ action = 'message', data = data }) end)
 RegisterNetEvent('rp_phone:client:notify', function(data) SendNUIMessage({ action = 'notify', data = data }) end)
+RegisterNetEvent('rp_phone:client:shared', function(data) SendNUIMessage({ action = 'shared', data = data }) end) -- Nummer aus der Nähe
+RegisterNetEvent('rp_phone:client:read', function(data) SendNUIMessage({ action = 'read', data = data }) end)     -- Nachricht gelesen
 
 -- Spieler -----------------------------------------------------------------------------
 

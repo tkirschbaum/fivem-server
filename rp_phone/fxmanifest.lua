@@ -4,13 +4,13 @@ lua54 'yes'
 
 name 'rp_phone'
 description 'Handy mit Anrufen, Nachrichten, Kontakten, Bank und Schnittstelle für weitere Apps'
-version '1.2.0'
+version '2.0.0'
 
 dependencies {
     '/onesync',
     'oxmysql',
     'rp_core',
-    'rp_ui', -- ab 1.4.0
+    'rp_ui', -- ab 1.5.0
     'rp_characters',
     'rp_inventory', -- ab 1.6.0
     'rp_bank', -- ab 1.2.0
@@ -44,8 +44,11 @@ ui_page 'web/index.html'
 files {
     'web/index.html',
     'web/style.css',
+    'web/app.css',
+    'web/icons.js',
     'web/sound.js',
     'web/core.js',
     'web/apps.js',
     'web/main.js',
+    'web/wallpapers/*.webp',
 }
