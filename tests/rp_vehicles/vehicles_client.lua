@@ -20,7 +20,7 @@ local N = { Wait = function(ms) coroutine.yield(ms) end, CreateThread = function
   GetNthClosestVehicleNodeWithHeading = function(_, _, _, i) return true, vector3(i, 0, 0), 90.0 end, GetControlInstructionalButton = function() return 't_E' end, SetNewWaypoint = function() S.way = true end, AddBlipForCoord = function() S.blips = (S.blips or 0) + 1 return S.blips end, }
 local env env = setmetatable({}, { __index = function(_, k) if N[k] then return N[k] end if _G[k] ~= nil then return _G[k] end if k:match('^[A-Z]%u*%l+%u') then return function() end end end })
 env.json = { encode = require 'cjson'.encode }
-env.exports = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return function() end end }) end })
+env.exports = setmetatable({}, { __call = function() end, __index = function() return setmetatable({}, { __index = function() return function() end end }) end })
 env.Core = { IsCharacterLoaded = function() return true end, Await = function(n, ...) S.await = { n, ... } add(n) N.Wait(20) local a = S.answers[n] if a then return table.unpack(a) end return true end }
 for _, f in ipairs { 'shared/config', 'shared/catalog', 'client/world', 'client/drive', 'client/menu', 'client/interact' } do local s = io.open('../rp_vehicles/' .. f .. '.lua'):read('a'):gsub('`([^`]*)`', '"%1"') assert(load(s, f, 't', env))() end
 local function fire(n, ...) for _, f in ipairs(assert(H[n], n)) do go(f, ...) end end
