@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_inventory'
 description 'Inventar: Taschen, Rucksack, Waffen, Kleidung und Bargeld als Items'
-version '1.15.1'
+version '1.16.1'
 
 dependencies {
     'oxmysql',

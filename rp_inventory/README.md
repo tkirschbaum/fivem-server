@@ -45,7 +45,8 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank.
 | `RemoveItems(src, {{name, anzahl}, ...})` | true, alles oder nichts, ohne Hinweis am Bildschirm; Angezogenes zählt nicht |
 | `RemoveItemById(src, id)` | true |
 | `SetItemMeta(src, id, werte)` | ändert Merkmale eines Items |
-| `OpenStash(src, id, {label, slots, maxWeight, coords, reach})` * | öffnet ein dauerhaftes Lager (Kofferraum, Schrank) neben dem Inventar. Gewicht in Gramm. Ob der Spieler das darf, prüft das aufrufende Skript. |
+| `OpenStash(src, id, {label, slots, maxWeight, coords, reach, deny})` * | öffnet ein dauerhaftes Lager (Kofferraum, Schrank) neben dem Inventar. Gewicht in Gramm. `deny = {'cash'}`: diese Items darf er nur hineinlegen. Ob der Spieler das darf, prüft das aufrufende Skript. |
+| `GetStashContents(id)` * | `{ name = anzahl }`, auch in Taschen darin |
 | `CloseInventory(src)` | true |
 | `GetOpenStash(src)` | id des gerade offenen Lagers oder false |
 | `ShowDocument(src, name)` | Ausweis, Führerschein oder Waffenschein allen direkt daneben zeigen. Fehler: `item_gone, not_usable, restrained, dead` |
@@ -58,7 +59,7 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank.
 Kauf: erst `CanCarry`, dann `Core.RemoveMoney`, dann `AddItem`; schlägt `AddItem` fehl, Geld zurückgeben.
 Merkmale (`meta`): Waffen `serial`, `ammo`; Weste `armour`; Kleidung `body, style, texture`, Oberteil dazu `arms` und `undershirt`. Ausweis und Führerschein `name, birthdate, gender, number`. Bankkarte `card, account, name`, ausgestellt nur von `rp_bank`. Paket `tour, stop`, vergeben nur von `rp_jobs`. Handy `number, device`, vergeben nur von `rp_phone`. Waffenschein `name, birthdate, gender, number, character`, ausgestellt nur von `rp_shops`.
 
-Server-Events: `rp_inventory:server:loaded` (src), `rp_inventory:server:changed` (src), `rp_inventory:server:used` (src, name), `rp_inventory:server:use` (src, {id, name, meta}): Item mit `use.external` soll geöffnet werden, z. B. das Handy.
+Server-Events: `rp_inventory:server:stashChanged` (src, id, `{ name = unterschied }`) nach jedem Hineinlegen oder Herausnehmen, `rp_inventory:server:loaded` (src), `rp_inventory:server:changed` (src), `rp_inventory:server:used` (src, name), `rp_inventory:server:use` (src, {id, name, meta}): Item mit `use.external` soll geöffnet werden, z. B. das Handy.
 
 Fehlercodes stehen mit Text in `web/app.js` (`MESSAGES`), dazu `unknown_item, invalid_count, not_enough, needs_meta, database_error`.
 

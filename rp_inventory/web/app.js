@@ -7,6 +7,7 @@ const MESSAGES = {
     no_bag: 'Dafür brauchst du einen Rucksack oder eine Dufflebag mit freiem Platz.',
     too_long: 'Langwaffen passen nur in eine Dufflebag.',
     one_handgun: 'In die Hosentaschen passt nur eine Handfeuerwaffe.',
+    not_allowed: 'Dein Rang darf das hier nicht herausnehmen.',
     hands_full: 'Du trägst schon etwas in den Händen.',
     only_hands: 'Das trägst du in den Händen, es passt in keine Tasche.',
     no_bag_in_bag: 'Eine Tasche passt nicht in eine Tasche. Du kannst nur eine tragen.',

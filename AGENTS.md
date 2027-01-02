@@ -51,9 +51,10 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed` |
 | `gnd_mechanics` | Gebäude der Werkstatt (fremdes Modell, `stream/` liegt nur auf dem Server) | |
 | `rp_mechanic` | Werkstatt: Mechaniker als Beruf, Tuning und Reparatur; ohne Mechaniker im Dienst macht man es selbst | `GlobalState.rpMechanics` |
+| `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Handy-App. Gebiete und Labore folgen | `GetFaction` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
-Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Fraktionen. Was davon wer baut, sprechen die beiden ab.
+Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Gebiete und Labore der Fraktionen (baut Claude in `rp_gangs`). Was davon wer baut, sprechen die beiden ab.
 
 ## Aufbau eines neuen Skripts
 
