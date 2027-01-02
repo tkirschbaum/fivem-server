@@ -64,7 +64,7 @@ end
 
 -- Was im Weed-Labor sonst noch herumsteht, wird einzeln ausgeblendet. Selbst Aufgestelltes bleibt.
 local KEEP = { 'cctv', 'clothstrip', 'table', 'bench', 'laptop', 'meatwash', 'light', 'lamp' }
-local hidden, flats = {}, {}
+local hidden, flats, solid = {}, {}, {}
 local function sweep()
     if not current or current.kind ~= 'weed' then return end
     for _, object in ipairs(GetGamePool('CObject')) do
@@ -88,10 +88,14 @@ local function floor()
         for y = -24, 24, 2 do
             local px, py = center.x + x, center.y + y
             local ray = StartExpensiveSynchronousShapeTestLosProbe(px, py, center.z + 1.5, px, py, center.z - 2.5, 17, PlayerPedId(), 7)
-            local _, hit, _, _, entity = GetShapeTestResult(ray)
+            local _, hit, at, _, material, entity = GetShapeTestResultIncludingMaterial(ray)
             if (hit == 1 or hit == true) and entity ~= 0 then
-                local model = GetEntityModel(entity)
-                if model ~= 0 and not flats[model] then
+                -- Die Halle selbst hat kein abfragbares Modell, GTA wirft dann einen Fehler
+                local ok, model = pcall(GetEntityModel, entity)
+                if not ok or model == 0 then
+                    local key = ('Material %s, Höhe %.1f'):format(material, at.z)
+                    solid[key] = (solid[key] or 0) + 1
+                elseif not flats[model] then
                     local low, high = GetModelDimensions(model)
                     local size = high - low
                     local flat = size.z < 0.8 and math.max(size.x, size.y) < 14.0 and math.max(size.x, size.y) > 1.0
@@ -119,12 +123,7 @@ RegisterCommand('laborteile', function()
     table.sort(lines)
     print('Teile: ' .. table.concat(lines, ', '))
     for _, flat in pairs(flats) do print(('Boden: %s, %.1f x %.1f x %.1f m%s'):format(flat.name, flat.size.x, flat.size.y, flat.size.z, flat.hide and ', ausgeblendet' or '')) end
-    local ok, buildings = pcall(GetGamePool, 'CBuilding')
-    local names = {}
-    for _, building in ipairs(ok and buildings or {}) do
-        if #(GetEntityCoords(building) - GetEntityCoords(PlayerPedId())) < 40.0 then names[GetEntityArchetypeName(building) or '?'] = true end
-    end
-    for name in pairs(names) do print('Fest: ' .. name) end
+    for name, n in pairs(solid) do print(('Halle: %dx %s'):format(n, name)) end
     for _, sets in ipairs({ FIXED[current.kind], CLEAR[current.kind] }) do
         for _, name in ipairs(sets) do if IsInteriorEntitySetActive(current.interior, name) then print('Gruppe an: ' .. name) end end
     end
@@ -148,7 +147,7 @@ local function leaveRoom()
         local center = Config.Kinds[current.kind].center
         for model, flat in pairs(flats) do if flat.hide then RemoveModelHide(center.x, center.y, center.z, 45.0, model, false) end end
     end
-    current, shown, hidden, flats = nil, {}, {}, {}
+    current, shown, hidden, flats, solid = nil, {}, {}, {}, {}
 end
 
 -- Der Server hat ihn schon in die Dimension gesetzt. Fehlt der Raum, geht es zurück.
