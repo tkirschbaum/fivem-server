@@ -30,7 +30,7 @@ end
 
 -- Einrichtung je Art. Welche Teile es gibt, legt GTA fest.
 local FIXED = {
-    weed = { 'weed_upgrade_equip', 'weed_security_upgrade', 'weed_set_up', 'weed_drying', 'weed_chairs', 'weed_production' },
+    weed = { 'weed_upgrade_equip', 'weed_security_upgrade' }, -- nur Licht und Lüftung, der Boden bleibt frei
     meth = { 'meth_lab_upgrade', 'meth_lab_setup', 'meth_lab_security_high' },
     coke = { 'set_up', 'equipment_upgrade', 'coke_press_upgrade', 'production_upgrade', 'table_equipment_upgrade', 'security_high' },
     money = { 'counterfeit_security', 'money_cutter', 'counterfeit_setup', 'special_chairs', 'dryera_off', 'dryerb_off' },
@@ -41,7 +41,7 @@ local ACTIVE = { meth = { 'meth_lab_production' }, coke = { 'coke_cut_04', 'coke
 local IDLE = { money = { 'counterfeit_upgrade_equip_no_prod' } }
 -- Das blendet GTA von sich aus ein oder es passt nicht zu unserer Einrichtung: beim Betreten erst alles aus
 local CLEAR = {
-    weed = { 'weed_standard_equip', 'weed_low_security' },
+    weed = { 'weed_standard_equip', 'weed_low_security', 'weed_set_up', 'weed_drying', 'weed_chairs', 'weed_production' },
     meth = { 'meth_lab_basic', 'meth_lab_empty', 'meth_lab_production' },
     coke = { 'security_low', 'equipment_basic', 'production_basic', 'table_equipment', 'coke_press_basic', 'coke_cut_01', 'coke_cut_02', 'coke_cut_03', 'coke_cut_04', 'coke_cut_05' },
     money = { 'counterfeit_low_security', 'counterfeit_standard_equip', 'counterfeit_standard_equip_no_prod', 'counterfeit_upgrade_equip', 'counterfeit_upgrade_equip_no_prod' },
@@ -57,25 +57,51 @@ local shown = {}
 local function wanted()
     local sets, kind, active = {}, current.kind, false
     for _, name in ipairs(FIXED[kind]) do sets[name] = true end
-    local passed = (GetGameTimer() - current.at) / 1000
-    for _, slot in ipairs(current.slots) do
-        if not slot.free then
-            active = true
-            if kind == 'weed' then -- jeder Ansatz lässt zwei Beete wachsen
-                local part = math.max(0, slot.left - passed) / (Config.Kinds.weed.minutes * 60)
-                local stage = part <= 0 and 3 or part < 0.5 and 2 or 1
-                for _, bed in ipairs({ slot.slot, slot.slot + Config.Lab.slots }) do
-                    local letter = string.char(96 + bed)
-                    sets[('weed_growth%s_stage%d'):format(letter, stage)] = true
-                    sets[('weed_hose%s'):format(letter)] = true
-                    sets[('light_growth%s_stage23_upgrade'):format(letter)] = true
+    for _, slot in ipairs(current.slots) do active = active or not slot.free end
+    for _, name in ipairs((active and ACTIVE or IDLE)[kind] or {}) do sets[name] = true end
+    return sets
+end
+
+-- Was im Weed-Labor trotzdem noch herumsteht: einzelne Teile am Boden ausblenden. Selbst aufgestelltes bleibt.
+local JUNK = { 'hose', 'weed_lrg', 'weed_med', 'weed_01_small', 'weed_bucket', 'weed_plantpot', 'weed_fan_floor', 'wheelbarrow', 'wheelbarow' }
+local hidden = {}
+local function sweep()
+    if not current or current.kind ~= 'weed' then return end
+    for _, object in ipairs(GetGamePool('CObject')) do
+        if not hidden[object] and not NetworkGetEntityIsNetworked(object) and GetInteriorFromEntity(object) == current.interior and GetEntityPopulationType(object) ~= 7 then
+            local name = (GetEntityArchetypeName(object) or ''):lower()
+            for _, part in ipairs(JUNK) do
+                if name:find(part, 1, true) then
+                    SetEntityVisible(object, false, false)
+                    SetEntityCollision(object, false, false)
+                    hidden[object] = true
+                    break
                 end
             end
         end
     end
-    for _, name in ipairs((active and ACTIVE or IDLE)[kind] or {}) do sets[name] = true end
-    return sets
 end
+
+-- Zum Nachsehen für Admins: schreibt in die F8-Konsole, woraus der Raum besteht
+RegisterCommand('laborteile', function()
+    if not current then return end
+    local count, lines = {}, {}
+    for _, object in ipairs(GetGamePool('CObject')) do
+        if GetInteriorFromEntity(object) == current.interior then
+            local name = GetEntityArchetypeName(object) or '?'
+            count[name] = (count[name] or 0) + 1
+        end
+    end
+    for name, n in pairs(count) do lines[#lines + 1] = ('%dx %s'):format(n, name) end
+    table.sort(lines)
+    print('Teile: ' .. table.concat(lines, ', '))
+    for _, sets in ipairs({ FIXED[current.kind], CLEAR[current.kind] }) do
+        for _, name in ipairs(sets) do if IsInteriorEntitySetActive(current.interior, name) then print('Gruppe an: ' .. name) end end
+    end
+    local free = 0
+    for _, slot in ipairs(current.slots) do if slot.free then free = free + 1 end end
+    print(('Freie Plätze: %d von %d'):format(free, #current.slots))
+end, false)
 
 local function dress()
     if not current or current.interior == 0 then return end
@@ -88,7 +114,7 @@ end
 
 local function leaveRoom()
     if current then for name in pairs(shown) do DeactivateInteriorEntitySet(current.interior, name) end end
-    current, shown = nil, {}
+    current, shown, hidden = nil, {}, {}
 end
 
 -- Der Server hat ihn schon in die Dimension gesetzt. Fehlt der Raum, geht es zurück.
@@ -110,6 +136,7 @@ local function arrive(data)
         dress()
         move(exit)
         Wait(700)
+        sweep()
         if GetEntityCoords(PlayerPedId()).z > exit.z - 2.5 then return end
     end
     leaveRoom()
@@ -151,7 +178,7 @@ CreateThread(function()
         Wait(5000)
         if current and not Labs.moving then
             local center = Config.Kinds[current.kind].center
-            if #(GetEntityCoords(PlayerPedId()) - vector3(center.x, center.y, center.z)) > 90.0 then leaveRoom() else dress() end -- Pflanzen wachsen weiter
+            if #(GetEntityCoords(PlayerPedId()) - vector3(center.x, center.y, center.z)) > 90.0 then leaveRoom() else sweep() end
         end
     end
 end)
