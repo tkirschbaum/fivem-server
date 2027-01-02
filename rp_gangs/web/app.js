@@ -1,7 +1,7 @@
 // Gemeinsames, dazu die kleinen Fenster: Spinde und Einladung
 const $ = (id) => document.getElementById(id);
 const { el } = UI;
-let config = { rights: [], places: [], colors: [], maxRanks: 8 };
+let config = { rights: [], places: [], colors: [], labs: [], maxRanks: 8, war: {} };
 
 const MESSAGES = {
     busy: 'Einen Moment noch.', timeout: 'Der Server antwortet nicht. Versuche es gleich noch einmal.', not_now: 'Das geht gerade nicht.', too_far: 'Du bist zu weit weg.',
@@ -13,6 +13,10 @@ const MESSAGES = {
     has_faction: 'Diese Person gehört schon zu einer Fraktion.', faction_full: 'Die Fraktion ist voll.', faction_name: 'Gib der Fraktion einen Namen mit 3 bis 24 Zeichen.',
     faction_color: 'Such eine Farbe aus.', name_taken: 'Diesen Namen gibt es schon.', faction_gone: 'Diese Fraktion gibt es nicht mehr.', player_gone: 'Mit dieser ID ist gerade niemand im Spiel.',
     locked: 'Der Spind ist abgeschlossen.', no_lockpick: 'Du hast keinen Dietrich dabei.', slipped: 'Abgerutscht. Der Dietrich hat gehalten.', pick_broke: 'Abgerutscht. Der Dietrich ist abgebrochen.',
+    area_gone: 'Dieses Gebiet gibt es nicht mehr.', area_free: 'Das Gebiet ist frei. Fahrt hin und nehmt es über das Rad (Alt) ein.', own_area: 'Das gehört euch schon.',
+    announce_time: 'Diese Uhrzeit geht nicht mehr.', area_attacked: 'Um dieses Gebiet wird heute schon gekämpft.', area_protected: 'Dieses Gebiet hat noch Schutz.',
+    time_taken: 'Zu dieser Zeit kämpft ihr oder die Besitzer schon woanders. Wählt eine andere.', already_attacking: 'Ihr habt heute schon einen Angriff vor euch.', too_many_areas: 'Mehr Gebiete kann eine Fraktion nicht halten.',
+    area_name: 'Gib dem Gebiet einen Namen mit 3 bis 30 Zeichen.', area_income: 'Gib die Einnahmen als Zahl bis 100.000 an.', area_points: 'Die Grenze braucht 3 bis 40 Ecken und darf sich nicht kreuzen.',
     already_open: 'Das Schloss ist schon kaputt.', not_broken: 'Das Schloss ist in Ordnung.', insufficient_funds: 'Du hast nicht genug Bargeld dabei.',
 };
 const message = (code) => MESSAGES[code] || 'Das hat nicht geklappt. Versuche es gleich noch einmal.';
@@ -115,6 +119,21 @@ function drawOffer() {
 
 UI.on('lockers', (data) => { small = { kind: 'lockers', data }; drawLockers(); });
 UI.on('offer', (data) => { small = { kind: 'offer', data }; drawOffer(); });
+// Stand während eines Kampfes
+let fightTimer = null;
+UI.on('fight', (fight) => {
+    clearInterval(fightTimer);
+    $('fight').hidden = !fight;
+    if (!fight) return;
+    const until = performance.now() + fight.left * 1000, time = el('strong', { class: 'ui-number' });
+    const tick = () => { const left = Math.max(0, Math.round((until - performance.now()) / 1000)); time.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; };
+    tick();
+    fightTimer = setInterval(tick, 500);
+    const note = !fight.inside ? 'Du bist nicht im Gebiet.' : fight.need ? `Es müssen ${fight.need} von euch zugleich hier sein.` : null;
+    $('fight').replaceChildren(el('div', { class: 'fight__top' }, el('span', {}, `${fight.attack ? 'Angriff auf' : 'Verteidigt'} ${fight.name}`), time),
+        el('div', { class: 'fight__bar', role: 'img', 'aria-label': `Ihr habt ${Math.round(fight.share * 100)} Prozent` }, el('i', { style: `width:${fight.share * 100}%` })),
+        el('div', { class: 'fight__top' }, el('span', {}, `Ihr: ${fight.we}`), el('span', {}, `Gegner: ${fight.they}`)), ...[note && el('p', { class: 'ui-muted' }, note)].filter(Boolean));
+});
 UI.on('hint', (hint) => {
     $('hint').hidden = !hint;
     if (hint) $('hint').replaceChildren(el('span', { class: 'key' }, hint.key), hint.text);

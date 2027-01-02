@@ -5,7 +5,7 @@ const Panel = (() => {
     const PAGES = {
         desk: [['dashboard', 'Überblick', 'keypad'], ['members', 'Mitglieder', 'contacts'], ['money', 'Finanzen', 'cash'], ['settings', 'Einstellungen', 'settings']],
         control: [['territories', 'Territorien', 'pin'], ['labs', 'Labore', 'drop']],
-        admin: [['admin', 'Fraktionen', 'shield']],
+        admin: [['admin', 'Fraktionen', 'shield'], ['areas', 'Gebiete', 'pin']],
     };
     const can = (right) => state.view.me.rights[right] === true;
     const field = (label, control, hint) => el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, label), control, hint && el('span', { class: 'ui-hint' }, hint));
@@ -54,6 +54,7 @@ const Panel = (() => {
         return [
             faction.message && section('Nachricht vom Chef', el('p', { class: 'ui-notice message' }, faction.message)),
             el('div', { class: 'numbers' }, number('Online', `${members.filter((member) => member.online).length} von ${members.length}`), number('Chef', boss ? boss.name : 'Niemand'),
+                number('Gebiete', `${state.view.areas} von ${state.view.maxAreas}`),
                 me.rights.cash ? number('Geld im Lager', UI.money(state.view.cash ?? 0)) : number('Dein Rang', me.label)),
             section('Zuletzt passiert', activity()),
         ];
@@ -81,14 +82,64 @@ const Panel = (() => {
         ];
     }
 
+    const FREE = '#9ba2ae';
+    const labNames = (ids) => list(ids).map((id) => config.labs.find((lab) => lab.id === id)?.label || id).join(', ') || 'Keine';
+    const shapes = (chosen) => list(state.view.areas).map((area) => ({ ...area, color: area.owner ? hexOf(area.owner.color) : FREE, chosen: area.id === chosen }));
+    const choose = (id) => { Object.assign(state, { selected: id, sure: null, error: null, done: null }); draw(); };
+    const facts = (entries) => el('dl', { class: 'ui-facts' }, entries.filter(Boolean).map(([key, value]) => el('div', {}, el('dt', {}, key), el('dd', {}, value))));
+
+    function areaDetail(area) {
+        const { faction, times } = state.view, { war } = config, own = area.owner?.id === faction.id, planned = list(state.view.attacks).find((entry) => entry.area === area.id);
+        let action = null;
+        if (planned) action = el('p', { class: 'ui-notice' }, planned.attack ? (planned.with ? `Ihr greift heute um ${planned.time} Uhr an.` : 'Ihr nehmt das Gebiet gerade ein.') : `${planned.with} greift heute um ${planned.time} Uhr an.`);
+        else if (!area.owner) action = el('p', { class: 'ui-muted' }, `Zum Einnehmen zwischen ${war.fight[0]} und ${war.fight[1]} Uhr mit mindestens ${war.attackers} Leuten hinfahren und im Rad (Alt) „Gebiet einnehmen“ wählen.`);
+        else if (!own && !can('war')) action = el('p', { class: 'ui-muted' }, 'Dein Rang darf keine Angriffe ankündigen.');
+        else if (!own && !list(times).length) action = el('p', { class: 'ui-muted' }, `Angriffe kündigt man zwischen ${war.announce[0]} und ${war.announce[1]} Uhr an.`);
+        else if (!own) action = section('Heute angreifen um', el('div', { class: 'times' }, list(times).map((time) => button(state.sure === time ? 'Sicher?' : time, () => {
+            if (state.sure !== time) { state.sure = time; return draw(); }
+            act('attack', area.id, time, 'Angekündigt. Die Besitzer wissen Bescheid.');
+        }, state.sure === time ? 'ui-btn--confirm' : '', { 'data-id': `time-${time}` }))));
+        return [button('Alle Gebiete', () => choose(null), '', { 'data-id': 'all' }),
+            section(area.name, facts([['Gehört', area.owner ? area.owner.name : 'Niemandem'], ['Bringt am Tag', UI.money(area.income)], ['Labore', labNames(area.labs)], area.protected && ['Schutz bis', area.protected]])), ...notices(state), action];
+    }
+
     function territories() {
-        const { faction } = state.view, color = hexOf(faction.color);
+        const { faction } = state.view, areas = list(state.view.areas), chosen = areas.find((area) => area.id === state.selected);
         const places = config.places.filter((place) => faction.places[place.kind]).map((place) => ({ ...faction.places[place.kind], label: place.label }));
+        const entry = (area) => item(`a-${area.id}`, false, () => { choose(area.id); GameMap.show(area.points); }, dot(area.owner?.color), text(area.name, area.owner ? area.owner.name : 'Frei'));
+        const own = areas.filter((area) => area.owner?.id === faction.id), others = areas.filter((area) => area.owner?.id !== faction.id);
         return [
-            GameMap.create(state.map, places.length ? [{ ...places[places.length - 1], label: faction.name, color }] : []),
-            el('aside', { class: 'map-side' }, section('Gebiete', el('p', { class: 'ui-muted' }, 'Noch hat niemand ein Gebiet.')),
-                section('Eure Orte', rows(places.map((place) => item(`g-${place.label}`, false, () => GameMap.centre(place.x, place.y), text(place.label))), 'Eure Orte richtet ein Admin ein.'))),
+            GameMap.create(state.map, { marks: places.length ? [{ ...places[places.length - 1], label: faction.name, color: hexOf(faction.color) }] : [], areas: shapes(state.selected), onpick: (area) => choose(area?.id) }),
+            el('aside', { class: 'map-side' }, ...(chosen ? areaDetail(chosen) : [...notices(state), section('Eure Gebiete', rows(own.map(entry), 'Ihr habt noch keins.')), section('Andere Gebiete', rows(others.map(entry), 'Es gibt keine weiteren.'))]).filter(Boolean)),
         ];
+    }
+
+    // Gebiete in der Verwaltung
+    function pickArea(area) {
+        Object.assign(state, { sure: null, error: null, done: null, form: area ? { id: area.id, name: area.name, income: String(area.income), labs: Object.fromEntries(list(area.labs).map((id) => [id, true])), points: area.points.map((point) => [...point]), owner: area.owner ? area.owner.id : false } : { name: '', income: '', labs: {}, points: [], owner: false } });
+        draw();
+    }
+    function areas() {
+        const { form } = state, back = () => { Object.assign(state, { form: null, error: null, done: null, sure: null }); draw(); };
+        if (!form) {
+            return [GameMap.create(state.map, { areas: shapes(), onpick: (area) => area && pickArea(area) }), el('aside', { class: 'map-side' }, ...notices(state).filter(Boolean),
+                section('Gebiete', el('div', { class: 'ui-list' }, list(state.view.areas).map((area) => item(`a-${area.id}`, false, () => { pickArea(area); GameMap.show(area.points); }, dot(area.owner?.color), text(area.name, area.owner ? area.owner.name : 'Frei'))),
+                    el('button', { class: 'ui-item ui-item--add', type: 'button', 'data-id': 'new-area', onclick: () => pickArea(null) }, UI.icon('plus'), 'Neues Gebiet'))))];
+        }
+        const rest = shapes().filter((area) => area.id !== form.id), current = { name: '', points: form.points, color: '#ffffff', chosen: true };
+        const owner = (id, label, color) => el('button', { class: 'check', type: 'button', 'data-id': `own-${id}`, 'aria-pressed': String(form.owner === id), onclick: () => { form.owner = id; draw(); } }, color && dot(color), label);
+        return [GameMap.create(state.map, { areas: [...rest, current], edit: { points: form.points, onchange: draw } }), el('aside', { class: 'map-side' }, ...[
+            ...notices(state),
+            el('p', { class: 'ui-muted' }, 'Klick auf die Karte, um Ecken zu setzen. Vorhandene Ecken kannst du ziehen.'),
+            el('div', { class: 'pair' }, button('Letzte Ecke weg', () => { form.points.pop(); draw(); }, '', { 'data-id': 'undo', disabled: !form.points.length }), button('Alle weg', () => { form.points.length = 0; draw(); }, '', { 'data-id': 'clear', disabled: !form.points.length })),
+            field('Name', el('input', { class: 'ui-input', 'data-id': 'name', maxlength: 30, value: form.name, oninput: (event) => { form.name = event.target.value; } })),
+            field('Schwarzgeld am Tag', el('input', { class: 'ui-input', 'data-id': 'income', inputmode: 'numeric', maxlength: 6, value: form.income, oninput: (event) => { event.target.value = event.target.value.replace(/\D/g, ''); form.income = event.target.value; } })),
+            section('Erlaubte Labore', el('div', { class: 'rows' }, config.labs.map((lab) => el('button', { class: 'check', type: 'button', 'data-id': `l-${lab.id}`, 'aria-pressed': String(form.labs[lab.id] === true), onclick: () => { form.labs[lab.id] = !form.labs[lab.id]; draw(); } }, UI.icon('check'), lab.label)))),
+            section('Gehört', el('div', { class: 'rows' }, owner(false, 'Niemandem'), factions().map((faction) => owner(faction.id, faction.name, faction.color)))),
+            button('Gebiet speichern', async () => { if (await act('admin:area', { id: form.id, name: form.name, income: Number(form.income), labs: form.labs, points: form.points, owner: form.owner }, null, 'Gespeichert.') !== null) { state.form = null; draw(); } }, 'ui-btn--confirm', { 'data-id': 'save' }),
+            button('Zurück', back, '', { 'data-id': 'back' }),
+            form.id && danger('drop', 'Gebiet löschen', 'Wirklich löschen', async () => { if (await act('admin:area:delete', form.id, null, 'Gelöscht.') !== null) { state.form = null; draw(); } }),
+        ].filter(Boolean))];
     }
 
     async function loadLog(tab) {
@@ -110,7 +161,7 @@ const Panel = (() => {
         return [
             tabs.length > 1 && el('div', { class: 'ui-segment' }, tabs.map(([key, label]) => el('button', { type: 'button', 'data-id': `t-${key}`, 'aria-pressed': String(state.tab === key), onclick: () => loadLog(key) }, label))),
             ...notices(state),
-            state.tab === 'money' && state.log && el('div', { class: 'number' }, el('span', { class: 'ui-muted' }, 'Im Lager'), el('strong', {}, UI.money(state.log.cash ?? 0))),
+            state.tab === 'money' && state.log && el('div', { class: 'numbers' }, [['Bargeld', state.log.cash], ['Schwarzgeld', state.log.dirty]].map(([label, value]) => el('div', { class: 'number' }, el('span', { class: 'ui-muted' }, label), el('strong', {}, UI.money(value ?? 0))))),
             state.tab === 'book' && el('input', { class: 'ui-input', 'data-id': 'search', placeholder: 'Name oder Gegenstand', 'aria-label': 'Lagerbuch durchsuchen', value: state.search || '', oninput: (event) => { state.search = event.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => state && loadLog('book'), 300); } }),
             state.log && section(state.tab === 'money' ? 'Ein- und Auszahlungen' : 'Wer hat was hineingelegt oder genommen', rows(entries.map((entry) => row(entry.money ? entry.name : `${entry.name}: ${entry.label}`, entry.day, amount(entry))), 'Keine Einträge.')),
         ];
@@ -188,17 +239,17 @@ const Panel = (() => {
 
     // Fenster ------------------------------------------------------------------------------------------------
 
-    const CONTENT = { dashboard, members, territories, money, labs, settings, admin };
+    const CONTENT = { dashboard, members, territories, money, labs, settings, admin, areas };
     function draw() {
         if (!state) return;
         const { view, page } = state, { faction } = view;
         const nav = ([key, label, icon]) => el('button', { class: 'ui-item', type: 'button', 'data-id': `nav-${key}`, 'aria-pressed': String(key === page), onclick: () => go(key) }, UI.icon(icon), label);
-        const pages = PAGES[state.mode], content = CONTENT[page]().flat().filter(Boolean);
-        swap($('panel'), '.page',
+        const onMap = page === 'territories' || page === 'areas', pages = PAGES[state.mode], content = CONTENT[page]().flat().filter(Boolean);
+        swap($('panel'), onMap ? '.map-side' : '.page',
             faction ? header(faction.name, `Dein Rang: ${view.me.label}`, dot(faction.color)) : header('Fraktionen', 'Verwaltung'),
             el('div', { class: 'main' }, pages.length > 1 && el('nav', { class: 'nav' }, pages.map(nav)),
-                el('div', { class: `page ${page === 'territories' ? 'page--map' : ''}` }, content)));
-        if (page === 'territories') GameMap.draw();
+                el('div', { class: `page ${onMap ? 'page--map' : ''}` }, content)));
+        if (onMap) GameMap.draw();
     }
 
     UI.on('panel', ({ mode, map, view }) => {

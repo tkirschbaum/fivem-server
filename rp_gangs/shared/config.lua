@@ -10,7 +10,7 @@ Config.OfferSeconds = 60        -- so lange gilt eine Einladung
 Config.LogDays = 30             -- danach verschwinden Einträge aus Lagerbuch und Aktivitäten
 
 Config.Stash = { slots = 80, maxWeight = 500000 }   -- Gewicht in Gramm
-Config.Money = { 'cash' }       -- diese Items zählen als Geld im Lager
+Config.Money = { 'cash', 'dirty_money' } -- diese Items zählen als Geld im Lager
 
 -- Persönliche Spinde
 Config.Locker = {
@@ -38,6 +38,7 @@ Config.Rights = {
     { id = 'logs', label = 'Lagerbuch lesen' },
     { id = 'invite', label = 'Leute aufnehmen' },
     { id = 'members', label = 'Ränge vergeben und Leute rauswerfen' },
+    { id = 'war', label = 'Gebiete angreifen und einnehmen' },
 }
 
 -- Ränge einer neuen Fraktion, von unten nach oben. Der oberste ist der Chef.
@@ -45,7 +46,7 @@ Config.Ranks = {
     { label = 'Anwärter', rights = {} },
     { label = 'Mitglied', rights = { 'stash' } },
     { label = 'Vertrauter', rights = { 'stash', 'logs', 'invite' } },
-    { label = 'Rechte Hand', rights = { 'stash', 'cash', 'logs', 'invite', 'members' } },
+    { label = 'Rechte Hand', rights = { 'stash', 'cash', 'logs', 'invite', 'members', 'war' } },
     { label = 'Chef', rights = {} },
 }
 
@@ -60,6 +61,28 @@ Config.Colors = {
     { id = 'turquoise', label = 'Türkis', hex = '#2fb5ac' },
     { id = 'white', label = 'Weiß', hex = '#d9dde4' },
     { id = 'brown', label = 'Braun', hex = '#9a6a3f' },
+}
+
+-- Gebiete. Uhrzeiten nach der Uhr des Servers, volle Stunden.
+Config.War = {
+    announce = { 14, 18 },      -- in dieser Zeit kündigt man Angriffe an
+    fight = { 18, 23 },         -- in dieser Zeit wird gekämpft
+    step = 30,                  -- Abstand der wählbaren Uhrzeiten, Minuten
+    prepare = 60,               -- so viel Zeit haben die Besitzer mindestens, Minuten
+    minutes = 15,               -- so lange dauert ein Kampf
+    attackers = 3,              -- so viele müssen zugleich im Gebiet sein, damit es zählt
+    maxAreas = 5,               -- höchstens so viele Gebiete je Fraktion
+    protectDays = 2,            -- Ruhe nach einem Kampf
+    idleDays = 3,               -- ohne Mitglied im Gebiet wird es nach so vielen Tagen frei
+    presence = 5,               -- so viele Minuten am Tag muss jemand da sein, dann kommt das Geld
+    item = 'dirty_money',       -- damit zahlt ein Gebiet
+}
+Config.Labs = {
+    { id = 'weed', label = 'Weed' },
+    { id = 'meth', label = 'Meth' },
+    { id = 'coke', label = 'Koks' },
+    { id = 'money', label = 'Falschgeld' },
+    { id = 'papers', label = 'Gefälschte Dokumente' },
 }
 
 -- Handy-App für Mitglieder: wer ist da, Gruppenchat unter Decknamen

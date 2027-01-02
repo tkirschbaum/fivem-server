@@ -59,6 +59,7 @@ let waiting = false;
 let drag = null;
 let openedAt = 0;
 
+const isMoney = (name) => name === 'cash' || name === 'dirty_money';
 const defOf = (name) => config.items[name] || { label: 'Unbekannt', description: 'Dieses Item gibt es nicht mehr.' };
 const kilo = (grams) => `${(grams / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: grams < 100 && grams > 0 ? 2 : 1 })} kg`;
 
@@ -74,7 +75,7 @@ function toast(text, { item, error } = {}) {
 UI.on('notice', ({ code, item, count, text, error }) => {
     if (text) return toast(text, { error }); // fertiger Text aus einem anderen Skript
     const label = item && defOf(item).label;
-    const what = item === 'cash' ? UI.money(count) : count > 1 ? `${count}x ${label}` : label;
+    const what = isMoney(item) ? UI.money(count) : count > 1 ? `${count}x ${label}` : label;
     if (code === 'received') toast(`${what} erhalten`, { item });
     else if (code === 'given') toast(`${what} übergeben`, { item });
     else if (code === 'removed') toast(`${what} abgegeben`, { item });
@@ -121,7 +122,7 @@ function select(next) {
 
 // Plätze ---------------------------------------------------------------------------
 
-const countText = (item) => (item.meta?.plate ? item.meta.plate : item.name === 'cash' ? UI.money(item.count) : (item.count > 1 ? `${item.count}x` : ''));
+const countText = (item) => (item.meta?.plate ? item.meta.plate : isMoney(item.name) ? UI.money(item.count) : (item.count > 1 ? `${item.count}x` : ''));
 
 function slotNode(zone, slot, item, extra = {}) {
     const isSelected = item && selected && selected.id === item.id && zone !== 'quick';
@@ -132,7 +133,7 @@ function slotNode(zone, slot, item, extra = {}) {
         'aria-label': item ? `${def.label}${countText(item) && `, ${countText(item)}`}` : 'Freier Platz', title: item ? def.label : null,
     }, extra.number && el('span', { class: 'slot__number' }, extra.number),
     item && ItemIcons.get(item.name),
-    item && !extra.number && zone !== 'equip' && el('span', { class: `slot__count${item.name === 'cash' || item.meta?.plate ? ' slot__count--wide' : ''}` }, countText(item)),
+    item && !extra.number && zone !== 'equip' && el('span', { class: `slot__count${isMoney(item.name) || item.meta?.plate ? ' slot__count--wide' : ''}` }, countText(item)),
     item && zone === 'other' && state.inner && state.inner.id === item.id && el('span', { class: 'slot__open' }, 'offen'),
     item && !extra.number && state.hand === item.id && el('span', { class: 'slot__hand' }));
     if (item) node.entry = { zone, item, quick: extra.number };

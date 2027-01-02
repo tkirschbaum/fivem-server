@@ -18,6 +18,7 @@ function online() {
     return [
         el('div', { class: 'head' }, el('i', { class: 'dot', style: `background:${COLORS[data.color] || '#999'}` }), data.name),
         data.message && el('p', { class: 'ui-notice message' }, data.message),
+        ...list(data.attacks).map((entry) => el('p', { class: 'ui-notice ui-notice--error' }, entry.attack ? (entry.with ? `${entry.time} Uhr: Ihr greift ${entry.name} an.` : `Ihr nehmt gerade ${entry.name} ein.`) : `${entry.time} Uhr: ${entry.with} greift ${entry.name} an.`)),
         el('p', { class: 'ui-muted' }, `${list(data.online).length} von ${data.size} sind da`),
         el('div', { class: 'people' }, list(data.online).map((person) => el('div', { class: 'person' }, el('i'), el('span', { class: 'ui-item__text' },
             el('span', { class: 'ui-item__title' }, person.me ? `${person.name} (Du)` : person.name), el('span', { class: 'ui-item__sub' }, person.rank))))),

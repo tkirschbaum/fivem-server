@@ -20,7 +20,7 @@ Do.read('admin', 'admin:list', function()
     local list = {}
     for _, faction in pairs(Factions.list) do list[#list + 1] = view(faction) end
     table.sort(list, function(a, b) return a.name < b.name end)
-    return { factions = list }
+    return { factions = list, areas = Areas.view() }
 end)
 
 -- data = { id oder nil, name, color }
@@ -82,6 +82,8 @@ end)
 Do.change('admin', 'admin:dissolve', function(src, _, id)
     local faction = pick(id)
     if not faction then return false, 'faction_gone' end
+    War.cancel(function(attack) return attack.attacker == faction.id or attack.defender == faction.id end)
+    for _, area in pairs(Areas.list) do if area.owner == faction.id and not Areas.setOwner(area, nil) then return false, 'database_error' end end
     local ok, err = Factions.dissolve(faction)
     if not ok then return false, err end
     local _, admin = CharacterId(src)

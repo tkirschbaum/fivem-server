@@ -5,6 +5,9 @@ local MESSAGES = {
     busy = 'Einen Moment noch.', timeout = 'Der Server antwortet nicht. Versuche es gleich noch einmal.', not_loaded = 'Das wird noch geladen.', not_now = 'Das geht gerade nicht.',
     too_far = 'Du bist zu weit weg.', no_right = 'Das darf dein Rang nicht.', no_faction = 'Du gehörst zu keiner Fraktion.', database_error = 'Das hat nicht geklappt. Versuche es gleich noch einmal.',
     nobody_near = 'Die Person ist nicht mehr neben dir.', has_faction = 'Diese Person gehört schon zu einer Fraktion.', faction_full = 'Eure Fraktion ist voll.',
+    no_free_area = 'Hier ist kein freies Gebiet.', fight_time = ('Gebiete nimmt man zwischen %d und %d Uhr ein.'):format(Config.War.fight[1], Config.War.fight[2]), too_few = ('Dafür müssen mindestens %d von euch hier sein.'):format(Config.War.attackers),
+    area_protected = 'Hier herrscht gerade Ruhe. Versucht es an einem anderen Tag.', area_attacked = 'Um dieses Gebiet wird schon gekämpft.', time_taken = 'Ihr kämpft gerade schon woanders.',
+    already_attacking = 'Ihr habt heute schon einen Angriff vor euch.', too_many_areas = ('Mehr als %d Gebiete könnt ihr nicht halten.'):format(Config.War.maxAreas),
 }
 function Notice(text, isError) TriggerEvent('rp_inventory:client:notice', { text = MESSAGES[text] or text, error = isError ~= false }) end
 
@@ -46,11 +49,11 @@ end
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
 for _, name in ipairs({ 'desk', 'control', 'log', 'answer', 'leave', 'member:rank', 'member:remove', 'rank:save', 'rank:up', 'rank:delete', 'settings', 'lockers', 'locker:open', 'locker:repair', 'locker:pick', 'locker:picked',
-    'admin:list', 'admin:save', 'admin:place', 'admin:boss', 'admin:dissolve' }) do ALLOWED[name] = true end
+    'admin:list', 'admin:save', 'admin:place', 'admin:boss', 'admin:dissolve', 'admin:area', 'admin:area:delete', 'attack' }) do ALLOWED[name] = true end
 
 RegisterNUICallback('ready', function(_, cb)
     uiReady = true
-    cb({ ok = true, data = { rights = Config.Rights, places = Config.Places, colors = Config.Colors, maxRanks = Config.MaxRanks } })
+    cb({ ok = true, data = { rights = Config.Rights, places = Config.Places, colors = Config.Colors, maxRanks = Config.MaxRanks, labs = Config.Labs, war = Config.War } })
 end)
 RegisterNUICallback('close', function(_, cb) cb({ ok = true }) HideWindow() end)
 RegisterNUICallback('ask', function(data, cb)
@@ -98,6 +101,7 @@ end)
 RegisterNetEvent('rp_core:client:characterUnloaded', function()
     playing = false
     HideWindow()
+    Fight.clear()
     State = { lockers = {} }
     Places.changed()
     PhoneApp.changed()
@@ -118,6 +122,7 @@ end)
 AddEventHandler('onResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end
     HideWindow()
+    Fight.clear()
     State = { lockers = {} }
     Places.changed()
 end)

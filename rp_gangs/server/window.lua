@@ -35,7 +35,7 @@ local function cashOf(faction)
     if not contents then return nil, err end
     local total = 0
     for _, item in ipairs(Config.Money) do total = total + (contents[item] or 0) end
-    return total
+    return total, contents[Config.War.item] or 0
 end
 
 local function own(faction, id)
@@ -51,14 +51,17 @@ Do.read('member', 'desk', function(src, id, faction)
     return {
         me = me, faction = { id = faction.id, name = faction.name, color = faction.color, message = faction.message },
         members = memberList(faction, id), ranks = rankList(faction), activity = activity(faction, 15),
-        cash = me.rights.cash and cashOf(faction) or nil,
+        cash = me.rights.cash and (cashOf(faction)) or nil, areas = Areas.count(faction), maxAreas = Config.War.maxAreas,
     }
 end)
 
 Do.read('member', 'control', function(src, id, faction)
     local ok, err = Factions.at(src, faction, 'control')
     if not ok then return false, err end
-    return { me = own(faction, id), faction = { id = faction.id, name = faction.name, color = faction.color, places = faction.places } }
+    return {
+        me = own(faction, id), faction = { id = faction.id, name = faction.name, color = faction.color, places = faction.places },
+        areas = Areas.view(), attacks = War.lines(faction), times = War.times(),
+    }
 end)
 
 -- what: 'money' Geld im Lager, 'book' ganzes Lagerbuch. search: Name der Person oder des Items
@@ -91,7 +94,7 @@ Do.read('member', 'log', function(src, _, faction, member, what, search)
         for _, item in ipairs(Config.Money) do if row.item == item then row.money = true end end
     end
     if what ~= 'money' then return { rows = rows } end
-    local cash, err = cashOf(faction)
-    if not cash then return false, err end
-    return { rows = rows, cash = cash }
+    local cash, dirty = cashOf(faction)
+    if not cash then return false, dirty end
+    return { rows = rows, cash = cash - dirty, dirty = dirty }
 end)
