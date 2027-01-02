@@ -120,15 +120,14 @@ withPerson('identify', true, function(_, target) return Records.view(CharacterId
 withPerson('license', false, function(src, target)
     if not exports.rp_jobs:HasRight(src, 'license') then return false, 'rank_locked' end
     if GetResourceState('rp_shops') ~= 'started' then return false, 'not_now' end
-    if exports.rp_shops:HasWeaponLicense(target) then return false, 'has_license' end
-    return exports.rp_shops:GiveWeaponLicense(target)
+    return Registry.giveLicense(src, target)
 end)
 
 -- Strafen ------------------------------------------------------------------------------------
 
 local function reasonOf(text)
     text = tostring(text or ''):gsub('%c', ' '):gsub('^%s+', ''):gsub('%s+$', '')
-    return #text >= 3 and #text <= 75 and text or nil
+    return #text >= 3 and #text <= 200 and text or nil
 end
 
 withPerson('jail', true, function(src, target, _, data)
@@ -179,7 +178,7 @@ Do.on('police', 'vehicle:check', function(src, _, _, netId)
         local tickets = Tickets.of(vehicle.characterId)
         wanted = tickets and #tickets.wanted > 0
     end
-    return { plate = vehicle.plate, label = vehicle.label, owner = owner, wanted = wanted, locked = vehicle.locked == true, service = vehicle.service ~= nil and vehicle.service ~= false, fees = Config.ImpoundFees }
+    return { plate = vehicle.plate, label = vehicle.label, owner = owner, wanted = wanted, reason = Registry.wantedReason(vehicle.id), locked = vehicle.locked == true, service = vehicle.service ~= nil and vehicle.service ~= false, fees = Config.ImpoundFees }
 end)
 
 Do.on('police', 'vehicle:unlock', function(src, _, _, netId)

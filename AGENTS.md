@@ -48,7 +48,7 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_jobs` | Berufe, Ränge, Lohn, Firmenkasse, Chefbüro; Paketbote, Müll, Taxi, Trucker | `RegisterJob`, `HasRight`, `GetOnDuty` |
 | `rp_wheel` | Das Rad (Alt) für alle Spieler: Person, Fahrzeug, Ich, Job | `Register` für eigene Kategorien, `SetBlocked` |
 | `rp_injuries` | Verletzungen nach Körperteil und ihre Behandlung | `GetInjuries`, `IsBleeding`, `AddInjury`, `Heal` |
-| `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed` |
+| `rp_emergency` | Polizei (Polizeicomputer, Strafkatalog, Beweismittel, Fahndung, Autobahnschilder) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed`, `IsLicenseRevoked` |
 | `gnd_mechanics` | Gebäude der Werkstatt (fremdes Modell, `stream/` liegt nur auf dem Server) | |
 | `rp_mechanic` | Werkstatt: Mechaniker als Beruf, Tuning und Reparatur; ohne Mechaniker im Dienst macht man es selbst | `GlobalState.rpMechanics` |
 | `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Handy-App, Gebiete mit Angriffen. Labore folgen | `GetFaction` |

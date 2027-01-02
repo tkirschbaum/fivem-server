@@ -76,7 +76,7 @@ end)
 Do.on('duty', 'mdt:ticket:print', function(src, dept, job, data)
     data = type(data) == 'table' and data or {}
     local person, amount, days = math.tointeger(tonumber(data.person)), math.tointeger(tonumber(data.amount)), math.tointeger(tonumber(data.days))
-    local reason, note = Trim(tostring(data.reason or ''):gsub('%c', ' '), 75), Trim(data.note, 300)
+    local reason, note = Trim(tostring(data.reason or ''):gsub('%c', ' '), 200), Trim(data.note, 300)
     if not person or not Records.names({ [person] = true })[person] then return false, 'ticket_person' end
     if #reason < 3 then return false, 'invalid_reason' end
     if not amount or amount < 1 or amount > dept.bill.max then return false, 'invalid_amount' end
@@ -151,7 +151,7 @@ end
 
 -- Fahndung -----------------------------------------------------------------------------------------------
 
-Do.on('police', 'mdt:wanted', function()
+function Tickets.wanted()
     local ok, rows = DB.run('query', [[SELECT c.id, CONCAT(c.firstname, ' ', c.lastname) AS name, DATE_FORMAT(c.birthdate, '%Y-%m-%d') AS birthdate, w.reason FROM (
         SELECT character_id, reason, created_at AS since FROM police_wanted
         UNION ALL SELECT t.character_id, CONCAT('Strafzettel Nr. ', t.id, ' nicht bezahlt, ', t.amount, ' $'), t.due_at FROM police_tickets t WHERE t.job = 'police' AND ]] .. OVERDUE .. [[
@@ -165,8 +165,9 @@ Do.on('police', 'mdt:wanted', function()
         end
         table.insert(byId[row.id].reasons, row.reason)
     end
-    return list
-end)
+    return Registry.addWanted(list)
+end
+Do.on('police', 'mdt:wanted', function() return Tickets.wanted() end)
 
 function Tickets.tell(text) for _, other in ipairs(exports.rp_jobs:GetOnDuty('police')) do Notice(other, text, true) end end
 

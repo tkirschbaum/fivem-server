@@ -152,20 +152,27 @@ function recordNodes(record) {
     ];
 }
 
+// Mehrere Delikte auf einmal: Gründe und Werte zusammenzählen
+const sumOf = (offences, key, max) => Math.min(max, offences.reduce((sum, o) => sum + (o[key] || 0), 0));
+const joined = (offences) => { let all = offences.map((o) => o.label).join(', '); while (new TextEncoder().encode(all).length > 195) all = `${all.slice(0, -2).trimEnd()}…`; return all; };
+const matches = (offence, value) => `${offence.law || ''} ${offence.label} ${offence.group || ''}`.toLowerCase().includes(value.trim().toLowerCase());
+
 function penaltyNodes() {
-    const offences = list(data.offences).filter((o) => o.minutes);
-    const pick = (label, minutes) => { form = { ...form, offence: label, reason: label === REASON ? '' : label, minutes: minutes || '' }; error = null; render(); };
+    const offences = list(data.offences).filter((o) => o.minutes), chosen = list(form.chosen), own = form.own;
+    const set = (values) => { form = { ...form, ...values }; error = null; render(); };
+    const toggle = (o) => { const next = chosen.includes(o) ? chosen.filter((x) => x !== o) : [...chosen, o]; set({ chosen: next, reason: joined(next), minutes: sumOf(next, 'minutes', 60) || '' }); };
     const finish = async (name, value, message) => { if (await personAct(name, value, message) !== null) { form = {}; render(); } };
+    const item = (o) => el('button', { class: 'ui-item', type: 'button', 'data-id': `o-${o.label}`, 'aria-pressed': String(chosen.includes(o)), onclick: () => toggle(o) }, text(o.label, `${o.law ? `${o.law}, ` : ''}${o.minutes} Min. Haft`));
+    const hits = offences.filter((o) => !chosen.includes(o) && matches(o, form.find || ''));
     return [
-        section('Grund', el('div', { class: 'ui-list' }, [...offences.map((o) => [o.label, `${o.minutes} Min. Haft`, o.minutes]), [REASON, 'Zeit selbst festlegen', 0]]
-            .filter(([label]) => !form.offence || form.offence === label)
-            .map(([label, info, minutes]) => el('button', { class: 'ui-item', type: 'button', 'data-id': `o-${label}`, 'aria-pressed': String(form.offence === label), onclick: () => (form.offence ? pick(null, 0) : pick(label, minutes)) },
-                text(label === REASON ? 'Anderer Grund' : label, form.offence ? 'Klicken, um etwas anderes zu wählen' : info))))),
-        form.offence === REASON && input('reason', 'Grund', { maxlength: 60 }),
-        form.offence && el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, 'Haft in Minuten'), input('minutes', 'Minuten', { inputmode: 'numeric', maxlength: 2 })),
+        section('Grund', own ? input('reason', 'Grund', { maxlength: 60 }) : el('div', { class: 'ui-list' }, chosen.map(item)),
+            !own && el('input', { class: 'ui-input', 'data-id': 'find', placeholder: 'Delikt suchen', 'aria-label': 'Delikt suchen', value: form.find || '', oninput: (event) => set({ find: event.target.value }) }),
+            !own && el('div', { class: 'ui-list law-list' }, hits.length ? hits.map(item) : empty('Kein Delikt gefunden.')),
+            !chosen.length && button(own ? 'Aus dem Katalog wählen' : 'Anderer Grund', () => set({ own: !own, reason: '', minutes: '' }), '', { 'data-id': 'own' })),
+        (own || chosen.length > 0) && el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, 'Haft in Minuten'), input('minutes', 'Minuten', { inputmode: 'numeric', maxlength: 2 })),
         ...notices(),
-        form.offence && button('Einsperren', () => finish('jail', { minutes: Number(form.minutes), reason: form.reason }, 'Die Person sitzt jetzt in Haft.'), 'ui-btn--danger', { 'data-id': 'jail', disabled: !view.cuffed || !view.atStation || view.jailed }),
-        form.offence && !view.jailed && (!view.cuffed || !view.atStation) && el('p', { class: 'ui-muted note' }, 'Einsperren geht nur an der Wache und mit Handschellen.'),
+        (own || chosen.length > 0) && button('Einsperren', () => finish('jail', { minutes: Number(form.minutes), reason: form.reason }, 'Die Person sitzt jetzt in Haft.'), 'ui-btn--danger', { 'data-id': 'jail', disabled: !view.cuffed || !view.atStation || view.jailed }),
+        view && !view.jailed && (!view.cuffed || !view.atStation) && el('p', { class: 'ui-muted note' }, 'Einsperren geht nur an der Wache und mit Handschellen.'),
         back(),
     ];
 }
@@ -183,7 +190,7 @@ function searchNodes() {
 function pageBody() {
     if (sub === 'search') return searchNodes();
     if (sub === 'record') return [...recordNodes(extra), back()];
-    if (sub === 'vehicle') return [facts([['Kennzeichen', view.plate], ['Fahrzeug', view.label || 'Unbekannt'], ['Halter', view.unknown ? 'Nicht gemeldet' : view.owner], view.wanted && ['Fahndung', 'Der Halter wird gesucht'], !view.unknown && ['Schloss', view.locked ? 'Abgeschlossen' : 'Offen']].filter(Boolean)), back()];
+    if (sub === 'vehicle') return [facts([['Kennzeichen', view.plate], ['Fahrzeug', view.label || 'Unbekannt'], ['Halter', view.unknown ? 'Nicht gemeldet' : view.owner], view.wanted && ['Fahndung', 'Der Halter wird gesucht'], view.reason && ['Gesuchtes Fahrzeug', view.reason], !view.unknown && ['Schloss', view.locked ? 'Abgeschlossen' : 'Offen']].filter(Boolean)), back()];
     return penaltyNodes();
 }
 
@@ -230,7 +237,7 @@ function render() {
     const node = $('window');
     const scroll = node.querySelector('.ui-body')?.scrollTop || 0;
     const same = node.dataset.page === `${tab}${sub}`;
-    const active = document.activeElement?.dataset?.id;
+    const active = document.activeElement?.dataset?.id, caret = document.activeElement?.selectionStart;
     const body = kind === 'locker' ? lockerBody() : pageBody();
     node.replaceChildren(...[
         el('header', { class: 'ui-header' }, el('div', { class: 'ui-heading' }, el('h1', { class: 'ui-title' }, data.label), el('p', { class: 'ui-subtitle' }, subtitle())),
@@ -244,6 +251,7 @@ function render() {
     if (active) {
         const field = [...node.querySelectorAll('[data-id]')].find((entry) => entry.dataset.id === active);
         field?.focus({ preventScroll: true });
+        if (field?.matches('input') && caret != null) field.setSelectionRange(caret, caret);
     }
 }
 

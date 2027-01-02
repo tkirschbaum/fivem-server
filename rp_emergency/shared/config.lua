@@ -94,24 +94,7 @@ Config.Reach = 3.5              -- so nah muss man an einer Person stehen
 Config.RestockMinutes = 5       -- so oft gibt es dasselbe Stück Ausrüstung
 Config.VehicleIdleMinutes = 60  -- danach verschwindet ein herrenloser Dienstwagen
 
--- Strafen: Vorschläge, der Polizist darf Betrag und Zeit ändern
-Config.Offences = {
-    { label = 'Falsch geparkt', fine = 75, minutes = 0 },
-    { label = 'Zu schnell gefahren', fine = 200, minutes = 0 },
-    { label = 'Rote Ampel missachtet', fine = 150, minutes = 0 },
-    { label = 'Gefährliche Fahrweise', fine = 600, minutes = 5 },
-    { label = 'Fahrerflucht', fine = 1000, minutes = 8 },
-    { label = 'Flucht vor der Polizei', fine = 1200, minutes = 10 },
-    { label = 'Beleidigung', fine = 250, minutes = 0 },
-    { label = 'Widerstand', fine = 500, minutes = 5 },
-    { label = 'Körperverletzung', fine = 1000, minutes = 10 },
-    { label = 'Diebstahl', fine = 800, minutes = 8 },
-    { label = 'Autodiebstahl', fine = 1500, minutes = 12 },
-    { label = 'Waffe ohne Waffenschein', fine = 2000, minutes = 15 },
-    { label = 'Raubüberfall', fine = 3500, minutes = 25 },
-    { label = 'Versuchter Mord', fine = 5000, minutes = 35 },
-    { label = 'Mord', fine = 8000, minutes = 50 },
-}
+-- Der Strafkatalog steht in shared/laws.lua.
 
 -- Rechnungen des Rettungsdienstes: Vorschläge, der Medic darf den Betrag ändern
 Config.Treatments = {
@@ -124,6 +107,25 @@ Config.ImpoundFees = { 250, 500, 1000 }
 
 -- Karte im Polizeicomputer: die sechs Kacheln der Spielkarte, left und top = Ecke links oben in der Welt
 Config.Map = { left = -4140.0, top = 8400.0, tile = 4500.0, columns = 2, rows = 3, dict = 'minimap_%d_%d' } -- Zeile, Spalte
+
+-- Digitale Schilder über der Autobahn. x, y = ungefährer Ort, das Spiel sucht dort die nächste Autobahnspur in Richtung h (0 Norden, 90 Westen).
+-- Je Ort zwei Schilder: eins in Richtung h (names[1]) und eins für die Gegenrichtung (names[2]).
+Config.Signs = {
+    distance = 300.0,           -- ab hier wird ein Schild gezeichnet
+    places = {
+        { id = 'senora_mitte', label = 'Senora Fwy, Sandy Shores', x = 2871.8, y = 3540.6, z = 53.1, h = 326.0, names = { 'Richtung Norden', 'Richtung Süden' } },
+        { id = 'senora_nord', label = 'Senora Fwy, Paleto Bay', x = 1701.0, y = 6395.0, z = 32.0, h = 245.0, names = { 'Richtung Osten', 'Richtung Westen' } },
+        { id = 'palomino', label = 'Palomino Fwy, Tataviam', x = 2442.2, y = -134.6, z = 88.8, h = 344.0, names = { 'Richtung Norden', 'Richtung Süden' } },
+        { id = 'palomino_sued', label = 'Palomino Fwy, El Burro Heights', x = 1584.9, y = -993.5, z = 59.4, h = 280.0, names = { 'Richtung Osten', 'Richtung Westen' } },
+        { id = 'ls_fwy', label = 'Los Santos Fwy, Vinewood', x = 981.0, y = 407.4, z = 92.2, h = 324.0, names = { 'Richtung Norden', 'Richtung Süden' } },
+        { id = 'olympic', label = 'Olympic Fwy, Innenstadt', x = 250.0, y = -510.0, z = 34.0, h = 270.0, names = { 'Richtung Osten', 'Richtung Westen' } },
+        { id = 'del_perro', label = 'Del Perro Fwy, Del Perro', x = -1250.0, y = -640.0, z = 26.0, h = 270.0, names = { 'Richtung Osten', 'Richtung Westen' } },
+        { id = 'la_puerta', label = 'La Puerta Fwy, La Puerta', x = -430.0, y = -1300.0, z = 30.0, h = 0.0, names = { 'Richtung Norden', 'Richtung Süden' } },
+    },
+    symbols = { none = true, warn = true, closed = true, ['30'] = true, ['60'] = true, ['80'] = true, ['100'] = true },
+    lines = 3, letters = 18,    -- so viel passt auf ein Schild
+}
+Config.PanicSeconds = 180       -- so lange sehen die Kollegen den Standort nach dem Panikknopf
 
 Config.Jail = {
     reach = 60.0,               -- so nah muss man an der Wache sein, um jemanden einzusperren

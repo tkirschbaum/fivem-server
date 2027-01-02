@@ -1,8 +1,8 @@
-# rp_emergency 1.10.0
+# rp_emergency 1.12.0
 
 Polizei und Rettungsdienst in einem Skript. Beide teilen sich Dienst, Spind, Dienstwagen und Notrufe. Ränge, Lohn, Kasse und Chefbüro kommen aus `rp_jobs`.
 
-Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.15.0, rp_vehicles 1.4.0, rp_shops 1.4.0, rp_jobs 1.3.0, rp_bank 1.3.0, rp_wheel. In der server.cfg steht `ensure rp_emergency` nach `ensure rp_jobs` und `ensure rp_wheel`. Die Tabellen `police_records`, `police_jail`, `police_reports`, `police_report_people`, `police_tickets`, `police_payments`, `police_wanted` und `medic_entries` legt das Skript selbst an.
+Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.21.0, rp_vehicles 1.4.0, rp_shops 1.6.1, rp_jobs 1.3.0, rp_bank 1.3.0, rp_wheel. In der server.cfg steht `ensure rp_emergency` nach `ensure rp_jobs` und `ensure rp_wheel`. Die Tabellen `police_records`, `police_jail`, `police_reports`, `police_report_people`, `police_tickets`, `police_payments`, `police_wanted`, `police_wanted_vehicles`, `police_licenses`, `police_notes`, `police_evidence`, `police_evidence_log`, `police_report_evidence`, `police_signs` und `medic_entries` legt das Skript selbst an.
 
 ## Einstellen
 - Erster Chef: `/job <SpielerID> police 5` oder `/job <SpielerID> medic 5` (Admin). Danach stellt der Chef im Chefbüro selbst ein, der andere muss zustimmen.
@@ -17,6 +17,13 @@ Braucht rp_core 1.2.0, rp_characters 1.3.0, rp_inventory 1.15.0, rp_vehicles 1.4
 
 ## Polizeicomputer (MDT)
 Über das Rad, überall im Dienst.
+- **Übersicht:** Funk (Nachrichten an alle im Dienst, bleiben bis zum Neustart), neueste Berichte, Fahndungen, Kollegen mit Ort und Stand, Notrufe. Oben sucht ein Feld in Personen, Kennzeichen, Beweisnummern und Berichten.
+- **Panikknopf:** oben im Fenster und im Rad, auch beim Rettungsdienst. Alle Polizisten und Medics im Dienst sehen 3 Minuten lang den wandernden Standort (`Config.PanicSeconds`). Noch einmal drücken beendet es.
+- **Fahrzeugakte:** Halter, Standort, Notizen und Fahndung nach dem Fahrzeug. Beim Prüfen am Auto steht die Fahndung auch.
+- **Lizenzen:** Der Waffenschein steht in der Personenakte. Wer ihn ausstellen darf (ab Sergeant), kann ihn entziehen. Dann verkauft `rp_shops` der Person keine Waffen und keinen neuen Schein mehr.
+- **Beweismittel:** Was in die Asservatenkammer gelegt wird, bekommt von selbst eine Nummer (`BW-00012`). Sie klebt am Gegenstand und steht im Inventar. Berichte können darauf verweisen, der Verlauf zeigt, wer etwas entnommen hat. Wer es zurücklegt, behält die Nummer.
+- **Strafkatalog:** `shared/laws.lua`. Strafzettel und Haft können mehrere Delikte zusammenzählen, Haft höchstens 60 Minuten.
+- **Autobahnschilder:** auf der Karte anklicken, Zeichen und bis zu drei Zeilen Text wählen. Alle Spieler sehen sie über der Fahrbahn, nach einem Neustart sind sie leer. Die Orte stehen in `Config.Signs`, das Spiel sucht dort selbst die nächste Autobahnspur. Sitzt ein Schild schlecht, setzt `/schild <ort>:1` (Admin) es dorthin, wo man gerade in Fahrtrichtung steht, `/schild <ort>:1 weg` nimmt das zurück.
 - **Notrufe:** übernehmen, Route setzen, auf der Karte zeigen.
 - **Karte:** alle Polizisten im Dienst, aktualisiert alle 2 Sekunden. Links steht die Liste, ein Klick springt hin. Ziehen und Mausrad. Die Kartenbilder kommen aus dem Spiel, ihre Lage steht in `Config.Map`.
 - **Personen, Fahrzeuge, Waffen:** Jeder Charakter, jedes eigene Auto und jede im Laden gekaufte Waffe steht von selbst drin. Akten zeigen Einträge, Autos, Waffen und Berichte.
@@ -49,4 +56,5 @@ Ein eigener Ort `armory` oder `desk` in der Config trennt Waffenkammer und Diens
 ## Für andere Skripte (Server)
 - `exports.rp_emergency:AddCall(job, { title, text, coords })`: Notruf an alle im Dienst, zum Beispiel bei einem Überfall. `job` ist `police` oder `medic`.
 - `exports.rp_emergency:IsCuffed(src)` und `IsJailed(src)`.
+- `exports.rp_emergency:IsLicenseRevoked(characterId)`: true, wenn die Polizei den Waffenschein entzogen hat. `rp_shops` fragt das vor dem Verkauf.
 - `exports.rp_emergency:GetEscorted(src)`: Server-ID der Person, die dieser Polizist gerade abführt, sonst false (ab 1.11.0).

@@ -42,5 +42,6 @@ function Records.view(characterId)
         name = person.name, birthdate = person.birthdate, open = (math.tointeger(tonumber(open)) or 0) + tickets.open, entries = entries,
         tickets = tickets.list, wanted = tickets.wanted, wantedManual = tickets.manual,
         license = src and GetResourceState('rp_shops') == 'started' and exports.rp_shops:HasWeaponLicense(src) == true or false,
+        permit = Registry.license(characterId, src),
     }
 end

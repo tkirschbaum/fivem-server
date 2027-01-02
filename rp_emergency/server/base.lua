@@ -94,6 +94,68 @@ function DB.start()
         "ALTER TABLE police_tickets ADD COLUMN IF NOT EXISTS job VARCHAR(10) NOT NULL DEFAULT 'police'",
         "ALTER TABLE police_payments ADD COLUMN IF NOT EXISTS job VARCHAR(10) NOT NULL DEFAULT 'police'",
         "ALTER TABLE police_reports ADD COLUMN IF NOT EXISTS job VARCHAR(10) NOT NULL DEFAULT 'police'",
+        -- Seit 1.12.0: mehrere Delikte auf einem Zettel, Lizenzen, Notizen, Fahrzeugfahndung, Beweismittel, Schilder
+        "ALTER TABLE police_tickets MODIFY reason VARCHAR(200) NOT NULL",
+        "ALTER TABLE police_records MODIFY reason VARCHAR(200) NOT NULL",
+        "ALTER TABLE police_jail MODIFY reason VARCHAR(200) NOT NULL",
+        [[CREATE TABLE IF NOT EXISTS police_licenses (
+            character_id INT UNSIGNED NOT NULL PRIMARY KEY,
+            issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            revoked TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            officer_id INT UNSIGNED NULL,
+            CONSTRAINT fk_police_licenses_character FOREIGN KEY (character_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_notes (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            kind VARCHAR(10) NOT NULL,
+            ref INT UNSIGNED NOT NULL,
+            officer_id INT UNSIGNED NOT NULL,
+            text VARCHAR(300) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_police_notes_ref (kind, ref),
+            CONSTRAINT fk_police_notes_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_wanted_vehicles (
+            vehicle_id INT UNSIGNED NOT NULL PRIMARY KEY,
+            plate VARCHAR(12) NOT NULL,
+            label VARCHAR(60) NOT NULL,
+            officer_id INT UNSIGNED NOT NULL,
+            reason VARCHAR(80) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_police_wanted_vehicles_officer FOREIGN KEY (officer_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_evidence (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(50) NOT NULL,
+            label VARCHAR(80) NOT NULL,
+            count INT UNSIGNED NOT NULL,
+            info VARCHAR(80) NOT NULL DEFAULT '',
+            note VARCHAR(300) NOT NULL DEFAULT '',
+            stored TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_police_evidence_stored (stored)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_evidence_log (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            evidence_id INT UNSIGNED NOT NULL,
+            character_id INT UNSIGNED NULL,
+            change_count INT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_police_evidence_log_evidence (evidence_id),
+            CONSTRAINT fk_police_evidence_log_evidence FOREIGN KEY (evidence_id) REFERENCES police_evidence (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_report_evidence (
+            report_id INT UNSIGNED NOT NULL,
+            evidence_id INT UNSIGNED NOT NULL,
+            PRIMARY KEY (report_id, evidence_id),
+            KEY ix_police_report_evidence_evidence (evidence_id),
+            CONSTRAINT fk_police_report_evidence_report FOREIGN KEY (report_id) REFERENCES police_reports (id),
+            CONSTRAINT fk_police_report_evidence_evidence FOREIGN KEY (evidence_id) REFERENCES police_evidence (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS police_signs (
+            id VARCHAR(40) NOT NULL PRIMARY KEY,
+            x FLOAT NOT NULL, y FLOAT NOT NULL, z FLOAT NOT NULL, h FLOAT NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
         [[CREATE TABLE IF NOT EXISTS medic_entries (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             character_id INT UNSIGNED NOT NULL,

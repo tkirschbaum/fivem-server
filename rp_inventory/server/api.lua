@@ -185,6 +185,31 @@ exports('GetStashContents', function(id)
     return Inv.contents(stash.items)
 end)
 
+-- Die einzelnen Items eines Lagers mit ihren Merkmalen, ohne den Inhalt von Taschen: { { id, name, label, count, meta } }
+exports('GetStashItems', function(id)
+    if type(id) ~= 'string' or id == '' or #id > 70 then return false, 'invalid' end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
+    local list = {}
+    for _, item in pairs(stash.items) do list[#list + 1] = { id = item.id, name = item.name, label = Items[item.name].label, count = item.count, meta = Inv.clone(item.meta) } end
+    return list
+end)
+
+-- Ändert Merkmale eines Items im Lager, wie SetItemMeta
+exports('SetStashItemMeta', function(id, itemId, changes)
+    if type(id) ~= 'string' or id == '' or #id > 70 or type(changes) ~= 'table' then return false, 'invalid' end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
+    for _, item in pairs(stash.items) do
+        if item.id == itemId then
+            for key, value in pairs(changes) do item.meta[key] = value end
+            Inv.changed(stash)
+            return true
+        end
+    end
+    return false, 'not_found'
+end)
+
 -- Legt Items in ein Lager, auch wenn es niemand offen hat. Alles oder nichts. slots: Plätze, falls das Lager noch nie offen war
 exports('AddToStash', function(id, name, count, slots)
     count = validCount(count)

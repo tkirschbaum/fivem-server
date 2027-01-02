@@ -47,6 +47,8 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank.
 | `SetItemMeta(src, id, werte)` | ändert Merkmale eines Items |
 | `OpenStash(src, id, {label, slots, maxWeight, coords, reach, deny})` * | öffnet ein dauerhaftes Lager (Kofferraum, Schrank) neben dem Inventar. Gewicht in Gramm. `deny = {'cash'}`: diese Items darf er nur hineinlegen. Ob der Spieler das darf, prüft das aufrufende Skript. |
 | `GetStashContents(id)` * | `{ name = anzahl }`, auch in Taschen darin |
+| `GetStashItems(id)` * | `{ { id, name, label, count, meta } }`, ohne den Inhalt von Taschen |
+| `SetStashItemMeta(id, itemId, werte)` * | ändert Merkmale eines Items im Lager |
 | `AddToStash(id, name, anzahl, plätze)` * | legt Items in ein Lager, auch wenn es niemand offen hat, alles oder nichts |
 | `CloseInventory(src)` | true |
 | `GetOpenStash(src)` | id des gerade offenen Lagers oder false |
