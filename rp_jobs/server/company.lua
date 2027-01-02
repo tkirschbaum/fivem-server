@@ -31,15 +31,20 @@ function Company.change(job, delta, reason, characterId)
     end)
 end
 
-function Company.log(job, count)
+-- Neueste zuerst. text sucht im Grund und im Namen.
+function Company.log(job, count, text)
     if not Company.has(job) then return false, 'no_account' end
     count = math.max(1, math.min(100, math.tointeger(tonumber(count)) or 20))
-    local ok, rows = DB.run('query', 'SELECT id, delta, balance, reason, character_id, UNIX_TIMESTAMP(created_at) AS time FROM job_account_log WHERE job = ? ORDER BY id DESC LIMIT ' .. count, { job })
+    text = type(text) == 'string' and utf8.len(text) and text:sub(1, 200) or ''
+    local like = '%' .. text:gsub('[\\%%_]', '\\%0') .. '%'
+    local ok, rows = DB.run('query', [[SELECT l.id, l.delta, l.balance, l.reason, l.character_id, UNIX_TIMESTAMP(l.created_at) AS time, CONCAT(c.firstname, ' ', c.lastname) AS name
+        FROM job_account_log l LEFT JOIN characters c ON c.id = l.character_id WHERE l.job = ? AND (? = '' OR l.reason LIKE ? OR CONCAT(c.firstname, ' ', c.lastname) LIKE ?) ORDER BY l.id DESC LIMIT ]] .. count,
+        { job, text, like, like })
     if not ok then return false, rows end
     return rows or {}
 end
 
--- Einzahlen und Abheben durch einen Mitarbeiter. Abheben braucht das Recht 'funds'.
+-- Einzahlen und Abheben durch einen Mitarbeiter. Abheben braucht das Recht 'funds', bei payouts den höchsten Rang im Dienst und eine Begründung.
 function Company.deposit(src, account, amount)
     local member = Jobs.of(src)
     if not member or not Company.has(member.job) then return false, 'no_account' end
@@ -50,17 +55,42 @@ function Company.deposit(src, account, amount)
     return ok, err
 end
 
-function Company.withdraw(src, account, amount)
+-- 'Auszahlung (Geiselnahme): Lösegeld für ...'
+local function payoutReason(def, purpose, note)
+    local known = false
+    for _, entry in ipairs(def.payouts) do known = known or entry == purpose end
+    if not known then return nil, 'payout_purpose' end
+    note = type(note) == 'string' and utf8.len(note) and note:gsub('%c', ' '):gsub('^%s+', ''):gsub('%s+$', '') or ''
+    if utf8.len(note) < 5 then return nil, 'payout_note' end
+    local reason = ('Auszahlung (%s): %s'):format(purpose, note)
+    while #reason > 100 do reason = reason:sub(1, utf8.offset(reason, -1) - 1) end
+    return reason
+end
+
+function Company.withdraw(src, account, amount, purpose, note)
     local member = Jobs.of(src)
     if not member or not Company.has(member.job) then return false, 'no_account' end
-    if not Jobs.hasRight(member, 'funds') then return false, 'no_right' end
+    local def, reason = Jobs.defs[member.job], 'Auszahlung'
+    if not Jobs.mayPayOut(member) then return false, def.payouts and 'not_highest' or 'no_right' end
+    if def.payouts then
+        local err
+        reason, err = payoutReason(def, purpose, note)
+        if not reason then return false, err end
+        account = 'cash'
+    end
     if account ~= 'cash' and account ~= 'bank' then return false, 'invalid_account' end
     amount = math.tointeger(tonumber(amount))
     if not amount or amount <= 0 then return false, 'invalid_amount' end
     local job = member.job
-    local ok, err = Company.change(job, -amount, 'Auszahlung', member.id)
+    local ok, err = Company.change(job, -amount, reason, member.id)
     if not ok then return false, err end
     ok, err = Core.AddMoneyTo(member.id, account, amount, 'Firmenkasse: Auszahlung')
-    if not ok then Company.change(job, amount, 'Auszahlung zurück', member.id) end
-    return ok, err
+    if not ok then Company.change(job, amount, 'Auszahlung zurück', member.id) return false, err end
+    if def.payouts then
+        local character = Core.GetCharacter(src)
+        for _, other in ipairs(Jobs.onDuty(job)) do
+            if other ~= src then Jobs.notice(other, ('Kasse: %s hat %d $ genommen. %s'):format(character and character.name or 'Jemand', amount, reason)) end
+        end
+    end
+    return true
 end

@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_characters'
 description 'Charakterauswahl, Erstellung und Spawn'
-version '1.3.0'
+version '1.3.1'
 
 dependencies {
     'rp_core',

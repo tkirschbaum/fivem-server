@@ -130,3 +130,28 @@ CreateThread(function()
         Wait(60000)
     end
 end)
+
+-- Für die Polizei: im Laden verkaufte Waffen mit Seriennummer, neueste zuerst.
+-- filter: { text = Teil der Seriennummer oder des Namens der Waffe, characterId = Käufer }, beides freiwillig.
+exports('FindWeapons', function(filter, limit)
+    filter, limit = type(filter) == 'table' and filter or {}, math.tointeger(limit) or 30
+    if not Orders.ready then return false, 'not_ready' end
+    local sql, params = "SELECT character_id, items, DATE_FORMAT(created_at, '%d.%m.%Y') AS day FROM shop_orders WHERE status = 'done' AND items LIKE '%\"serial\"%'", {}
+    local owner = math.tointeger(tonumber(filter.characterId))
+    if owner then sql, params[1] = sql .. ' AND character_id = ?', owner end
+    local ok, orders = db('query', sql .. ' ORDER BY id DESC LIMIT 2000', params)
+    if not ok then return false, 'database_error' end
+    local text, list = tostring(filter.text or ''):upper(), {}
+    for _, order in ipairs(orders or {}) do
+        for _, item in ipairs(json.decode(order.items) or {}) do
+            local serial = type(item.meta) == 'table' and item.meta.serial
+            local def = serial and exports.rp_inventory:GetItemDef(item.name)
+            local label = def and def.label or item.name
+            if serial and (serial:upper():find(text, 1, true) or label:upper():find(text, 1, true)) then
+                list[#list + 1] = { serial = serial, name = item.name, label = label, characterId = order.character_id, day = order.day }
+                if #list >= limit then return list end
+            end
+        end
+    end
+    return list
+end)

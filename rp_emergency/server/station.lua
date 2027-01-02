@@ -1,10 +1,17 @@
--- Dienst, Ausrüstung, Dienstwagen, Asservatenkammer
+-- Umkleide, Waffenkammer, Dienstwagen, Asservatenkammer
 Station = {}
 local LOCKER_REACH = 4.0
 local vehicles = {} -- [charakterId] = id des Dienstwagens
 local issued = {}   -- [charakterId .. item] = Zeitpunkt
 
-local function atLocker(src, dept) return VehicleOf(src) == 0 and Near(src, dept.locker, LOCKER_REACH) end
+-- place: 'locker', 'armory' oder 'desk'. Ohne eigenen Ort gehört alles zum Spind.
+local function at(src, dept, place)
+    if VehicleOf(src) ~= 0 then return false end
+    local outside = dept.room and dept.room.outside[place]
+    return Near(src, dept[place] or dept.locker, LOCKER_REACH) or outside ~= nil and Near(src, outside, LOCKER_REACH)
+end
+
+Station.at = at
 
 local function held(src, entry)
     local items = exports.rp_inventory:GetItems(src, entry.item) or {}
@@ -13,8 +20,9 @@ local function held(src, entry)
     return count
 end
 
-Do.on('staff', 'locker', function(src, dept, job)
-    if not atLocker(src, dept) then return false, 'too_far' end
+Do.on('staff', 'locker', function(src, dept, job, place)
+    if place ~= 'armory' and place ~= 'desk' then place = 'locker' end
+    if not at(src, dept, place) then return false, 'too_far' end
     local equipment, cars = {}, {}
     for index, entry in ipairs(dept.equipment) do
         local def = exports.rp_inventory:GetItemDef(entry.item)
@@ -22,18 +30,18 @@ Do.on('staff', 'locker', function(src, dept, job)
     end
     for index, car in ipairs(dept.vehicles) do cars[index] = { model = car.model, label = car.label, rank = car.rank } end
     return {
-        job = job.name, label = dept.label, grade = job.grade, gradeLabel = job.gradeLabel, wage = job.wage, duty = job.duty,
+        job = job.name, label = dept.label, place = dept[place] and dept.armory and place or nil, armoryLabel = dept.armoryLabel, grade = job.grade, gradeLabel = job.gradeLabel, wage = job.wage, duty = job.duty,
         equipment = equipment, vehicles = cars, store = dept.store and dept.store.label or nil, hasVehicle = vehicles[CharacterId(src)] ~= nil,
     }
 end)
 
 Do.on('staff', 'duty', function(src, dept, _, on)
-    if not atLocker(src, dept) then return false, 'too_far' end
+    if not at(src, dept, 'locker') then return false, 'too_far' end
     return exports.rp_jobs:SetDuty(src, on == true)
 end)
 
 Do.on('duty', 'equip', function(src, dept, job, name)
-    if not atLocker(src, dept) then return false, 'too_far' end
+    if not at(src, dept, 'armory') then return false, 'too_far' end
     local entry
     for _, candidate in ipairs(dept.equipment) do if candidate.item == name then entry = candidate end end
     if not entry then return false, 'invalid_data' end
@@ -50,8 +58,8 @@ end)
 
 Do.on('duty', 'store', function(src, dept, job)
     if not dept.store then return false, 'invalid_data' end
-    if not atLocker(src, dept) then return false, 'too_far' end
-    return exports.rp_inventory:OpenStash(src, 'dienst:' .. job.name, { label = dept.store.label, slots = dept.store.slots, maxWeight = dept.store.maxWeight, coords = dept.locker, reach = LOCKER_REACH })
+    if not at(src, dept, 'armory') then return false, 'too_far' end
+    return exports.rp_inventory:OpenStash(src, 'dienst:' .. job.name, { label = dept.store.label, slots = dept.store.slots, maxWeight = dept.store.maxWeight, coords = dept.armory or dept.locker, reach = LOCKER_REACH })
 end)
 
 -- Geliehenes geht zurück. Waffen in der Hand legt rp_inventory dabei selbst weg.
@@ -87,7 +95,7 @@ local function suggestions(list)
 end
 
 Do.on('duty', 'vehicle', function(src, dept, job, model, spots)
-    if not atLocker(src, dept) then return false, 'too_far' end
+    if not at(src, dept, 'desk') then return false, 'too_far' end
     local characterId, car = CharacterId(src), nil
     if vehicles[characterId] then
         if exports.rp_vehicles:GetVehicle(vehicles[characterId]) then return false, 'has_vehicle' end

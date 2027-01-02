@@ -107,14 +107,21 @@ RegisterNetEvent('rp_voice:client:call', function(others)
     if not others then muted = false end
 end)
 
-RegisterCommand('sprachreichweite', function()
-    mode = mode % #Config.Modes + 1
+-- Die Taste schaltet weiter, mit Nummer (so macht es das Rad) wird genau diese Reichweite eingestellt.
+RegisterCommand('sprachreichweite', function(_, args)
+    local wanted = math.tointeger(tonumber(args and args[1]))
+    mode = wanted and Config.Modes[wanted] and wanted or mode % #Config.Modes + 1
     MumbleSetTalkerProximity(Config.Modes[mode].range)
     if connected then publish(Config.Modes[mode].label, state.talking) end
 end, false)
 RegisterKeyMapping('sprachreichweite', 'Flüstern, normal sprechen, rufen', 'keyboard', Config.Key)
 
 exports('GetState', function() return state end)
+exports('GetModes', function()
+    local list = {}
+    for index, entry in ipairs(Config.Modes) do list[index] = { label = entry.label, active = index == mode } end
+    return list
+end)
 -- Stumm am Telefon: Die Leute neben mir hören mich weiter.
 exports('SetCallMuted', function(value) muted = value == true end)
 

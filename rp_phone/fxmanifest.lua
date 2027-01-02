@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_phone'
 description 'Handy mit Anrufen, Nachrichten, Kontakten, Bank und Schnittstelle für weitere Apps'
-version '1.1.0'
+version '1.1.1'
 
 dependencies {
     '/onesync',

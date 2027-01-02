@@ -5,8 +5,9 @@ const MESSAGES = {
     insufficient_funds: 'So viel Geld ist nicht da. Wähle einen kleineren Betrag.',
     invalid_amount: 'Gib einen Betrag in ganzen Dollar ein.',
     balance_limit: 'Auf dieses Konto passt nicht so viel Geld.',
-    account_not_found: 'Diese Kontonummer gibt es nicht. Prüfe die acht Ziffern.',
-    same_character: 'Das ist deine eigene Kontonummer.',
+    account_not_found: 'Diese IBAN gibt es nicht. Prüfe die acht Ziffern.',
+    same_character: 'Das ist deine eigene IBAN.',
+    company_unreachable: 'Der Empfänger nimmt gerade kein Geld an. Dein Geld ist wieder auf dem Konto.',
     invalid_purpose: 'Der Verwendungszweck ist zu lang.',
     invalid_pin: 'Die PIN braucht genau vier Ziffern.',
     wrong_pin: 'Die PIN ist falsch.',
@@ -53,8 +54,8 @@ function field(label, { max, hint, numeric = true, format } = {}) {
 }
 const thousands = (text) => (text ? Number(text).toLocaleString('de-DE') : '');
 const amount = field('Betrag in Dollar', { max: 15, format: thousands });
-const target = field('Kontonummer des Empfängers', { max: 9, format: (text) => text.slice(0, 8).replace(/^(\d{4})(\d)/, '$1 $2') });
-const purpose = field('Verwendungszweck (freiwillig)', { max: 30, numeric: false });
+const target = field('IBAN des Empfängers', { max: 9, format: (text) => text.slice(0, 8).replace(/^(\d{4})(\d)/, '$1 $2') });
+const purpose = field('Verwendungszweck', { max: 30, numeric: false, hint: 'Bei Rechnungen und Strafzetteln genau so eintragen, wie er darauf steht.' });
 const newPin = field('Neue PIN', { max: 4, hint: 'Vier Ziffern. Wer deine Karte und die PIN hat, kommt an dein Geld.' });
 
 function reset() {
@@ -121,7 +122,7 @@ const PAGES = {
     },
     transfer: {
         body: () => (recipient
-            ? el('dl', { class: 'ui-facts' }, [['Empfänger', recipient.name], ['Kontonummer', numberText(recipient.number)], ['Betrag', UI.money(recipient.amount)], ['Verwendungszweck', recipient.purpose || 'Keiner']]
+            ? el('dl', { class: 'ui-facts' }, [['Empfänger', recipient.name], ['IBAN', numberText(recipient.number)], ['Betrag', UI.money(recipient.amount)], ['Verwendungszweck', recipient.purpose || 'Keiner']]
                 .map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, value))))
             : el('div', { class: 'ui-form' }, target.node, amount.node, purpose.node)),
         get label() { return recipient ? 'Jetzt überweisen' : 'Weiter: Prüfen'; },
@@ -173,7 +174,7 @@ function renderBranch() {
     const scroll = $('window').querySelector('.content')?.scrollTop || 0;
     $('window').replaceChildren(
         el('header', { class: 'ui-header' }, el('div', { class: 'ui-heading' }, el('h1', { class: 'ui-title' }, bank.label),
-            el('p', { class: 'ui-subtitle ui-number' }, `${bank.name}, Kontonummer ${numberText(bank.number)}`)), closeButton()),
+            el('p', { class: 'ui-subtitle ui-number' }, `${bank.name}, IBAN ${numberText(bank.number)}`)), closeButton()),
         el('div', { class: 'top' },
             el('dl', { class: 'figures' }, figure('Kontostand', bank.bank), figure('Im Portemonnaie', bank.cash)),
             el('div', { class: 'ui-segment' }, TABS.map(([key, label]) => el('button', { type: 'button', 'aria-pressed': String(key === tab), onclick: () => { if (waiting || key === tab) return; tab = key; reset(); render(); focusFirst(); } }, label)))),

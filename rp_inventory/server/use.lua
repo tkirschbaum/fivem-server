@@ -39,6 +39,20 @@ local function wear(root, item, zoneName, slot)
     return true
 end
 
+-- Dokument zeigen, ohne das Inventar zu öffnen: das erste dieser Art, das der Spieler bei sich hat
+function Use.document(src, name)
+    local root, def = Inv.players[src], Items[name]
+    if not root then return false, 'not_loaded' end
+    if not def or not def.document or not def.use or def.use.external then return false, 'not_usable' end
+    if Inv.restrained[src] then return false, 'restrained' end
+    if GetEntityHealth(GetPlayerPed(src)) <= 0 then return false, 'dead' end
+    local found
+    Inv.each(root, function(item) if item.name == name and not found then found = item end end)
+    if not found then return false, 'item_gone' end
+    show(src, found)
+    return true
+end
+
 function Use.start(root, item, zoneName, slot)
     local src, def = root.src, Inv.def(item.name)
     if running[src] and GetGameTimer() < running[src].endsAt + 5000 then return false, 'busy' end
@@ -48,7 +62,7 @@ function Use.start(root, item, zoneName, slot)
         return true, 'close'
     end
     if def.equip then return wear(root, item, zoneName, slot) end
-    if def.document and def.use then return show(src, item) end
+    if def.document and def.use and not def.use.external then return show(src, item) end
     if item.name == 'cash' then return Cash.deposit(root, zoneName, slot) end
     local use = def.use
     if not use then return false, 'not_usable' end

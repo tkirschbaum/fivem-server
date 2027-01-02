@@ -27,7 +27,7 @@ Do.on('duty', 'person', function(src, _, job, target)
     local _, ped = Position(id)
     local jail = Jail.of(id)
     return {
-        id = id, cuffed = Police.cuffed[id] == true, escorted = Police.escort[id] == src, inVehicle = VehicleOf(id) ~= 0, down = IsDown(id),
+        id = id, cuffed = Police.cuffed[id] == true, escorted = Police.escort[id] == src, inVehicle = VehicleOf(id) ~= 0, down = IsDown(id), bleeding = Bleeding(id),
         health = math.max(0, math.min(100, GetEntityHealth(ped) - 100)), jailed = jail and math.ceil(jail.seconds / 60) or nil,
         license = job.name == 'police' and exports.rp_jobs:HasRight(src, 'license') == true,
         atStation = job.name == 'police' and Near(src, Config.Departments.police.locker, Config.Jail.reach),
@@ -131,19 +131,6 @@ local function reasonOf(text)
     return #text >= 3 and #text <= 75 and text or nil
 end
 
-withPerson('fine', false, function(src, target, _, data)
-    data = type(data) == 'table' and data or {}
-    local amount, reason = math.tointeger(tonumber(data.amount)), reasonOf(data.reason)
-    if not amount or amount < 1 or amount > Config.MaxFine then return false, 'invalid_amount' end
-    if not reason then return false, 'invalid_reason' end
-    local characterId = CharacterId(target)
-    local id = Records.add(characterId, CharacterId(src), 'fine', reason, amount)
-    if not id then return false, 'database_error' end
-    local paid = Records.collect({ id = id, character_id = characterId, reason = reason, amount = amount })
-    Notice(target, (paid and 'Bußgeld bezahlt: %d $, %s.' or 'Bußgeld: %d $, %s. Dein Konto reicht nicht, es bleibt offen.'):format(amount, reason), true)
-    return { paid = paid }
-end)
-
 withPerson('jail', true, function(src, target, _, data)
     data = type(data) == 'table' and data or {}
     local minutes, reason = math.tointeger(tonumber(data.minutes)), reasonOf(data.reason)
@@ -183,14 +170,16 @@ Do.on('police', 'vehicle:check', function(src, _, _, netId)
     local entity, vehicle = vehicleAt(src, netId)
     if not entity then return false, vehicle end
     if not vehicle then return { plate = GetVehicleNumberPlateText(entity) or '', unknown = true, fees = Config.ImpoundFees } end
-    local owner
+    local owner, wanted
     if vehicle.service then
         owner = 'Dienst- oder Firmenfahrzeug'
     else
         local ok, name = DB.run('scalar', "SELECT CONCAT(firstname, ' ', lastname) AS name FROM characters WHERE id = ?", { vehicle.characterId })
         owner = ok and name or 'Unbekannt'
+        local tickets = Tickets.of(vehicle.characterId)
+        wanted = tickets and #tickets.wanted > 0
     end
-    return { plate = vehicle.plate, label = vehicle.label, owner = owner, locked = vehicle.locked == true, service = vehicle.service ~= nil and vehicle.service ~= false, fees = Config.ImpoundFees }
+    return { plate = vehicle.plate, label = vehicle.label, owner = owner, wanted = wanted, locked = vehicle.locked == true, service = vehicle.service ~= nil and vehicle.service ~= false, fees = Config.ImpoundFees }
 end)
 
 Do.on('police', 'vehicle:unlock', function(src, _, _, netId)

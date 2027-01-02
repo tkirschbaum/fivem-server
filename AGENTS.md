@@ -41,12 +41,14 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_cars` | Zusätzliche Automodelle | |
 | `rp_vehicles` | Eigene Autos, Garagen, Schlüssel, Tank, Abschlepphof, Dienstfahrzeuge | `CreateVehicle`, `HasKey`, `CreateServiceVehicle`, `Impound` |
 | `rp_dealer` | Autohaus | |
-| `rp_bank` | Konten, Automaten, Karten | `PayByCard`, `GetCards`, `Transfer` |
+| `rp_bank` | Konten, Automaten, Karten | `PayByCard`, `GetCards`, `Transfer`, `RegisterCompanyAccount` |
 | `rp_shops` | Läden, Waffenschein, Kleidung, Friseur | `SetShopOpen`, `HasWeaponLicense` |
 | `rp_voice` | Sprachreichweite, Gespräche | `StartCall` |
 | `rp_phone` | Handy, Nachrichten, Apps | `RegisterApp`, `RegisterService`, `Notify` |
 | `rp_jobs` | Berufe, Ränge, Lohn, Firmenkasse, Chefbüro; Paketbote, Müll, Taxi, Trucker | `RegisterJob`, `HasRight`, `GetOnDuty` |
-| `rp_emergency` | Polizei und Medic | `AddCall`, `IsCuffed`, `IsJailed` |
+| `rp_wheel` | Das Rad (Alt) für alle Spieler: Person, Fahrzeug, Ich, Job | `Register` für eigene Kategorien, `SetBlocked` |
+| `rp_injuries` | Verletzungen nach Körperteil und ihre Behandlung | `GetInjuries`, `IsBleeding`, `AddInjury`, `Heal` |
+| `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
 Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Werkstatt, Fraktionen. Was davon wer baut, sprechen die beiden ab.
@@ -139,7 +141,7 @@ Kartenzahlung läuft über `rp_bank` (bis 100 $ ohne PIN), Vorbild ist `rp_shops
 TriggerClientEvent('rp_inventory:client:notice', src, { text = 'Aufgeschlossen.', error = false })
 ```
 
-**Tasten** mit `RegisterKeyMapping`, damit Spieler sie ändern können. Belegt: `E` Aktion am Ort (viele Skripte, deshalb nur reagieren, wenn der Spieler bei dir steht und kein Fenster offen ist), `TAB` Inventar, `1` bis `6` Schnellzugriff, `R` Nachladen, `X` Abbrechen, `U` Fahrzeugschloss, `K` Kofferraum, `G` Notruf-Route, `F1` Handy, `F2` Sprachreichweite, `F5` Einsatzmenü, `F6` Schicht.
+**Tasten** mit `RegisterKeyMapping`, damit Spieler sie ändern können. Belegt: `E` Aktion am Ort (viele Skripte, deshalb nur reagieren, wenn der Spieler bei dir steht und kein Fenster offen ist), `TAB` Inventar, `1` bis `6` Schnellzugriff, `R` Nachladen, `X` Abbrechen, `U` Fahrzeugschloss, `K` Kofferraum, `G` Notruf-Route, `F1` Handy, `F2` Sprachreichweite, `Alt` Rad (`rp_wheel`, neue Aktionen dort anmelden statt neue Tasten zu belegen). Keine neuen F-Tasten.
 
 **Gefesselt, tot, im Gefängnis:** Vor Aktionen prüfen, ob der Spieler handeln darf: `exports.rp_inventory:IsRestrained(src)`, `exports.rp_emergency:IsJailed(src)`.
 

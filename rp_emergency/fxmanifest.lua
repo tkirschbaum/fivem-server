@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_emergency'
 description 'Polizei und Medic: Dienst, Ausrüstung, Dienstwagen, Notrufe, Handschellen, Bußgelder, Gefängnis, Wiederbelebung'
-version '1.0.0'
+version '1.10.0'
 
 dependencies {
     '/onesync',
@@ -12,9 +12,11 @@ dependencies {
     'rp_core', -- ab 1.2.0
     'rp_ui',
     'rp_characters', -- ab 1.3.0
-    'rp_inventory', -- ab 1.11.0
-    'rp_vehicles', -- ab 1.2.0
-    'rp_jobs', -- ab 1.2.0
+    'rp_inventory', -- ab 1.15.0
+    'rp_bank', -- ab 1.3.0
+    'rp_wheel',
+    'rp_vehicles', -- ab 1.4.0
+    'rp_jobs', -- ab 1.3.0
 }
 
 shared_scripts {
@@ -27,6 +29,11 @@ server_scripts {
     'server/station.lua',
     'server/calls.lua',
     'server/records.lua',
+    'server/mdt.lua',
+    'server/tickets.lua',
+    'server/payments.lua',
+    'server/patients.lua',
+    'server/cells.lua',
     'server/jail.lua',
     'server/police.lua',
     'server/medic.lua',
@@ -35,8 +42,11 @@ server_scripts {
 
 client_scripts {
     'client/main.lua',
+    'client/cells.lua',
     'client/station.lua',
     'client/police.lua',
+    'client/wheel.lua',
+    'client/mdt.lua',
     'client/medic.lua',
 }
 
@@ -46,4 +56,5 @@ files {
     'web/index.html',
     'web/style.css',
     'web/app.js',
+    'web/mdt.js',
 }

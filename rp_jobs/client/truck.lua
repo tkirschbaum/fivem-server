@@ -294,7 +294,7 @@ Activity.truck = {
         local data = shift.work
         if data.phase == 'free' then return { task = 'Keine Fracht', detail = 'Halte an und such dir in der Frachtbörse die nächste aus.' } end
         if data.phase == 'pickup' then return { task = data.from, detail = ('Hol dort den Auflieger ab: %s.'):format(data.good) } end
-        if data.phase == 'couple' then return { task = 'Auflieger ankuppeln', detail = 'Setz gerade zurück, bis er einrastet. Hakt es, halt dicht davor an und drück E. Kommst du nicht heran, lass ihn mit F6 umsetzen.' } end
+        if data.phase == 'couple' then return { task = 'Auflieger ankuppeln', detail = 'Setz gerade zurück, bis er einrastet. Hakt es, halt dicht davor an und drück E. Kommst du nicht heran, lass ihn über das Rad umsetzen.' } end
         local stats = { { label = 'Ladung', value = ('%d %%'):format(data.condition), bad = data.condition < SETTINGS.intact } }
         if dueAt then
             local left = (dueAt - GetGameTimer()) // 1000

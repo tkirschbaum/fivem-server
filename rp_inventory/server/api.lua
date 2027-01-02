@@ -232,6 +232,9 @@ end)
 exports('IsRestrained', function(src) return Inv.restrained[tonumber(src)] == true end)
 
 -- Legt Items in die Welt. items: { { 'water', 2 }, { 'weapon_pistol', 1 } }
+-- Ausweis, Führerschein oder Waffenschein allen direkt daneben zeigen
+exports('ShowDocument', function(src, name) return Use.document(tonumber(src), name) end)
+
 exports('CreateDrop', function(coords, items)
     local list = {}
     for _, entry in ipairs(items) do

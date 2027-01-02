@@ -13,7 +13,7 @@ Filialen, Limit, Kartenpreis: `shared/config.lua`. Taste (änderbar): `E`.
 - **Automat** (alle in der Spielwelt): Kontostand und abheben, nur mit Bankkarte und PIN. Höchstens 20.000 $ pro Tag und Konto, eine neue Karte ändert daran nichts.
 - **Bankkarte:** Item `bank_card` mit `meta { card, account, name }`. Die erste ist kostenlos, Ersatz kostet 100 $ und macht die alte sofort ungültig. Wer Karte und PIN hat, hebt vom Konto des Besitzers ab, auch wenn der offline ist.
 - **PIN:** 3 falsche Versuche sperren die Karte. Eine neue PIN in der Filiale schaltet sie frei. Gespeichert wird nur ein Hash.
-- **Kontonummer:** 8 Ziffern, bekommt jeder Charakter von selbst. Überweisen klappt auch an Charaktere, die nicht im Spiel sind.
+- **IBAN** (Kontonummer): 8 Ziffern, bekommt jeder Charakter von selbst. Überweisen klappt auch an Charaktere, die nicht im Spiel sind.
 - **Geld** liegt nur in `rp_core`. Jede Buchung ist eine Transaktion. Die Gründe `Geldautomat: Abhebung` und `Überweisung an/von <Nummer>` nicht ändern: Daran hängen Tageslimit und Buchungsliste.
 - Orte von Automaten kennt der Server nicht. Er prüft Karte, PIN und Limit.
 
@@ -26,6 +26,7 @@ Alles wartet auf die Datenbank. Fehler kommen als `false, 'fehlercode'`.
 | `GetAccount(characterId)` | `{characterId, number, name}` |
 | `FindAccount(nummer)` | wie oben |
 | `Transfer(characterId, nummer, betrag, zweck)` | true. Zweck höchstens 60 Bytes, darf fehlen. Ob der Spieler das darf, prüft das aufrufende Skript. |
+| `RegisterCompanyAccount(nummer, name, empfang)` | Konto für Behörde oder Firma, Nummer 10000000 bis 19999999. Bei jeder Überweisung läuft `empfang({characterId, name, number, amount, purpose})`. Liefert es nicht `true`, bekommt der Absender sein Geld zurück (`company_unreachable`). Nach einem Neustart von rp_bank neu anmelden. Vorbild: `rp_emergency/server/payments.lua`. |
 | `GetHistory(characterId, anzahl)` | neueste zuerst: `{id, delta, balance, time, text, purpose}`, `time` in Sekunden |
 | `GetOverview(characterId, anzahl)` | `{name, number, balance, history}`, auch offline |
 | `CheckPin(characterId, pin)` | true oder `no_card, wrong_pin, card_blocked, invalid_pin`. Zählt Fehlversuche wie am Automaten. |

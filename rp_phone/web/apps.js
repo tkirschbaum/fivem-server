@@ -272,7 +272,7 @@ PAGES.bank = () => (bank ? {
 const thousands = (text) => (text ? Number(text).toLocaleString('de-DE') : '');
 
 PAGES.transfer = (entered = {}) => {
-    const target = field('Kontonummer', { max: 9, numeric: true, value: entered.number || '', format: (text) => text.slice(0, 8).replace(/^(\d{4})(\d)/, '$1 $2') });
+    const target = field('IBAN', { max: 9, numeric: true, value: entered.number || '', format: (text) => text.slice(0, 8).replace(/^(\d{4})(\d)/, '$1 $2') });
     const amount = field('Betrag in Dollar', { max: 12, numeric: true, value: entered.amount || '', format: thousands, hint: `Verfügbar: ${UI.money(bank.balance)}` });
     const purpose = field('Verwendungszweck', { max: 30, value: entered.purpose || '', placeholder: 'freiwillig' });
     let waiting = false;
@@ -309,7 +309,7 @@ PAGES.confirmTransfer = ({ number, amount, purpose, name }) => {
     }, 'ui-btn--confirm ui-btn--grow');
     return {
         title: 'Prüfen', footer: [go],
-        body: [el('dl', { class: 'card ui-facts' }, [['Empfänger', name], ['Kontonummer', accountText(number)], ['Betrag', UI.money(amount)], ['Zweck', purpose || 'Keiner']]
+        body: [el('dl', { class: 'card ui-facts' }, [['Empfänger', name], ['IBAN', accountText(number)], ['Betrag', UI.money(amount)], ['Zweck', purpose || 'Keiner']]
             .map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, value)))), note],
     };
 };

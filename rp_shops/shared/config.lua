@@ -26,6 +26,7 @@ Config.Types = {
         goods = {
             { name = 'bandage', price = 15 },
             { name = 'medkit', price = 120 },
+            { name = 'painkillers', price = 20 },
             { name = 'water', price = 5 },
         },
     },

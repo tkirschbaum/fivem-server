@@ -44,6 +44,13 @@ Items = {
     -- Größeres
     sandwich = { label = 'Sandwich', description = 'Mit Käse, Salat und Tomate.', weight = 250, stack = 5, size = 'large', use = { label = 'Essen', hunger = 35, time = 5000, anim = 'eat', prop = 'prop_sandwich_01' } },
     medkit = { label = 'Verbandskasten', description = 'Versorgt auch schwere Wunden.', weight = 1500, size = 'large', use = { label = 'Benutzen', heal = 100, time = 10000, anim = 'heal' } },
+    forceps = { label = 'Pinzette', description = 'Aus Edelstahl. Der Rettungsdienst holt damit Kugeln heraus.', weight = 60, size = 'small' },
+    suture_kit = { label = 'Nahtset', description = 'Nadel, Faden und Schere, steril verpackt. Für den Rettungsdienst.', weight = 80, stack = 5, size = 'small' },
+    splint = { label = 'Schiene', description = 'Hält einen gebrochenen Arm oder ein Bein ruhig. Für den Rettungsdienst.', weight = 300, stack = 5, size = 'large' },
+    burn_gel = { label = 'Brandsalbe', description = 'Kühlt Verbrennungen. Für den Rettungsdienst.', weight = 100, stack = 5, size = 'small' },
+    painkillers = { label = 'Schmerztabletten', description = 'Danach spürst du eine Weile nichts. Ein Bruch heilt davon nicht.', weight = 30, stack = 5, size = 'small', use = { label = 'Nehmen', external = true } },
+    medical_bill = { label = 'Krankenhausrechnung', description = 'Hier stehen IBAN und Verwendungszweck für die Überweisung.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Ansehen', external = true } },
+    police_ticket = { label = 'Strafzettel', description = 'Hier stehen IBAN und Verwendungszweck für die Überweisung. Nach Ablauf der Frist sucht dich die Polizei.', weight = 5, size = 'small', document = true, personal = true, use = { label = 'Ansehen', external = true } },
     handcuffs = { label = 'Handschellen', description = 'Aus Stahl. Benutzen kann sie nur die Polizei im Dienst.', weight = 300, size = 'small', belt = true },
     ducttape = { label = 'Klebeband', description = 'Hält fast alles.', weight = 200, stack = 5, size = 'large' },
 

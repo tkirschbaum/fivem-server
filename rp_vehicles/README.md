@@ -27,6 +27,7 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank. `id` ist di
 | `GetCatalog()` | alle Modelle: `{label, class, type, tank, trunk={slots,weight}}` |
 | `CreateVehicle(charakterId, modell, {plate, props, noKey})` * | id. Steht in der Garage, der Besitzer bekommt den Schlüssel, wenn er da ist |
 | `GetVehicle(id)`, `GetVehicleByPlate(kennzeichen)`, `GetVehicleByEntity(entity)` | `{id, characterId, model, label, class, plate, state, locked, fuel, position, condition, props, entity}` |
+| `FindVehicles(text, anzahl)` | zugelassene Fahrzeuge nach Kennzeichen oder Modell, neueste zuerst, ohne Dienstwagen (für die Polizei) |
 | `GetVehicles(charakterId)` | Liste davon |
 | `HasKey(id, src)`, `GiveKey(id, src)`, `ChangeLock(id)` | Schlüssel; nach `ChangeLock` passen alte nicht mehr |
 | `SetLocked(id, true/false)`, `SetFuel(id, 0-100)`, `Repair(id)` | true |
