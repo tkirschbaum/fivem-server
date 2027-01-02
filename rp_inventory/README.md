@@ -43,7 +43,7 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank.
 | `AddItems(src, {{name, anzahl, meta}, ...})` | true und Liste `{name, count, meta}`, alles oder nichts, ohne Hinweis am Bildschirm |
 | `RemoveItem(src, name, anzahl)` | true, alles oder nichts; Angezogenes zählt nicht |
 | `RemoveItems(src, {{name, anzahl}, ...})` | true, alles oder nichts, ohne Hinweis am Bildschirm; Angezogenes zählt nicht |
-| `RemoveItemById(src, id)` | true |
+| `RemoveItemById(src, id, count)` | true. Ohne `count` der ganze Stapel |
 | `SetItemMeta(src, id, werte)` | ändert Merkmale eines Items |
 | `OpenStash(src, id, {label, slots, maxWeight, coords, reach, deny})` * | öffnet ein dauerhaftes Lager (Kofferraum, Schrank) neben dem Inventar. Gewicht in Gramm. `deny = {'cash'}`: diese Items darf er nur hineinlegen. Ob der Spieler das darf, prüft das aufrufende Skript. |
 | `GetStashContents(id)` * | `{ name = anzahl }`, auch in Taschen darin |

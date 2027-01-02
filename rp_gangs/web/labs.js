@@ -87,26 +87,49 @@
         ]);
     }
 
+    // Meth und Kokain: Schritte mit Minispielen, dazu das Gestell -----------------------------------------------
+
+    const GRADES = ['gestreckt', 'gut', 'rein'];
+    function drugwork() {
+        const { where, title, name, steps, rack } = small.data, again = ['drug:work', where];
+        const step = (entry) => {
+            const needs = list(entry.needs), enough = needs.every((need) => need.have >= need.need);
+            return section(entry.title, entry.info && el('p', { class: 'ui-muted' }, entry.info),
+                rows(needs.map((need) => row(need.label, need.tool ? 'Werkzeug, bleibt dir' : `Du hast ${need.have}`, el('span', { class: `amount ${need.have < need.need ? 'amount--out' : ''}` }, need.tool ? (need.have ? 'Dabei' : 'Fehlt') : `${need.need}x`)))),
+                entry.maskless && el('p', { class: 'ui-notice ui-notice--error' }, 'Du hast keine Gasmaske dabei. Im Dampf verlierst du langsam Leben.'),
+                entry.closed ? el('p', { class: 'ui-muted' }, 'Hier arbeitet nur die Fraktion, der das Labor gehört.')
+                    : button(entry.taken ? 'Hier kocht schon jemand' : entry.button, () => UI.post('drugStep', { step: entry.id }), 'ui-btn--primary', { 'data-id': `step-${entry.id}`, disabled: !enough || entry.taken }));
+        };
+        const slots = rack && list(rack.slots), used = rack && slots.filter((slot) => !slot.free).sort((a, b) => a.left - b.left);
+        smallWindow(title, name, [
+            notices(small),
+            rack && section(`Im Gestell, ${used.length} von ${slots.length} Plätzen belegt`, rows(used.map((slot) => row(slot.quality && slot.left <= 0 ? `${rack.gives}, ${GRADES[slot.quality - 1]}` : rack.gives, slot.left > 0 ? time(slot.left) : 'Fertig',
+                slot.left <= 0 && button('Nehmen', () => run('drug:take', slot.slot, undefined, (text) => text, again), 'ui-btn--primary', { 'data-id': `s-${slot.slot}` }))), 'Noch leer.'), el('p', { class: 'ui-muted' }, `Dauert ${rack.minutes} Minuten, auch wenn niemand da ist.`)),
+            ...list(steps).map(step),
+        ]);
+    }
+
     // Händler ------------------------------------------------------------------------------------------------
 
     function trade() {
-        const { id, label, sells, buys, wash, dirty } = small.data, again = ['trade', id];
+        const { id, label, hint, sells, buys, wash, dirty } = small.data, again = ['trade', id];
         const counts = small.counts || (small.counts = {});
         const field = (key, max) => el('input', { class: 'ui-input count', 'data-id': `c-${key}`, inputmode: 'numeric', maxlength: 2, 'aria-label': 'Anzahl', value: counts[key] ?? String(max), oninput: (event) => { event.target.value = event.target.value.replace(/\D/g, ''); counts[key] = event.target.value; } });
         const count = (key, fallback) => Number(counts[key] ?? fallback);
         smallWindow(label, `Du hast ${UI.money(dirty)} Schwarzgeld dabei`, [
             notices(small),
+            hint && el('p', { class: 'ui-muted' }, `„${hint}“`),
             sells && section('Verkauft dir', rows(list(sells).map((entry) => row(entry.label, `${UI.money(entry.price)} je Stück`, field(entry.item, 1),
                 button('Kaufen', () => run('trade:buy', id, { item: entry.item, count: count(entry.item, 1) }, (paid) => `Gekauft für ${UI.money(paid)}.`, again), '', { 'data-id': `b-${entry.item}` }))), ''), el('p', { class: 'ui-muted' }, 'Bezahlt wird zuerst mit Schwarzgeld, dann mit Bargeld.')),
-            buys && section('Nimmt dir ab', rows(list(buys).map((entry) => { const all = Math.min(50, entry.have); return row(entry.label, `etwa ${UI.money(entry.price)} je Stück, du hast ${entry.have}`, entry.have > 0 && field(entry.item, all),
-                button('Verkaufen', () => { const amount = count(entry.item, all); delete counts[entry.item]; run('trade:sell', id, { item: entry.item, count: amount }, (got) => `Du hast ${UI.money(got)} Schwarzgeld bekommen.`, again); }, '', { 'data-id': `v-${entry.item}`, disabled: entry.have < 1 })); }), ''), el('p', { class: 'ui-muted' }, 'Je mehr ihr verkauft, desto weniger zahlt er. Nach einer Weile steigt der Preis wieder.')),
+            buys && section('Nimmt dir ab', rows(list(buys).map((entry) => { const all = Math.min(50, entry.have), key = `${entry.item}${entry.quality || ''}`; return row(entry.label, `etwa ${UI.money(entry.price)} je Stück, du hast ${entry.have}`, entry.have > 0 && field(key, all),
+                button('Verkaufen', () => { const amount = count(key, all); delete counts[key]; run('trade:sell', id, { item: entry.item, quality: entry.quality, count: amount }, (got) => `Du hast ${UI.money(got)} Schwarzgeld bekommen.`, again); }, '', { 'data-id': `v-${key}`, disabled: entry.have < 1 })); }), ''), el('p', { class: 'ui-muted' }, 'Je mehr ihr verkauft, desto weniger zahlt er. Nach einer Weile steigt der Preis wieder.')),
             wash && section('Geld waschen', el('p', { class: 'ui-muted' }, `Er behält ${Math.round(wash.cut * 100)} %. Heute nimmt er von dir noch ${UI.money(wash.left)}.`),
                 el('div', { class: 'search' }, el('input', { class: 'ui-input', 'data-id': 'wash', inputmode: 'numeric', maxlength: 6, 'aria-label': 'Schwarzgeld', value: counts.wash ?? String(Math.min(dirty, wash.left)), oninput: (event) => { event.target.value = event.target.value.replace(/\D/g, ''); counts.wash = event.target.value; } }),
                     button('Waschen', () => { const amount = Number(counts.wash ?? Math.min(dirty, wash.left)); delete counts.wash; run('trade:wash', id, amount, (clean) => `Du hast ${UI.money(clean)} Bargeld bekommen.`, again); }, 'ui-btn--confirm', { 'data-id': 'do-wash', disabled: dirty < wash.min || wash.left < wash.min }))),
         ]);
     }
 
-    const DRAW = { labdoor: door, labwork: work, trade };
+    const DRAW = { labdoor: door, labwork: work, drugwork, trade };
     for (const kind of Object.keys(DRAW)) UI.on(kind, (data) => { set(kind, data); DRAW[kind](); });
     document.addEventListener('keydown', (event) => {
         if (small?.kind !== 'labdoor' || !$('window').querySelector('.keypad') || event.repeat) return;

@@ -229,6 +229,7 @@ function facts(item, def) {
     if (meta.armour != null) list.push(['Schutz', `${meta.armour} %`]);
     if (def.use && def.use.uses) list.push(['Übrig', `${meta.left || def.use.uses} / ${def.use.uses}`]);
     if (item.filled != null && item.name !== 'wallet') list.push(['Inhalt', `${item.filled} / ${def.slots} Plätze`]);
+    if (def.graded && meta.quality) list.push(['Güte', ['Gestreckt', 'Gut', 'Rein'][meta.quality - 1]]);
     if (meta.model) list.push(['Fahrzeug', meta.model]);
     if (meta.home) list.push(['Passt zu', meta.label]);
     if (meta.plate) list.push(['Kennzeichen', meta.plate]);

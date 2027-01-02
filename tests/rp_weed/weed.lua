@@ -16,7 +16,10 @@ local function at(s, x, y, b) FX.players[s].coords, FX.players[s].bucket = { x =
 local function last(name, src) for i = #FX.clientLog, 1, -1 do local e = FX.clientLog[i] if e.name == name and e.src == src then return e.args[1] end end end
 local function has(s, n) return ex('GetItemCount', s, n) or 0 end local function give(s, n, c, m) ok(ex('AddItem', s, n, c, m), 'geben ' .. n) end
 local function hours(h) clock = clock + math.floor(h * 3600) end
-local function do_(s, id, a) return A(s, 'do', id, a) end
+-- mit Minispiel: fragen, spielen, melden. game: Ergebnis, sonst fehlerfrei
+local GAME = { plant = true, water = true, harvest = true }
+local function do_(s, id, a, game, ms) if not GAME[a] then return A(s, 'do', id, a) end local r, e = A(s, 'begin', id, a) if not r then return r, e end FX.run(ms or 7000) return ask(s, 'rp_weed:do', id, a, game or { ok = true, count = 6 }) end
+local function pack(s, n) local r, max = A(s, 'pack') if not r then return r, max end FX.run(max * 1300) return ask(s, 'rp_weed:packed', n or max) end
 local function state(id) return G.Pots.now(G.Pots.list[id]).state end
 local duty, jailed = {}, {} FX.exportsOf.rp_jobs = { IsOnDuty = function(s, j) return j == 'police' and duty[s] == true end } FX.exportsOf.rp_emergency = { IsJailed = function(s) return jailed[s] == true end }
 for s = 1, 3 do join(s) play(s) at(s, 1000) ex('AddItem', s, 'backpack', 1) end
@@ -32,16 +35,18 @@ local _, left = ok(A(1, 'place', 1001, 0, 30, 0)) eq(has(1, 'plant_pot'), 3, 'ei
 -- Dimensionen: Labor und Wohnung ja, Besichtigung und Admin-Vorschau nein
 at(1, 1001, 0, 999) bad('not_here', 'Vorschau', A(1, 'place', 1001, 0, 30, 0)) at(1, 1001, 0, 7500) bad('not_here', 'Besichtigung', A(1, 'place', 1001, 0, 30, 0)) at(1, 1001, 0, 1005) ok(A(1, 'place', 1001, 0, 30, 0), 'Wohnung') at(1, 1001)
 -- Einpflanzen
-bad('no_soil', 'Erde', do_(1, P1, 'plant')) give(1, 'soil', 6) bad('no_seed', 'Samen', do_(1, P1, 'plant')) give(1, 'weed_seed', 6) ok(do_(1, P1, 'plant')) eq(has(1, 'soil'), 5, 'Erde weg') eq(has(1, 'weed_seed'), 5, 'Samen weg') bad('changed', 'doppelt', do_(1, P1, 'plant')) eq(state(P1), 'dry', 'trocken') bad('invalid_data', 'Unfug', do_(1, P1, 'sprengen')) bad('changed', 'gibt es nicht', do_(1, 999, 'plant')) bad('changed', 'noch nicht reif', do_(1, P1, 'harvest')) bad('changed', 'Topf voll', do_(1, P1, 'take'))
+bad('no_scissors', 'Schere', do_(1, P1, 'plant')) for s = 1, 3 do give(s, 'scissors', 1) end bad('no_soil', 'Erde', do_(1, P1, 'plant')) give(1, 'soil', 6) bad('no_seed', 'Samen', do_(1, P1, 'plant')) give(1, 'weed_seed', 6) give(1, 'soil', 1) bad('soil_lost', 'verschüttet', do_(1, P1, 'plant', { ok = false })) eq(has(1, 'soil'), 6, 'ein Sack weg') eq(has(1, 'weed_seed'), 6, 'Samen bleibt') bad('invalid_data', 'zu schnell', do_(1, P1, 'plant', nil, 1000)) bad('changed', 'ohne Spiel', A(1, 'do', P1, 'plant', { ok = true })) ok(do_(1, P1, 'plant')) eq(has(1, 'soil'), 5, 'Erde weg') eq(has(1, 'weed_seed'), 5, 'Samen weg') bad('changed', 'doppelt', do_(1, P1, 'plant')) eq(state(P1), 'dry', 'trocken') bad('invalid_data', 'Unfug', do_(1, P1, 'sprengen')) bad('changed', 'gibt es nicht', do_(1, 999, 'plant')) bad('changed', 'noch nicht reif', do_(1, P1, 'harvest')) bad('changed', 'Topf voll', do_(1, P1, 'take'))
 at(2, 1020) bad('too_far', 'weit weg', do_(2, P1, 'water')) at(2, 1001, 0, 5) bad('too_far', 'andere Dimension', do_(2, P1, 'water')) at(2, 1001)
 -- Gießen
 bad('no_can', 'keine Kanne', do_(1, P1, 'water')) give(1, 'watering_can', 1) bad('can_empty', 'leer', do_(1, P1, 'water')) local can = ex('GetItems', 1, 'watering_can')[1] bad('no_can', 'fremde', A(2, 'fill', can.id))
 ex('RemoveItem', 1, 'water', has(1, 'water')) bad('no_water', 'keine Flasche', A(1, 'fill', can.id, false)) give(1, 'water', 1) local _, lv = A(1, 'fill', can.id, 'ja') eq(lv, 5, 'eine Flasche') eq(has(1, 'water'), 0, 'Flasche weg') _, lv = A(1, 'fill', can.id, true) eq(lv, 20, 'am Wasser') bad('can_full', 'voll', A(1, 'fill', can.id, true))
 local _, rest = do_(1, P1, 'water') eq(rest, 19, 'Kanne') eq(state(P1), 'growing', 'wächst') bad('wet', 'feucht', do_(1, P1, 'water')) hours(.6) ok(G.Plant.thirsty(G.Pots.now(G.Pots.list[P1])), 'halb leer') hours(1) eq(state(P1), 'dry', 'wieder trocken') eq(math.floor(G.Pots.now(G.Pots.list[P1]).grown / 60 + .5), 60, 'halb gewachsen') ok(do_(1, P1, 'water')) hours(1.1) eq(state(P1), 'ripe', 'reif nach zwei Stunden mit Wasser')
--- Klauen: jeder darf ernten, nur einmal
-ok(do_(2, P1, 'harvest')) eq(has(2, 'weed_bud'), 4, 'volle Ernte') bad('changed', 'nur einmal', do_(1, P1, 'harvest')) eq(state(P1), 'empty', 'Topf bleibt')
+-- Klauen: jeder darf ernten, nur einmal. Mehr als dran ist, gibt es nicht
+ok(do_(2, P1, 'harvest', { ok = true, count = 99 })) eq(has(2, 'weed_bud'), 4, 'volle Ernte') bad('changed', 'nur einmal', do_(1, P1, 'harvest')) eq(state(P1), 'empty', 'Topf bleibt')
 -- Abpacken
-bad('no_bags', 'ohne Tütchen', A(2, 'pack')) give(2, 'zip_bag', 5) local _, more = A(2, 'pack') eq(more, 1, 'noch eins') ok(A(2, 'pack')) eq(has(2, 'weed_bag'), 2, 'zwei Tütchen') eq(has(2, 'weed_bud'), 0, 'verbraucht') eq(has(2, 'zip_bag'), 3, 'Tüten') bad('no_buds', 'leer', A(2, 'pack'))
+bad('no_bags', 'ohne Tütchen', A(2, 'pack')) give(2, 'zip_bag', 5) bad('invalid_data', 'zu viele', pack(2, 3)) bad('invalid_data', 'ohne Spiel', A(2, 'packed', 1)) ok(A(2, 'pack')) bad('invalid_data', 'zu schnell', ask(2, 'rp_weed:packed', 2)) local _, made = pack(2) eq(made, 2, 'zwei auf einmal') eq(has(2, 'weed_bag'), 2, 'zwei Tütchen') eq(has(2, 'weed_bud'), 0, 'verbraucht') eq(has(2, 'zip_bag'), 3, 'Tüten') bad('no_buds', 'leer', A(2, 'pack'))
+-- verpatztes Gießen kostet Wasser, eine zerdrückte Blüte fehlt, Abbrechen auch
+ok(do_(1, P1, 'plant')) bad('water_lost', 'daneben', do_(1, P1, 'water', { ok = false })) eq(ex('GetItems', 1, 'watering_can')[1].meta.water, 17, 'Wasser weg') ok(do_(1, P1, 'water')) hours(1.01) ok(do_(1, P1, 'water')) hours(1.01) bad('bud_lost', 'abgebrochen', do_(1, P1, 'harvest', { ok = false })) local _, got = do_(1, P1, 'harvest', { ok = true, count = 2 }) eq(got, 2, 'zwei Treffer') ok(ex('RemoveItem', 1, 'weed_bud', 2)) give(1, 'soil', 1) give(1, 'weed_seed', 1)
 -- Trocken: weniger Ernte, nach einem Tag tot. Der Tod kommt auch, wenn vorher schon gewachsen ist
 ok(do_(1, P1, 'plant')) hours(13) ok(do_(1, P1, 'water')) hours(1.01) ok(do_(1, P1, 'water')) hours(1.01) eq(state(P1), 'ripe', 'gerettet') ok(do_(1, P1, 'harvest')) eq(has(1, 'weed_bud'), 2, 'zwei Blüten weniger') ok(do_(1, P1, 'plant')) ok(do_(1, P1, 'water')) hours(26) eq(state(P1), 'dead', 'vertrocknet') bad('changed', 'tot gießen', do_(1, P1, 'water')) bad('changed', 'tot ernten', do_(1, P1, 'harvest')) ok(do_(1, P1, 'clear')) eq(state(P1), 'empty', 'frei')
 -- Labor: schneller, gleiche Ernte

@@ -8,6 +8,10 @@ local MESSAGES = {
     no_free_area = 'Hier ist kein freies Gebiet.', fight_time = ('Gebiete nimmt man zwischen %d und %d Uhr ein.'):format(Config.War.fight[1], Config.War.fight[2]), too_few = ('Dafür müssen mindestens %d von euch hier sein.'):format(Config.War.attackers),
     area_protected = 'Hier herrscht gerade Ruhe. Versucht es an einem anderen Tag.', area_attacked = 'Um dieses Gebiet wird schon gekämpft.', time_taken = 'Ihr kämpft gerade schon woanders.',
     lab_gone = 'Dieses Labor gibt es nicht mehr.', lab_missing = 'Der Raum konnte nicht geladen werden.', not_inside = 'Das geht hier nicht.', lab_empty = 'Hier ist nichts.',
+    missing_items = 'Dir fehlen Zutaten.', missing_tool = 'Dir fehlt das Werkzeug dafür.', not_yours = 'Hier arbeitet nur die Fraktion, der das Labor gehört.', rack_full = 'Das Gestell ist voll.',
+    stove_taken = 'Hier kocht gerade schon jemand.', step_failed = 'Das ging daneben, ein Teil der Zutaten ist hin.', step_again = 'Das ging daneben. Versuch es noch einmal.',
+    no_bag = 'Dafür brauchst du einen Rucksack oder eine Dufflebag mit freiem Platz.', no_space = 'Dafür hast du keinen Platz.', too_heavy = 'Das ist dir zu schwer.', hands_full = 'Du trägst schon etwas in den Händen.', not_enough = 'So viel hast du nicht.',
+    bush_bare = 'Dieser Strauch ist leer gepflückt.', bush_taken = 'Hier pflückt gerade schon jemand.', invalid_data = 'Das hat nicht geklappt.',
     already_attacking = 'Ihr habt heute schon einen Angriff vor euch.', too_many_areas = ('Mehr als %d Gebiete könnt ihr nicht halten.'):format(Config.War.maxAreas),
 }
 function Notice(text, isError) TriggerEvent('rp_inventory:client:notice', { text = MESSAGES[text] or text, error = isError ~= false }) end
@@ -52,7 +56,7 @@ end
 local ALLOWED = {}
 for _, name in ipairs({ 'desk', 'control', 'log', 'answer', 'leave', 'member:rank', 'member:remove', 'rank:save', 'rank:up', 'rank:delete', 'settings', 'lockers', 'locker:open', 'locker:repair', 'locker:pick', 'locker:picked',
     'admin:list', 'admin:save', 'admin:place', 'admin:boss', 'admin:dissolve', 'admin:area', 'admin:area:delete', 'attack',
-    'lab:door', 'lab:lock', 'lab:hack', 'lab:hacked', 'lab:work', 'lab:begin', 'lab:start', 'lab:take', 'lab:buy', 'lab:code', 'lab:drop', 'trade', 'trade:buy', 'trade:sell', 'trade:wash', 'admin:spot', 'admin:lab' }) do ALLOWED[name] = true end
+    'lab:door', 'lab:lock', 'lab:hack', 'lab:hacked', 'lab:work', 'lab:begin', 'lab:start', 'lab:take', 'drug:work', 'drug:take', 'lab:buy', 'lab:code', 'lab:drop', 'trade', 'trade:buy', 'trade:sell', 'trade:wash', 'admin:spot', 'admin:lab' }) do ALLOWED[name] = true end
 
 RegisterNUICallback('ready', function(_, cb)
     uiReady = true

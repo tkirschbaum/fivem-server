@@ -18,6 +18,8 @@ Config.Hack = {
     minSeconds = 3,
 }
 
+-- rack: Die Arbeit läuft in Schritten mit Minispielen (shared/drugs.lua), dazwischen liegt die Ware so lange im Gestell.
+--       old ist, was vor 1.5.0 im Labor fertig wurde.
 -- needs: Rohstoffe je Ansatz. minutes: echte Minuten. gives/amount: Ware bei perfekter Arbeit
 -- Die Stellen im Raum (Ausgang, Ansetzen, Abholen, Lager) kann ein Admin im Tablet unter „Orte“ versetzen.
 Config.Kinds = {
@@ -27,16 +29,16 @@ Config.Kinds = {
         spots = { exit = { 1066.0, -3183.4, -39.16, 90.0 }, stash = { 1044.5, -3194.9, -38.16, 0.0 } },
     },
     meth = {
-        price = 20000, needs = { { 'chemicals', 2 } }, minutes = 45, gives = 'meth_bag', amount = 6,
-        start = 'Kochen', take = 'Abpacken',
+        price = 20000, start = 'Kochen', take = 'Zerschlagen und abpacken', old = 'meth_bag',
+        rack = { label = 'Kühlgestell', slots = 12, minutes = 20, item = 'meth_tray' },
         ipl = 'bkr_biker_interior_placement_interior_2_biker_dlc_int_ware01_milo', center = { x = 1009.5, y = -3196.6, z = -39.0 },
-        spots = { exit = { 997.0, -3200.7, -36.39, 270.0 }, start = { 1005.8, -3200.3, -38.52, 180.0 }, take = { 1012.1, -3194.9, -38.99, 0.0 }, stash = { 1003.5, -3196.0, -38.99, 90.0 } },
+        spots = { exit = { 997.0, -3200.7, -36.39, 270.0 }, start = { 1005.8, -3200.3, -38.52, 180.0 }, take = { 1012.1, -3194.9, -38.99, 0.0 }, rack = { 1015.0, -3194.9, -38.99, 0.0 }, stash = { 1003.5, -3196.0, -38.99, 90.0 } },
     },
     coke = {
-        price = 25000, needs = { { 'coca_leaves', 4 }, { 'chemicals', 1 } }, minutes = 60, gives = 'coke_brick', amount = 2,
-        start = 'Blätter verarbeiten', take = 'Pressen und verpacken',
+        price = 25000, start = 'Blätter verarbeiten', take = 'Pressen und verpacken', old = 'coke_brick',
+        rack = { label = 'Trockengestell', slots = 12, minutes = 30, item = 'coke_powder', back = 'drying_tray' },
         ipl = 'bkr_biker_interior_placement_interior_4_biker_dlc_int_ware03_milo', center = { x = 1093.6, y = -3196.6, z = -39.0 },
-        spots = { exit = { 1088.7, -3187.6, -38.99, 180.0 }, start = { 1092.9, -3194.9, -38.99, 180.0 }, take = { 1101.2, -3198.8, -38.99, 270.0 }, stash = { 1088.5, -3198.0, -38.99, 90.0 } },
+        spots = { exit = { 1088.7, -3187.6, -38.99, 180.0 }, start = { 1092.9, -3194.9, -38.99, 180.0 }, take = { 1101.2, -3198.8, -38.99, 270.0 }, rack = { 1096.3, -3194.9, -38.99, 180.0 }, stash = { 1088.5, -3198.0, -38.99, 90.0 } },
     },
     money = {
         price = 18000, needs = { { 'counterfeit_paper', 3 }, { 'counterfeit_ink', 1 } }, minutes = 45, gives = 'counterfeit_money', amount = 5,
@@ -64,7 +66,8 @@ Config.Doors = {
 Config.Traders = {
     supplier = {
         label = 'Schwarzhändler', ped = 'g_m_m_chigoon_01', spot = { 999.2, -2251.2, 30.5, 175.0 },
-        sells = { { 'weed_seed', 40 }, { 'chemicals', 150 }, { 'coca_leaves', 60 }, { 'counterfeit_paper', 40 }, { 'counterfeit_ink', 120 }, { 'card_blanks', 90 }, { 'hack_device', 2500 } },
+        sells = { { 'weed_seed', 40 }, { 'chemicals', 150 }, { 'counterfeit_paper', 40 }, { 'counterfeit_ink', 120 }, { 'card_blanks', 90 }, { 'hack_device', 2500 } },
+        hint = 'Kokablätter? Habe ich nicht. Die wachsen am Nordufer vom Alamo-See.',
     },
     drugs = { label = 'Drogenabnehmer', ped = 'g_m_y_lost_01', spot = { -14.5, 3346.5, 40.4, 49.0 }, buys = { { 'weed_bag', 90 }, { 'meth_bag', 230 }, { 'coke_brick', 950 } } },
     fakes = { label = 'Hehler', ped = 'g_m_m_armboss_01', spot = { 110.5, -2713.8, 6.0, 135.0 }, buys = { { 'counterfeit_money', 250 }, { 'fake_passport', 850 } } },

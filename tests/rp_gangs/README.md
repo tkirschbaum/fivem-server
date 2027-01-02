@@ -1,1 +1,2 @@
 Wie in tests/README.md ausführen, Grundlage ist tests/rp_inventory. gangs.lua: Server gegen MariaDB (frische Datenbank nehmen). gangs_client.lua: Client mit nachgebauten Funktionen. gangs_ui.js: Oberfläche bedienen und Bilder machen, Aufruf `node gangs_ui.js <Ordner mit den Skripten> <Zielordner>`. gang_bilder.py: schneidet die Item-Bilder aus dem Gemini-Raster aus.
+drugs.lua: Kokafeld, Kokain und Meth auf dem Server, auch gegen MariaDB.

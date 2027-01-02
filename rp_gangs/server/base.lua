@@ -108,9 +108,11 @@ function DB.start()
             slot TINYINT UNSIGNED NOT NULL,
             ready_at INT UNSIGNED NOT NULL,
             amount SMALLINT UNSIGNED NOT NULL,
+            quality TINYINT UNSIGNED NOT NULL DEFAULT 0,
             UNIQUE KEY ux_faction_batches_slot (area_id, slot),
             CONSTRAINT fk_faction_batches_area FOREIGN KEY (area_id) REFERENCES faction_areas (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        'ALTER TABLE faction_batches ADD COLUMN IF NOT EXISTS quality TINYINT UNSIGNED NOT NULL DEFAULT 0', -- kam mit 1.5.0
         -- Von Admins versetzte Orte: Eingänge, Stellen in den Laboren, Händler
         [[CREATE TABLE IF NOT EXISTS faction_spots (
             id VARCHAR(24) NOT NULL PRIMARY KEY,

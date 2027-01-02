@@ -1,5 +1,6 @@
 -- Labore: eines je Gebiet, es gehört dem Besitzer des Gebiets und geht mit ihm über.
--- lab = { area = gebietsId, kind, code, locked, guarded, batches = { [platz] = { id, ready, amount } } }
+-- lab = { area = gebietsId, kind, code, locked, guarded, batches = { [platz] = { id, ready, amount, quality } } }
+-- Kokain und Meth laufen über server/drugs.lua, hier bleiben Tür, Räume, Lager und die einfachen Ansätze.
 Labs = { list = {}, spots = {} } -- spots: von Admins versetzte Orte, sonst gelten die aus shared/labs.lua
 local L, H = Config.Lab, Config.Hack
 local inside = {}  -- [src] = { lab, at }
@@ -28,7 +29,7 @@ local function owns(lab, id) local owner = ownerOf(lab) return owner ~= nil and 
 
 function Labs.load()
     local ok, rows = DB.run('query', 'SELECT area_id, kind, code, locked, guarded_until FROM faction_labs')
-    local okay, batches = DB.run('query', 'SELECT id, area_id, slot, ready_at, amount FROM faction_batches')
+    local okay, batches = DB.run('query', 'SELECT id, area_id, slot, ready_at, amount, quality FROM faction_batches')
     local fine, spots = DB.run('query', 'SELECT id, x, y, z, h FROM faction_spots')
     if not ok or not okay or not fine then return false end
     for _, row in ipairs(rows) do
@@ -36,12 +37,14 @@ function Labs.load()
             Labs.list[row.area_id] = { area = row.area_id, kind = row.kind, code = row.code, locked = row.locked == 1 or row.locked == true, guarded = row.guarded_until, batches = {} }
         end
     end
-    for _, row in ipairs(batches) do if Labs.list[row.area_id] then Labs.list[row.area_id].batches[row.slot] = { id = row.id, ready = row.ready_at, amount = row.amount } end end
-    -- Bis 1.3 liefen auch im Weed-Labor Ansätze. Ihre Ware kommt ins Laborlager.
+    for _, row in ipairs(batches) do if Labs.list[row.area_id] then Labs.list[row.area_id].batches[row.slot] = { id = row.id, ready = row.ready_at, amount = row.amount, quality = row.quality } end end
+    -- Ansätze von früher (Weed bis 1.3, Meth und Kokain bis 1.4): Ihre Ware kommt fertig ins Laborlager.
     for _, lab in pairs(Labs.list) do
-        if Config.Kinds[lab.kind].free then
+        local kind = Config.Kinds[lab.kind]
+        local old = kind.free and 'weed_bag' or kind.old
+        if old then
             for slot, batch in pairs(lab.batches) do
-                if exports.rp_inventory:AddToStash(Labs.stashId(lab), 'weed_bag', batch.amount, L.stash.slots) and DB.run('update', 'DELETE FROM faction_batches WHERE id = ?', { batch.id }) then lab.batches[slot] = nil end
+                if batch.quality == 0 and exports.rp_inventory:AddToStash(Labs.stashId(lab), old, batch.amount, L.stash.slots) and DB.run('update', 'DELETE FROM faction_batches WHERE id = ?', { batch.id }) then lab.batches[slot] = nil end
             end
         end
     end
@@ -70,9 +73,10 @@ end
 
 local function slots(lab)
     local list, now = {}, os.time()
-    for slot = 1, L.slots do
+    local rack = Config.Kinds[lab.kind].rack
+    for slot = 1, rack and rack.slots or L.slots do
         local batch = lab.batches[slot]
-        list[slot] = batch and { slot = slot, left = math.max(0, batch.ready - now), amount = batch.amount } or { slot = slot, free = true }
+        list[slot] = batch and { slot = slot, left = math.max(0, batch.ready - now), amount = batch.amount, quality = rack and rack.item == 'meth_tray' and batch.quality or nil } or { slot = slot, free = true }
     end
     return list
 end
@@ -80,6 +84,15 @@ end
 -- Alle im Labor sehen Pflanzen und Maschinen im gleichen Zustand.
 local function refresh(lab)
     for src, entry in pairs(inside) do if entry.lab == lab then TriggerClientEvent('rp_gangs:client:labSlots', src, slots(lab)) end end
+end
+
+-- Neuer Ansatz auf einem freien Platz. Wartet auf die Datenbank, aufgerufen in Do.change oder Do.alone
+function Labs.addBatch(lab, slot, ready, amount, quality)
+    local saved, id = DB.run('insert', 'INSERT INTO faction_batches (area_id, slot, ready_at, amount, quality) VALUES (?, ?, ?, ?, ?)', { lab.area, slot, ready, amount, quality or 0 })
+    if not saved then return false end
+    lab.batches[slot] = { id = id, ready = ready, amount = amount, quality = quality or 0 }
+    refresh(lab)
+    return true
 end
 
 function Labs.onlineOf(faction)
@@ -247,15 +260,19 @@ end)
 local function working(src, where)
     local entry = inside[src]
     if not entry then return nil, 'not_inside' end
+    if not Config.Kinds[entry.lab.kind].spots[where] then return nil, 'invalid_data' end
     if where ~= 'stash' and Config.Kinds[entry.lab.kind].free then return nil, 'invalid_data' end
     if not near(src, Labs.spot(entry.lab.kind, where), entry.lab.area) then return nil, 'too_far' end
     return entry.lab, Config.Kinds[entry.lab.kind]
 end
 
+Labs.inside, Labs.working, Labs.owns, Labs.near, Labs.slots, Labs.refresh = inside, working, owns, near, slots, refresh -- für server/drugs.lua
+
 Do.read('any', 'lab:work', function(src, id, where)
     if where ~= 'start' and where ~= 'take' then return false, 'invalid_data' end
     local lab, kind = working(src, where)
     if not lab then return false, kind end
+    if kind.rack then return false, 'invalid_data' end
     local needs = {}
     for index, need in ipairs(kind.needs) do
         needs[index] = { label = exports.rp_inventory:GetItemDef(need[1]).label, need = need[2], have = exports.rp_inventory:GetItemCount(src, need[1]) or 0 }
@@ -272,6 +289,7 @@ end
 Do.read('any', 'lab:begin', function(src, id, slot)
     local lab, kind = working(src, 'start')
     if not lab then return false, kind end
+    if kind.rack then return false, 'invalid_data' end
     slot = math.tointeger(tonumber(slot))
     if not slot or slot < 1 or slot > L.slots then return false, 'invalid_data' end
     local err = checkStart(src, id, lab, kind, slot)
@@ -297,13 +315,10 @@ Do.change('any', 'lab:start', function(src, id, hits)
     local ok, failed = exports.rp_inventory:RemoveItems(src, kind.needs)
     if not ok then return false, failed end
     local amount, ready = math.max(1, math.floor(kind.amount * (0.5 + 0.5 * hits / L.pins) + 0.5)), os.time() + kind.minutes * 60
-    local saved, batch = DB.run('insert', 'INSERT INTO faction_batches (area_id, slot, ready_at, amount) VALUES (?, ?, ?, ?)', { lab.area, task.slot, ready, amount })
-    if not saved then
+    if not Labs.addBatch(lab, task.slot, ready, amount) then
         exports.rp_inventory:AddItems(src, kind.needs)
         return false, 'database_error'
     end
-    lab.batches[task.slot] = { id = batch, ready = ready, amount = amount }
-    refresh(lab)
     return amount
 end)
 
@@ -311,6 +326,7 @@ end)
 Do.change('any', 'lab:take', function(src, _, slot)
     local lab, kind = working(src, 'take')
     if not lab then return false, kind end
+    if kind.rack then return false, 'invalid_data' end
     slot = math.tointeger(tonumber(slot))
     local batch = slot and lab.batches[slot]
     if not batch then return false, 'slot_empty' end
@@ -321,8 +337,7 @@ Do.change('any', 'lab:take', function(src, _, slot)
     lab.batches[slot] = nil
     ok, err = exports.rp_inventory:AddItem(src, kind.gives, batch.amount)
     if not ok then -- zurück in die Maschine
-        local saved, again = DB.run('insert', 'INSERT INTO faction_batches (area_id, slot, ready_at, amount) VALUES (?, ?, ?, ?)', { lab.area, slot, batch.ready, batch.amount })
-        if saved then batch.id = again lab.batches[slot] = batch end
+        Labs.addBatch(lab, slot, batch.ready, batch.amount)
         return false, err
     end
     refresh(lab)

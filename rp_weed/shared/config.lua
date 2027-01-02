@@ -19,6 +19,10 @@ Config = {
     Homes = { 1000, 6999 },
     Police = 'police',          -- dieser Beruf darf im Dienst beschlagnahmen
 
+    -- So schnell schafft ein Minispiel niemand ehrlich (Sekunden), und so lange darf es höchstens dauern
+    Game = { plant = 6, water = 3, harvest = 4, bag = 1.2, max = 180 },
+    PackMax = 10,               -- so viele Tütchen am Stück
+
     Cell = 60.0,                -- Spieler bekommen nur die Pflanzen im eigenen und in den angrenzenden Feldern
     MaxObjects = 250,           -- so viele Töpfe zeigt ein Client höchstens zugleich
 }

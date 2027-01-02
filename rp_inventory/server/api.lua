@@ -141,14 +141,19 @@ exports('RemoveItems', function(src, list)
     return true
 end)
 
--- Ein bestimmtes Item, z. B. die Waffe mit dieser Seriennummer
-exports('RemoveItemById', function(src, id)
+-- Ein bestimmtes Item, z. B. die Waffe mit dieser Seriennummer. count: nur so viele vom Stapel, sonst alles
+exports('RemoveItemById', function(src, id, count)
     local root, err = rootOf(src)
     if not root then return false, err end
     local item, zoneName, slot = Inv.findById(root, id)
     if not item then return false, 'not_found' end
     if Inv.def(item.name).fixed then return false, 'fixed' end
-    Inv.zone(root, zoneName).list[slot] = nil
+    if count ~= nil then
+        count = validCount(count)
+        if not count then return false, 'invalid_count' end
+        if count > item.count then return false, 'not_enough' end
+    end
+    Inv.take(Inv.zone(root, zoneName), slot, count or item.count)
     Inv.changed(root)
     return true
 end)

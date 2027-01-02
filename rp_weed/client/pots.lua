@@ -128,19 +128,36 @@ local function offer(now)
 end
 
 local DONE = {
-    harvest = function(count) return count == 1 and 'Eine Blüte geerntet.' or ('%d Blüten geerntet.'):format(count) end,
+    harvest = function(count) return count == 0 and 'Alle Blüten zerdrückt, davon ist nichts zu retten.' or count == 1 and 'Eine Blüte geerntet.' or ('%d Blüten geerntet.'):format(count) end,
     water = function(left) return left <= 3 and ('Die Gießkanne reicht noch für %d.'):format(left) or nil end,
     seize = function() return 'Beschlagnahmt.' end,
+}
+-- Titel und Schritte der Minispiele. info kommt vom Server: buds, big
+local GAMES = {
+    plant = function() return 'Hanf einpflanzen', { { game = 'soil_cut', text = 'Erdsack aufschneiden' }, { game = 'soil_fill', text = 'Erde einfüllen' }, { game = 'seedling', text = 'Setzling einsetzen' } } end,
+    water = function(info) return 'Hanf gießen', { { game = 'water', big = info.big } } end,
+    harvest = function(info) return 'Hanf ernten', { { game = 'harvest', count = info.buds } } end,
 }
 function Pots.run(action)
     local pot = near
     if not pot or State.mode then return end
     State.mode = 'work'
-    local ok, result = Core.Await('rp_weed:do', pot.id, action)
+    local ok, result, game
+    if GAMES[action] then
+        ok, result = Core.Await('rp_weed:begin', pot.id, action)
+        if ok then
+            game = Play(GAMES[action](result))
+            -- Abgebrochen kostet nur bei der Ernte etwas
+            if not game and action ~= 'harvest' then State.mode = nil return end
+            ok, result = Core.Await('rp_weed:do', pot.id, action, { ok = game and game.ok or false, count = game and game.count or 0 })
+        end
+    else
+        ok, result = Core.Await('rp_weed:do', pot.id, action)
+    end
     if ok then
         local text = DONE[action] and DONE[action](result)
         if text then Notice(text) end
-        if State.mode then Work(Config.WorkSeconds) end
+        if State.mode and not game then Work(Config.WorkSeconds) end
     else
         NoticeCode(result)
     end

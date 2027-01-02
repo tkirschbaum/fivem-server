@@ -64,8 +64,9 @@ function Inv.totalWeight(root) return Inv.listWeight(root.equip) + Inv.listWeigh
 
 local function stackSize(name) return Inv.def(name).stack or 1 end
 
--- Nur Items ohne eigene Merkmale lassen sich stapeln.
+-- Nur Items ohne eigene Merkmale lassen sich stapeln. Ware mit Güte (def.graded) stapelt sich, wenn sie gleich gut ist.
 local function canStack(a, b)
+    if a.name == b.name and Inv.def(a.name).graded then return stackSize(a.name) > 1 and a.meta.quality == b.meta.quality end
     return a.name == b.name and stackSize(a.name) > 1 and next(a.meta) == nil and next(b.meta) == nil
 end
 

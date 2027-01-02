@@ -50,12 +50,22 @@ end
 Do.read('any', 'trade', function(src, id, who)
     local entry, err = trader(src, who)
     if not entry then return false, err end
-    local inv, view = exports.rp_inventory, { id = who, label = entry.label, dirty = exports.rp_inventory:GetItemCount(src, Config.War.item) or 0 }
+    local inv, view = exports.rp_inventory, { id = who, label = entry.label, hint = entry.hint, dirty = exports.rp_inventory:GetItemCount(src, Config.War.item) or 0 }
     for key, rows in pairs({ sells = entry.sells, buys = entry.buys }) do
         view[key] = {}
-        for index, row in ipairs(rows) do
-            local def = inv:GetItemDef(row[1])
-            view[key][index] = { item = row[1], label = def.label, info = def.description, have = inv:GetItemCount(src, row[1]) or 0, price = key == 'sells' and row[2] or worth(row[1], row[2], 1) }
+        for _, row in ipairs(rows) do
+            local def, list = inv:GetItemDef(row[1]), view[key]
+            local function add(have, quality)
+                local base = row[2] * (quality and Config.Quality[quality].factor or 1)
+                list[#list + 1] = { item = row[1], quality = quality, label = def.label .. (quality and (' (%s)'):format(Drugs.gradeLabel(quality)) or ''), info = def.description, have = have, price = key == 'sells' and row[2] or worth(row[1], base, 1) }
+            end
+            if key == 'buys' and def.graded then -- je Güte eine Zeile, aber nur, was man dabeihat
+                local grades = Drugs.grades(src, row[1])
+                for quality = #Config.Quality, 1, -1 do if grades[quality] then add(grades[quality], quality) end end
+                if grades[0] or not next(grades) then add(grades[0] or 0) end
+            else
+                add(inv:GetItemCount(src, row[1]) or 0)
+            end
         end
     end
     if entry.wash then
@@ -92,11 +102,15 @@ Do.change('any', 'trade:sell', function(src, _, who, data)
     if not entry then return false, err end
     local row, count = wanted(entry.buys, data)
     if not row then return false, 'invalid_data' end
-    local amount = worth(row[1], row[2], count)
-    if not exports.rp_inventory:RemoveItem(src, row[1], count) then return false, 'not_enough' end
+    local graded, quality = exports.rp_inventory:GetItemDef(row[1]).graded, math.tointeger(tonumber(data.quality)) or 0
+    local factor = Config.Quality[quality] and Config.Quality[quality].factor or 1
+    local amount = worth(row[1], row[2] * (graded and factor or 1), count)
+    local taken
+    if graded then taken = Drugs.takeGraded(src, row[1], quality, count) else taken = exports.rp_inventory:RemoveItem(src, row[1], count) end
+    if not taken then return false, 'not_enough' end
     local ok, failed = exports.rp_inventory:AddItem(src, Config.War.item, amount)
     if not ok then
-        exports.rp_inventory:AddItem(src, row[1], count)
+        exports.rp_inventory:AddItem(src, row[1], count, graded and quality > 0 and { quality = quality } or nil)
         return false, failed
     end
     sold[row[1]] = { count = pressure(row[1]) + count, at = os.time() }

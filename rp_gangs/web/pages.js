@@ -173,6 +173,11 @@ const Panel = (() => {
         const kinds = config.kinds || {}, label = (id) => config.labs.find((lab) => lab.id === id)?.label || id;
         const status = (slot) => (slot.free ? 'Frei' : slot.left > 0 ? `${slot.amount} Stück, noch ${Math.ceil(slot.left / 60)} min` : `${slot.amount} Stück fertig`);
         const plants = (count) => (count && count.pots ? el('dl', { class: 'ui-facts' }, [['Töpfe', count.pots], ['Wachsen', count.growing], ['Brauchen Wasser', count.thirsty], ['Reif', count.ripe], count.dead && ['Vertrocknet', count.dead]].filter(Boolean).map(([key, value]) => el('div', {}, el('dt', {}, key), el('dd', {}, String(value))))) : el('p', { class: 'ui-muted' }, 'Die Halle ist leer. Stellt dort Töpfe auf, so viele ihr wollt.'));
+        // Meth und Kokain: nur zählen, was im Gestell liegt
+        const rack = (slots) => {
+            const used = slots.filter((slot) => !slot.free), next = Math.min(...used.filter((slot) => slot.left > 0).map((slot) => slot.left));
+            return section(kinds[chosen.kind].rack.label, el('dl', { class: 'ui-facts' }, [['Belegt', `${used.length} von ${slots.length}`], ['Fertig', used.filter((slot) => slot.left <= 0).length], Number.isFinite(next) && ['Nächstes Blech', `in ${Math.ceil(next / 60)} min`]].filter(Boolean).map(([key, value]) => el('div', {}, el('dt', {}, key), el('dd', {}, String(value))))));
+        };
         const route = chosen.door && button('Eingang auf der Karte zeigen', () => UI.post('route', chosen.door), '', { 'data-id': 'route' });
         const empty = () => [section('Labor einrichten', rows(list(chosen.allowed).map((kind) => row(label(kind), UI.money(kinds[kind]?.price || 0), boss && button(state.sure === `buy-${kind}` ? 'Sicher?' : 'Einrichten', () => {
             if (state.sure !== `buy-${kind}`) { state.sure = `buy-${kind}`; return draw(); }
@@ -180,7 +185,7 @@ const Panel = (() => {
         }, state.sure === `buy-${kind}` ? 'ui-btn--confirm' : '', { 'data-id': `buy-${kind}` }))), 'Hier ist kein Labor erlaubt.')), el('p', { class: 'ui-muted' }, boss ? 'Bezahlt wird mit dem, was du bei dir hast: zuerst Schwarzgeld, dann Bargeld.' : 'Einrichten kann es nur der Chef.'), route];
         const full = () => [
             section(label(chosen.kind), el('dl', { class: 'ui-facts' }, [['Tür', chosen.locked ? 'Abgesperrt' : 'Offen'], chosen.code && ['Code', chosen.code]].filter(Boolean).map(([key, value]) => el('div', {}, el('dt', {}, key), el('dd', {}, value)))), route),
-            chosen.kind === 'weed' ? section('Pflanzen', plants(chosen.plants)) : section('Plätze', rows(list(chosen.slots).map((slot) => row(`Platz ${slot.slot}`, status(slot))))),
+            chosen.kind === 'weed' ? section('Pflanzen', plants(chosen.plants)) : kinds[chosen.kind]?.rack ? rack(list(chosen.slots)) : section('Plätze', rows(list(chosen.slots).map((slot) => row(`Platz ${slot.slot}`, status(slot))))),
             section('Im Laborlager', rows(list(chosen.stock).map((entry) => row(entry.label, null, el('span', { class: 'amount' }, `${entry.count}x`))), 'Leer.')),
             boss && section('Neuer Code', el('div', { class: 'search' }, el('input', { class: 'ui-input', 'data-id': 'code', inputmode: 'numeric', maxlength: 4, 'aria-label': 'Neuer Code', value: state.code || '', oninput: (event) => { event.target.value = event.target.value.replace(/\D/g, ''); state.code = event.target.value; } }),
                 button('Code ändern', async () => { const code = state.code || ''; state.code = ''; await act('lab:code', chosen.area, code, 'Der neue Code gilt.'); }, 'ui-btn--confirm', { 'data-id': 'save-code' }))),
@@ -193,12 +198,12 @@ const Panel = (() => {
 
     // Orte für Admins: dorthin stellen, dann hier klicken
     function spots() {
-        const all = list(state.view.spots), here = state.view.lab, names = { exit: 'Ausgang', start: 'Ansetzen', take: 'Abholen', stash: 'Laborlager' };
+        const all = list(state.view.spots), here = state.view.lab, names = { exit: 'Ausgang', start: 'Ansetzen', take: 'Abholen', stash: 'Laborlager', rack: 'Gestell' };
         const place = (id) => button('Hierher', () => act('admin:spot', id, null, 'Der Ort ist gesetzt.'), '', { 'data-id': `spot-${id}` });
         const group = (id) => rows(all.filter((spot) => spot.group === id).map((spot) => row(spot.label, spot.x == null ? 'Noch nicht festgelegt' : null, spot.x != null && button('Route', () => UI.post('route', { x: spot.x, y: spot.y }), '', { 'data-id': `route-${spot.id}` }), place(spot.id))), 'Keine.');
         return [...notices(state), el('p', { class: 'ui-muted' }, 'Stell dich an die richtige Stelle, schau in die gewünschte Richtung und klick auf „Hierher“.'),
             el('div', { class: 'split' }, section('Eingänge der Labore', group('doors')), el('div', { class: 'stack' }, section('Händler', group('traders')),
-                here ? section(`In diesem Labor: ${config.labs.find((lab) => lab.id === here)?.label}`, rows(Object.entries(names).filter(([name]) => here !== 'weed' || name === 'exit' || name === 'stash').map(([name, label]) => row(label, null, place(`${here}:${name}`)))))
+                here ? section(`In diesem Labor: ${config.labs.find((lab) => lab.id === here)?.label}`, rows(Object.entries(names).filter(([name]) => config.kinds?.[here]?.spots?.[name]).map(([name, label]) => row(label, null, place(`${here}:${name}`)))))
                     : section('Labor ansehen', rows(config.labs.map((lab) => row(lab.label, null, button('Hinein', async () => { const result = await ask('admin:lab', lab.id); if (!result.ok && state) { state.error = result.error; draw(); } }, '', { 'data-id': `visit-${lab.id}` })))))))];
     }
 

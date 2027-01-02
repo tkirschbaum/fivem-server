@@ -185,8 +185,10 @@ function Labs.targets(try)
         local kind, spots = Config.Kinds[current.kind], current.spots
         try(spots.exit, true, 'Ausgang', function() if current.id == 0 then Labs.leave() else window('labdoor', 'lab:door', current.id) end end)
         if not kind.free then
-            try(spots.start, true, kind.start, function() window('labwork', 'lab:work', 'start') end)
-            try(spots.take, true, kind.take, function() window('labwork', 'lab:work', 'take') end)
+            for _, where in ipairs({ 'start', 'take' }) do
+                try(spots[where], true, kind[where], function() if kind.rack then Drugs.open(where) else window('labwork', 'lab:work', where) end end)
+            end
+            if kind.rack then try(spots.rack, true, kind.rack.label, function() Drugs.open('rack') end) end
         end
         try(spots.stash, true, 'Laborlager', function()
             local ok, err = Core.Await('rp_gangs:lab:stash')
@@ -194,6 +196,7 @@ function Labs.targets(try)
         end)
         return
     end
+    Field.targets(try)
     -- Fremde müssen die Türen selbst finden.
     for _, lab in ipairs(State.labs or {}) do try(lab, lab.own, 'Labortür', function() window('labdoor', 'lab:door', lab.id) end) end
     for id, spot in pairs(State.traders or {}) do try(spot, false, Config.Traders[id].label, function() window('trade', 'trade', id) end) end
@@ -206,6 +209,8 @@ local function remove(id)
 end
 function Labs.clear()
     for id in pairs(peds) do remove(id) end
+    Drugs.clear()
+    Field.clear()
     leaveRoom()
 end
 CreateThread(function()

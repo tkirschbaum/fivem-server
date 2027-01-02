@@ -8,8 +8,8 @@ local clock = os.time({ year = 2027, month = 3, day = 1, hour = 12 }) -- eigene 
 local function now() return clock + FX.now // 1000 end
 FX.over = { GetVehicleType = function() return 'automobile' end, os = setmetatable({ time = function(t) return t and os.time(t) or now() end, date = function(f, t) return os.date(f, t or now()) end }, { __index = os }), IsPlayerAceAllowed = function(s) return admins[tonumber(s)] == true end }
 boot()
-local FILES = { 'rp_core/import.lua', 'rp_gangs/shared/config.lua', 'rp_gangs/shared/areas.lua', 'rp_gangs/shared/labs.lua' }
-for _, n in ipairs { 'base','factions','places','lockers','areas','war','labs','trade','window','members','chat','admin','main' } do FILES[#FILES+1] = 'rp_gangs/server/' .. n .. '.lua' end
+local FILES = { 'rp_core/import.lua', 'rp_gangs/shared/config.lua', 'rp_gangs/shared/areas.lua', 'rp_gangs/shared/labs.lua', 'rp_gangs/shared/drugs.lua' }
+for _, n in ipairs { 'base','factions','places','lockers','areas','war','labs','drugs','field','trade','window','members','chat','admin','main' } do FILES[#FILES+1] = 'rp_gangs/server/' .. n .. '.lua' end
 local G = FX.resource('rp_gangs', FILES) FX.run(3000)
 local pass = 0
 local function ok(c, m, e) if c then pass = pass + 1 else print('FEHLT: ' .. tostring(m), e, debug.traceback()) os.exit(1) end return c end

@@ -1,6 +1,7 @@
 -- Gemeinsames: Datenbank, Prüfungen, Anfragen
 DB = { ready = false }
 local RESOURCE = GetCurrentResourceName()
+Tasks = {} -- [src] = { action, pot, at, max } laufendes Minispiel
 local busy, rest = {}, {} -- [src]: laufende Anfrage, frühester nächster Handgriff
 
 function DB.run(method, sql, params)
@@ -50,7 +51,8 @@ end
 function Distance(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) end
 
 -- fn(src, charakterId, ...). Je Spieler läuft eine Anfrage, und zwischen zwei Handgriffen vergeht Zeit.
-function Callback(name, fn)
+-- quick: ohne Pause danach, zum Beispiel beim Beginn eines Minispiels
+function Callback(name, fn, quick)
     Core.RegisterCallback('rp_weed:' .. name, function(src, ...)
         if not DB.ready then return false, 'not_ready' end
         if busy[src] or rest[src] and GetGameTimer() < rest[src] then return false, 'busy' end
@@ -60,9 +62,9 @@ function Callback(name, fn)
         local result = table.pack(pcall(fn, src, character.id, ...))
         busy[src] = nil
         if not result[1] then error(result[2], 0) end
-        if result[2] then rest[src] = GetGameTimer() + Config.WorkSeconds * 1000 - 300 end
+        if result[2] and not quick then rest[src] = GetGameTimer() + Config.WorkSeconds * 1000 - 300 end
         return table.unpack(result, 2, result.n)
     end)
 end
 
-AddEventHandler('playerDropped', function() busy[source], rest[source] = nil, nil end)
+AddEventHandler('playerDropped', function() busy[source], rest[source], Tasks[source] = nil, nil, nil end)
