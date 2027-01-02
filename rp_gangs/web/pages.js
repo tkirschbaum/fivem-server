@@ -1,8 +1,12 @@
-// Das Tablet: links die Seiten, rechts der Inhalt
-const Tablet = (() => {
-    let state = null; // { page, map, view, error, done, sure, selected, form, tab, log, search, factions }
+// Das große Fenster: links die Seiten, rechts der Inhalt
+const Panel = (() => {
+    let state = null; // { mode, page, map, view, error, done, sure, selected, form, tab, log, search, factions }
 
-    const PAGES = [['dashboard', 'Dashboard', 'keypad'], ['members', 'Mitglieder', 'contacts'], ['territories', 'Territorien', 'pin'], ['money', 'Finanzen', 'cash'], ['labs', 'Labore', 'drop'], ['settings', 'Einstellungen', 'settings']];
+    const PAGES = {
+        desk: [['dashboard', 'Überblick', 'keypad'], ['members', 'Mitglieder', 'contacts'], ['money', 'Finanzen', 'cash'], ['settings', 'Einstellungen', 'settings']],
+        control: [['territories', 'Territorien', 'pin'], ['labs', 'Labore', 'drop']],
+        admin: [['admin', 'Fraktionen', 'shield']],
+    };
     const can = (right) => state.view.me.rights[right] === true;
     const field = (label, control, hint) => el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, label), control, hint && el('span', { class: 'ui-hint' }, hint));
     const colorPicker = (chosen, onpick) => el('div', { class: 'colors' }, config.colors.map((color) => el('button', { type: 'button', 'data-id': `c-${color.id}`, style: `background:${color.hex}`, title: color.label, 'aria-label': color.label, 'aria-pressed': String(chosen === color.id), onclick: () => onpick(color.id) })));
@@ -16,11 +20,10 @@ const Tablet = (() => {
     }, 'ui-btn--danger', { 'data-id': key });
 
     async function reload() {
-        const mine = state, result = await ask('tablet');
+        const mine = state, result = await ask(mine.mode === 'admin' ? 'admin:list' : mine.mode);
         if (state !== mine) return;
         if (!result.ok) return close();
         mine.view = result.data;
-        if (!mine.view.faction) mine.page = 'admin';
         draw();
     }
 
@@ -39,7 +42,6 @@ const Tablet = (() => {
         Object.assign(state, { page, error: null, done: null, sure: null, selected: null, form: null, log: null, search: '' });
         draw();
         if (page === 'money') loadLog(can('cash') ? 'money' : 'book');
-        if (page === 'admin') loadFactions();
     }
 
     // Seiten ------------------------------------------------------------------------------------------------
@@ -57,17 +59,14 @@ const Tablet = (() => {
         ];
     }
 
-    const deskNote = () => !state.view.desk && el('p', { class: 'ui-notice' }, state.view.hasDesk ? 'Ändern kannst du hier nur am Cheftisch.' : message('no_desk'));
-
     function memberDetail(member) {
-        const { me, ranks, desk } = state.view, manage = can('members') && !member.me && member.level < me.level;
+        const { me, ranks } = state.view, manage = can('members') && !member.me && member.level < me.level;
         return [
             section(member.name, el('dl', { class: 'ui-facts' }, [['Rang', member.rankLabel], ['Dabei seit', member.joined], ['Zuletzt da', member.online ? 'Jetzt online' : member.seen]].map(([key, value]) => el('div', {}, el('dt', {}, key), el('dd', {}, value || 'Unbekannt'))))),
-            manage && !desk && deskNote(),
-            manage && desk && section('Rang ändern', el('div', { class: 'rows' }, list(ranks).filter((rank) => rank.level < me.level || (me.boss && rank.boss)).reverse().map((rank) => (rank.boss
+            manage && section('Rang ändern', el('div', { class: 'rows' }, list(ranks).filter((rank) => rank.level < me.level || (me.boss && rank.boss)).reverse().map((rank) => (rank.boss
                 ? danger(`r-${rank.id}`, `${rank.label} werden lassen`, `Wirklich? ${member.name} übernimmt alles`, () => act('member:rank', member.id, rank.id, `${member.name} ist jetzt ${rank.label}.`))
                 : item(`r-${rank.id}`, rank.id === member.rank, () => act('member:rank', member.id, rank.id, `${member.name} ist jetzt ${rank.label}.`), text(rank.label)))))),
-            manage && desk && danger('kick', 'Rauswerfen', `${member.name} wirklich rauswerfen`, () => act('member:remove', member.id, null, `${member.name} gehört nicht mehr dazu.`)),
+            manage && danger('kick', 'Rauswerfen', `${member.name} wirklich rauswerfen`, () => act('member:remove', member.id, null, `${member.name} gehört nicht mehr dazu.`)),
             member.me && !me.boss && danger('leave', 'Fraktion verlassen', 'Wirklich verlassen', async () => { if ((await ask('leave')).ok) close(); else reload(); }),
         ];
     }
@@ -134,16 +133,15 @@ const Tablet = (() => {
     }
 
     function settings() {
-        const { me, desk, faction, ranks } = state.view;
+        const { me, faction, ranks } = state.view;
         if (!me.boss) return [el('p', { class: 'ui-muted' }, 'Einstellungen ändert nur der Chef.')];
-        if (!desk) return [deskNote()];
         if (state.form?.label !== undefined) return rankForm();
         const form = state.form || (state.form = { message: faction.message, color: faction.color });
         return [
             ...notices(state),
             el('div', { class: 'split' },
                 el('div', { class: 'stack' },
-                    field('Nachricht an alle', el('textarea', { class: 'ui-input text-input', 'data-id': 'message', rows: 4, maxlength: 200, oninput: (event) => { form.message = event.target.value; } }, form.message), 'Steht bei jedem Mitglied auf dem Dashboard.'),
+                    field('Nachricht an alle', el('textarea', { class: 'ui-input text-input', 'data-id': 'message', rows: 4, maxlength: 200, oninput: (event) => { form.message = event.target.value; } }, form.message), 'Steht bei allen im Handy in der App Crew.'),
                     section('Farbe', colorPicker(form.color, (color) => { form.color = color; draw(); })),
                     button('Einstellungen speichern', () => act('settings', { message: form.message, color: form.color }, null, 'Gespeichert.'), 'ui-btn--confirm', { 'data-id': 'save' })),
                 section('Ränge', el('div', { class: 'ui-list' }, [...list(ranks)].reverse().map((rank) => item(`k-${rank.id}`, false, () => { Object.assign(state, { form: { id: rank.id, label: rank.label, rights: { ...rank.rights } }, error: null, done: null, sure: null }); draw(); }, text(rank.label, `${rank.count} ${rank.count === 1 ? 'Person' : 'Personen'}`), UI.icon('next'))),
@@ -153,15 +151,9 @@ const Tablet = (() => {
 
     // Verwaltung für Admins ----------------------------------------------------------------------------------
 
-    async function loadFactions(id) {
-        const mine = state, result = await ask('admin:list');
-        if (state !== mine) return;
-        mine.factions = result.ok ? list(result.data.factions) : [];
-        if (!result.ok) mine.error = result.error;
-        if (id) pickFaction(id); else draw();
-    }
+    const factions = () => list(state.view.factions);
     function pickFaction(id) {
-        const faction = state.factions.find((entry) => entry.id === id);
+        const faction = factions().find((entry) => entry.id === id);
         state.selected = id;
         state.form = faction ? { id, name: faction.name, color: faction.color, boss: '' } : { name: '', color: null, boss: '' };
         state.sure = null;
@@ -169,13 +161,13 @@ const Tablet = (() => {
     }
     async function manage(name, a, b, done) {
         const result = await act(name, a, b, done);
-        if (result !== null) await loadFactions(result.id);
+        if (result !== null) pickFaction(result.id);
     }
     function admin() {
-        const { form, factions } = state, chosen = form?.id && factions?.find((entry) => entry.id === form.id);
+        const { form } = state, chosen = form?.id && factions().find((entry) => entry.id === form.id);
         const fresh = () => { state.error = state.done = null; };
         return [el('div', { class: 'split list-side' },
-            section('Fraktionen', el('div', { class: 'ui-list' }, (factions || []).map((faction) => item(`f-${faction.id}`, faction === chosen, () => { fresh(); pickFaction(faction.id); }, dot(faction.color), text(faction.name, `${faction.members} Mitglieder, Chef: ${faction.boss || 'niemand'}`))),
+            section('Fraktionen', el('div', { class: 'ui-list' }, factions().map((faction) => item(`f-${faction.id}`, faction === chosen, () => { fresh(); pickFaction(faction.id); }, dot(faction.color), text(faction.name, `${faction.members} Mitglieder, Chef: ${faction.boss || 'niemand'}`))),
                 el('button', { class: 'ui-item ui-item--add', type: 'button', 'data-id': 'create', onclick: () => { fresh(); pickFaction(null); } }, UI.icon('plus'), 'Neue Fraktion'))),
             el('div', { class: 'stack' }, [
                 ...notices(state),
@@ -190,7 +182,7 @@ const Tablet = (() => {
                     return row(place.label, at ? 'Eingerichtet' : 'Fehlt noch', at && button('Route', () => UI.post('route', { x: at.x, y: at.y }), '', { 'data-id': `way-${place.kind}` }),
                         button(at ? 'Hierher verlegen' : 'Hier festlegen', () => manage('admin:place', form.id, place.kind, `${place.label} ist jetzt hier.`), '', { 'data-id': `at-${place.kind}` }));
                 }))),
-                chosen && danger('dissolve', 'Fraktion auflösen', `${chosen.name} wirklich auflösen`, async () => { if (await act('admin:dissolve', form.id, null, 'Aufgelöst.') !== null) { state.form = null; loadFactions(); } }),
+                chosen && danger('dissolve', 'Fraktion auflösen', `${chosen.name} wirklich auflösen`, async () => { if (await act('admin:dissolve', form.id, null, 'Aufgelöst.') !== null) { state.form = null; draw(); } }),
             ].filter(Boolean)))];
     }
 
@@ -200,18 +192,18 @@ const Tablet = (() => {
     function draw() {
         if (!state) return;
         const { view, page } = state, { faction } = view;
-        const nav = ([key, label, icon], style = '') => el('button', { class: `ui-item ${style}`, type: 'button', 'data-id': `nav-${key}`, 'aria-pressed': String(key === page), onclick: () => go(key) }, UI.icon(icon), label);
-        const content = CONTENT[page]().flat().filter(Boolean);
-        swap($('tablet'), '.page',
+        const nav = ([key, label, icon]) => el('button', { class: 'ui-item', type: 'button', 'data-id': `nav-${key}`, 'aria-pressed': String(key === page), onclick: () => go(key) }, UI.icon(icon), label);
+        const pages = PAGES[state.mode], content = CONTENT[page]().flat().filter(Boolean);
+        swap($('panel'), '.page',
             faction ? header(faction.name, `Dein Rang: ${view.me.label}`, dot(faction.color)) : header('Fraktionen', 'Verwaltung'),
-            el('div', { class: 'main' }, el('nav', { class: 'nav' }, faction && PAGES.map((entry) => nav(entry)), view.admin && nav(['admin', 'Verwaltung', 'shield'], 'apart')),
+            el('div', { class: 'main' }, pages.length > 1 && el('nav', { class: 'nav' }, pages.map(nav)),
                 el('div', { class: `page ${page === 'territories' ? 'page--map' : ''}` }, content)));
         if (page === 'territories') GameMap.draw();
     }
 
-    UI.on('tablet', ({ page, map, view }) => {
-        state = { map, view };
-        go(!view.faction || (page === 'admin' && view.admin) ? 'admin' : page === 'admin' ? 'dashboard' : page || 'dashboard');
+    UI.on('panel', ({ mode, map, view }) => {
+        state = { mode, map, view };
+        go(PAGES[mode][0][0]);
     });
-    return { isOpen: () => state !== null, close: () => { state = null; $('tablet').hidden = true; } };
+    return { isOpen: () => state !== null, close: () => { state = null; $('panel').hidden = true; } };
 })();

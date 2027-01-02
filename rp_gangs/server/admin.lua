@@ -1,4 +1,4 @@
--- Verwaltung im Tablet, nur mit dem Recht command.fraktionen
+-- Verwaltung auf dem Tablet, nur mit dem Recht command.fraktionen
 local function view(faction)
     local boss = Factions.boss(faction)
     return { id = faction.id, name = faction.name, color = faction.color, members = Factions.size(faction), boss = boss and boss.name or false, places = faction.places }

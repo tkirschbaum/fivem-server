@@ -6,7 +6,7 @@ let config = { rights: [], places: [], colors: [], maxRanks: 8 };
 const MESSAGES = {
     busy: 'Einen Moment noch.', timeout: 'Der Server antwortet nicht. Versuche es gleich noch einmal.', not_now: 'Das geht gerade nicht.', too_far: 'Du bist zu weit weg.',
     database_error: 'Das konnte nicht gespeichert werden. Versuche es gleich noch einmal.', no_right: 'Das darf dein Rang nicht.', no_faction: 'Du gehörst zu keiner Fraktion mehr.',
-    no_desk: 'Ihr habt noch keinen Cheftisch. Den richtet ein Admin ein.', not_at_desk: 'Das geht nur am Cheftisch.', member_gone: 'Diese Person gehört nicht mehr zu euch.',
+    not_at_control: 'Das geht nur im Kontrollzentrum.', not_at_desk: 'Das geht nur am Cheftisch.', member_gone: 'Diese Person gehört nicht mehr zu euch.',
     rank_too_high: 'Das geht nur bei Rängen unter deinem eigenen.', rank_label: 'Gib dem Rang einen Namen mit 2 bis 24 Zeichen.', rank_gone: 'Diesen Rang gibt es nicht mehr.',
     rank_used: 'Diesen Rang hat noch jemand. Gib der Person zuerst einen anderen.', last_rank: 'Neben dem Chef muss ein Rang bleiben.', too_many_ranks: 'Mehr Ränge gehen nicht.',
     boss_stays: 'Gib zuerst jemand anderem den Rang des Chefs.', message_long: 'Die Nachricht darf höchstens 200 Zeichen haben.', offer_expired: 'Die Einladung gilt nicht mehr.',
@@ -122,8 +122,8 @@ UI.on('hint', (hint) => {
 UI.on('close', () => {
     small = null;
     Lock.stop();
-    Tablet.close();
+    Panel.close();
     $('window').hidden = true;
 });
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && (small || Tablet.isOpen())) close(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && (small || Panel.isOpen())) close(); });
 window.addEventListener('load', async () => { config = (await UI.post('ready')).data || config; });

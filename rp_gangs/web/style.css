@@ -1,5 +1,5 @@
 /* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
-#tablet { position: absolute; left: 50%; top: 50%; width: 72rem; max-width: 96vw; height: 44rem; max-height: 92vh; transform: translate(-50%, -50%); }
+#panel { position: absolute; left: 50%; top: 50%; width: 72rem; max-width: 96vw; height: 44rem; max-height: 92vh; transform: translate(-50%, -50%); }
 #window { position: absolute; left: 50%; top: 50%; width: 28rem; max-width: 96vw; transform: translate(-50%, -50%); }
 #window > .ui-body { display: grid; gap: 1.25rem; align-content: start; max-height: 60vh; }
 #hint { position: absolute; left: 50%; bottom: 13vh; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }

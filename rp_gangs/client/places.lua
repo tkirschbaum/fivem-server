@@ -34,8 +34,8 @@ local RUN = {
         local ok, err = Core.Await('rp_gangs:stash')
         if not ok then Notice(err) end
     end,
-    desk = function() Tablet.open('members') end,
-    control = function() Tablet.open('territories') end,
+    desk = function() Panel.open('desk') end,
+    control = function() Panel.open('control') end,
 }
 
 local function openLockers(factionId)

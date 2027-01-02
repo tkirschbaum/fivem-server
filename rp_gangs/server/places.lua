@@ -1,8 +1,8 @@
--- Lager und Lagerbuch. Cheftisch und Kontrollzentrum öffnen das Tablet, siehe tablet.lua.
+-- Lager und Lagerbuch. Cheftisch und Kontrollzentrum: window.lua
 
-function Factions.atDesk(src, faction)
-    if not faction.places.desk then return false, 'no_desk' end
-    if not Near(src, faction.places.desk, Config.Reach + 1.0) then return false, 'not_at_desk' end
+-- kind: 'desk' Cheftisch, 'control' Kontrollzentrum
+function Factions.at(src, faction, kind)
+    if not Near(src, faction.places[kind], Config.Reach + 1.0) then return false, kind == 'desk' and 'not_at_desk' or 'not_at_control' end
     return true
 end
 

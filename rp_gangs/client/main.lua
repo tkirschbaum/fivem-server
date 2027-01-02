@@ -25,7 +25,7 @@ local function holdMouse()
     end)
 end
 
--- kind: 'tablet', 'lockers', 'offer'
+-- kind: 'panel', 'lockers', 'offer'
 function Show(kind, data)
     if not uiReady or not playing or opened or IsNuiFocused() or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) then return false end
     opened = kind
@@ -40,12 +40,12 @@ function HideWindow()
     opened = nil
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
-    Tablet.closed()
+    Panel.closed()
 end
 
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
-for _, name in ipairs({ 'tablet', 'log', 'answer', 'leave', 'member:rank', 'member:remove', 'rank:save', 'rank:up', 'rank:delete', 'settings', 'lockers', 'locker:open', 'locker:repair', 'locker:pick', 'locker:picked',
+for _, name in ipairs({ 'desk', 'control', 'log', 'answer', 'leave', 'member:rank', 'member:remove', 'rank:save', 'rank:up', 'rank:delete', 'settings', 'lockers', 'locker:open', 'locker:repair', 'locker:pick', 'locker:picked',
     'admin:list', 'admin:save', 'admin:place', 'admin:boss', 'admin:dissolve' }) do ALLOWED[name] = true end
 
 RegisterNUICallback('ready', function(_, cb)
@@ -89,6 +89,7 @@ end)
 RegisterNetEvent('rp_gangs:client:state', function(state)
     State = state
     Places.changed()
+    PhoneApp.changed()
 end)
 AddEventHandler('rp_characters:client:spawned', function()
     playing = true
@@ -99,6 +100,7 @@ RegisterNetEvent('rp_core:client:characterUnloaded', function()
     HideWindow()
     State = { lockers = {} }
     Places.changed()
+    PhoneApp.changed()
 end)
 
 CreateThread(function()

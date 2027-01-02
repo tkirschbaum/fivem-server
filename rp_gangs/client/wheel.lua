@@ -5,16 +5,17 @@ local function register()
         entries = function(context)
             local faction = State.faction
             if not faction and not State.admin then return false end
-            local list = { { id = 'tablet', label = 'Tablet', icon = 'computer' } }
+            local list = {}
             if faction then
                 local off
                 if not faction.invite then off = 'Das darf dein Rang nicht' elseif not context.person then off = 'Niemand steht neben dir' end
-                list[2] = { id = 'invite', label = 'Aufnehmen', icon = 'give', off = off }
+                list[1] = { id = 'invite', label = 'Aufnehmen', icon = 'give', off = off }
             end
+            if State.admin then list[#list + 1] = { id = 'admin', label = 'Verwaltung', icon = 'computer' } end
             return list
         end,
         select = function(id, context)
-            if id == 'tablet' then return Tablet.open(State.faction and 'dashboard' or 'admin') end
+            if id == 'admin' then return Panel.open('admin') end
             local ok, err = Core.Await('rp_gangs:invite', context.person)
             if ok then Notice('Du hast gefragt. Die Person muss noch zustimmen.', false) else Notice(err) end
         end,

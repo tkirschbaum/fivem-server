@@ -64,6 +64,28 @@ function DB.start()
             CONSTRAINT fk_faction_lockers_faction FOREIGN KEY (faction_id) REFERENCES factions (id),
             CONSTRAINT fk_faction_lockers_character FOREIGN KEY (character_id) REFERENCES characters (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- Deckname im Gruppenchat
+        [[CREATE TABLE IF NOT EXISTS faction_aliases (
+            character_id INT UNSIGNED NOT NULL PRIMARY KEY,
+            faction_id INT UNSIGNED NOT NULL,
+            alias VARCHAR(20) NOT NULL,
+            UNIQUE KEY ux_faction_aliases (faction_id, alias),
+            CONSTRAINT fk_faction_aliases_character FOREIGN KEY (character_id) REFERENCES characters (id),
+            CONSTRAINT fk_faction_aliases_faction FOREIGN KEY (faction_id) REFERENCES factions (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- Den Absender kennt nur die Datenbank. An die Spieler geht nur der Deckname.
+        [[CREATE TABLE IF NOT EXISTS faction_chat (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            faction_id INT UNSIGNED NOT NULL,
+            character_id INT UNSIGNED NOT NULL,
+            alias VARCHAR(20) NOT NULL,
+            text VARCHAR(300) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_faction_chat_faction (faction_id, id),
+            KEY ix_faction_chat_created (created_at),
+            CONSTRAINT fk_faction_chat_faction FOREIGN KEY (faction_id) REFERENCES factions (id),
+            CONSTRAINT fk_faction_chat_character FOREIGN KEY (character_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
         -- kind: 'stash' Lagerbuch (item, amount), 'event' Aktivität (text)
         [[CREATE TABLE IF NOT EXISTS faction_log (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

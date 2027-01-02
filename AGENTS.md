@@ -49,7 +49,7 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_wheel` | Das Rad (Alt) für alle Spieler: Person, Fahrzeug, Ich, Job | `Register` für eigene Kategorien, `SetBlocked` |
 | `rp_injuries` | Verletzungen nach Körperteil und ihre Behandlung | `GetInjuries`, `IsBleeding`, `AddInjury`, `Heal` |
 | `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed` |
-| `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Tablet. Gebiete und Labore folgen | `GetFaction` |
+| `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Handy-App. Gebiete und Labore folgen | `GetFaction` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
 Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Werkstatt, Gebiete und Labore der Fraktionen (baut Claude in `rp_gangs`). Was davon wer baut, sprechen die beiden ab.

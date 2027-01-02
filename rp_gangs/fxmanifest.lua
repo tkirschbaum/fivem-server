@@ -3,10 +3,10 @@ game 'gta5'
 lua54 'yes'
 
 name 'rp_gangs'
-description 'Fraktionen mit Mitgliedern, Rängen, Lager, Spinden und Tablet'
-version '1.0.0'
+description 'Fraktionen mit Mitgliedern, Rängen, Lager, Spinden, Gebieten und Handy-App'
+version '1.1.0'
 
-dependencies { '/onesync', 'oxmysql', 'rp_core', 'rp_ui', 'rp_characters', 'rp_inventory', 'rp_wheel' }
+dependencies { '/onesync', 'oxmysql', 'rp_core', 'rp_ui', 'rp_characters', 'rp_inventory', 'rp_wheel', 'rp_phone' }
 
 shared_scripts { '@rp_core/import.lua', 'shared/config.lua' }
 
@@ -15,13 +15,14 @@ server_scripts {
     'server/factions.lua',
     'server/places.lua',
     'server/lockers.lua',
-    'server/tablet.lua',
+    'server/window.lua',
     'server/members.lua',
+    'server/chat.lua',
     'server/admin.lua',
     'server/main.lua',
 }
 
-client_scripts { 'client/main.lua', 'client/tablet.lua', 'client/places.lua', 'client/wheel.lua' }
+client_scripts { 'client/main.lua', 'client/window.lua', 'client/places.lua', 'client/phone.lua', 'client/wheel.lua' }
 
 ui_page 'web/index.html'
-files { 'web/index.html', 'web/style.css', 'web/app.js', 'web/map.js', 'web/pages.js', 'web/lock.js' }
+files { 'web/index.html', 'web/style.css', 'web/app.js', 'web/map.js', 'web/pages.js', 'web/lock.js', 'web/phone.html', 'web/phone.css', 'web/phone.js' }

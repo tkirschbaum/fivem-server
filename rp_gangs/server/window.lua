@@ -1,4 +1,4 @@
--- Was das Tablet zeigt
+-- Was Cheftisch und Kontrollzentrum zeigen
 local function activity(faction, count)
     local ok, rows = DB.run('query', ([[SELECT id, name, text, DATE_FORMAT(created_at, '%%d.%%m., %%H:%%i') AS day FROM faction_log
         WHERE faction_id = ? AND kind = 'event' ORDER BY id DESC LIMIT %d]]):format(count), { faction.id })
@@ -38,24 +38,33 @@ local function cashOf(faction)
     return total
 end
 
--- Alles, was jede Seite braucht. Ohne Fraktion öffnet sich das Tablet nur für Admins.
-Do.read('any', 'tablet', function(src, id)
-    local faction, admin = Factions.of(id), IsAdmin(src)
-    if not faction then return admin and { admin = true } or false, 'no_faction' end
-    local member = faction.members[id]
-    local rank, rights = Factions.rankOf(faction, member), {}
-    for _, right in ipairs(Config.Rights) do rights[right.id] = Factions.has(faction, member, right.id) end
+local function own(faction, id)
+    local rank, rights = Factions.rankOf(faction, faction.members[id]), {}
+    for _, right in ipairs(Config.Rights) do rights[right.id] = Factions.has(faction, faction.members[id], right.id) end
+    return { id = id, level = rank.level, label = rank.label, boss = rank.boss, rights = rights }
+end
+
+Do.read('member', 'desk', function(src, id, faction)
+    local ok, err = Factions.at(src, faction, 'desk')
+    if not ok then return false, err end
+    local me = own(faction, id)
     return {
-        admin = admin, me = { id = id, level = rank.level, label = rank.label, boss = rank.boss, rights = rights },
-        faction = { id = faction.id, name = faction.name, color = faction.color, message = faction.message, places = faction.places },
+        me = me, faction = { id = faction.id, name = faction.name, color = faction.color, message = faction.message },
         members = memberList(faction, id), ranks = rankList(faction), activity = activity(faction, 15),
-        cash = rights.cash and cashOf(faction) or nil,
-        desk = Factions.atDesk(src, faction) == true, hasDesk = faction.places.desk ~= nil,
+        cash = me.rights.cash and cashOf(faction) or nil,
     }
 end)
 
+Do.read('member', 'control', function(src, id, faction)
+    local ok, err = Factions.at(src, faction, 'control')
+    if not ok then return false, err end
+    return { me = own(faction, id), faction = { id = faction.id, name = faction.name, color = faction.color, places = faction.places } }
+end)
+
 -- what: 'money' Geld im Lager, 'book' ganzes Lagerbuch. search: Name der Person oder des Items
-Do.read('member', 'log', function(_, _, faction, member, what, search)
+Do.read('member', 'log', function(src, _, faction, member, what, search)
+    local here, away = Factions.at(src, faction, 'desk')
+    if not here then return false, away end
     if not Factions.has(faction, member, what == 'money' and 'cash' or 'logs') then return false, 'no_right' end
     local sql, values = "SELECT id, name, item, amount, DATE_FORMAT(created_at, '%d.%m., %H:%i') AS day FROM faction_log WHERE faction_id = ? AND kind = 'stash'", { faction.id }
     if what == 'money' then

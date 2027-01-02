@@ -51,7 +51,7 @@ end)
 local function desk(name, right, fn)
     Do.change('member', name, function(src, _, faction, member, ...)
         if right and not Factions.has(faction, member, right) or not right and not Factions.rankOf(faction, member).boss then return false, 'no_right' end
-        local ok, err = Factions.atDesk(src, faction)
+        local ok, err = Factions.at(src, faction, 'desk')
         if not ok then return false, err end
         return fn(faction, member, ...)
     end)

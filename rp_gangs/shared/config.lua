@@ -1,6 +1,6 @@
 Config = {}
 
-Config.Command = 'fraktionen'   -- öffnet das Tablet mit der Verwaltung, nur mit dem Recht command.fraktionen
+Config.Command = 'fraktionen'   -- öffnet die Verwaltung auf dem Tablet, nur mit dem Recht command.fraktionen
 
 Config.MaxMembers = 30
 Config.MaxRanks = 8
@@ -16,7 +16,7 @@ Config.Money = { 'cash' }       -- diese Items zählen als Geld im Lager
 Config.Locker = {
     slots = 20, maxWeight = 50000,
     item = 'lockpick',          -- damit bricht man sie auf
-    breakChance = 0.4,          -- so oft bricht der Dietrich, wenn man abrutscht
+    breakChance = 0.5,          -- so oft bricht der Dietrich, wenn man abrutscht
     pins = 4,                   -- Stifte im Schloss
     minSeconds = 3,             -- schneller schafft es niemand ehrlich
     maxSeconds = 90,
@@ -62,5 +62,13 @@ Config.Colors = {
     { id = 'brown', label = 'Braun', hex = '#9a6a3f' },
 }
 
--- Kacheln der Spielkarte für das Tablet
+-- Handy-App für Mitglieder: wer ist da, Gruppenchat unter Decknamen
+Config.Chat = {
+    length = 300,               -- Zeichen je Nachricht
+    shown = 60,                 -- so viele alte Nachrichten zeigt die App, gespeichert bleiben sie Config.LogDays Tage
+    pause = 700,                -- Abstand zwischen zwei Nachrichten, Millisekunden
+    names = { 'Wolf', 'Falke', 'Rabe', 'Luchs', 'Viper', 'Fuchs', 'Kojote', 'Puma', 'Hai', 'Skorpion', 'Marder', 'Adler' }, -- dazu eine Zahl
+}
+
+-- Kacheln der Spielkarte
 Config.Map = { left = -4140.0, top = 8400.0, tile = 4500.0, columns = 2, rows = 3, dict = 'minimap_%d_%d' } -- Zeile, Spalte

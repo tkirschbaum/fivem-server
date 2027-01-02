@@ -42,7 +42,7 @@ function Factions.load()
     for _, row in ipairs(results[4]) do if list[row.faction_id] then list[row.faction_id].places[row.kind] = { x = row.x, y = row.y, z = row.z } end end
     for _, row in ipairs(results[5]) do if list[row.faction_id] then list[row.faction_id].lockers[row.character_id] = { number = row.number, broken = row.broken == 1 or row.broken == true } end end
     Factions.list = list
-    DB.run('update', 'DELETE FROM faction_log WHERE created_at < NOW() - INTERVAL ? DAY', { Config.LogDays })
+    for _, name in ipairs({ 'faction_log', 'faction_chat' }) do DB.run('update', ('DELETE FROM %s WHERE created_at < NOW() - INTERVAL ? DAY'):format(name), { Config.LogDays }) end
     return true
 end
 
