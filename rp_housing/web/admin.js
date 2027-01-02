@@ -1,4 +1,4 @@
-// Verwaltung: Orte ansehen und richtig setzen
+// Verwaltung: Orte ansehen, bei Bedarf versetzen
 let adminTab = 'doors', adminPick = null; // bleibt nach dem Hinteleportieren erhalten
 
 async function reloadAdmin() {
@@ -7,13 +7,15 @@ async function reloadAdmin() {
     mine.data = { ...result.data, room };
     drawAdmin();
 }
-const setPoint = (owner, kind, done) => act(drawAdmin, 'admin:point', owner, kind, done).then((ok) => { if (ok !== null) drawAdmin(); });
+const setPoint = (owner, kind, done) => act(drawAdmin, 'admin:point', owner, kind, done).then((ok) => { if (ok !== null) reloadAdmin(); });
+const resetPoint = (owner, entry) => entry.moved && sureButton('reset', 'Auf Vorgabe zurücksetzen', 'Wirklich zurücksetzen', drawAdmin, () => act(drawAdmin, 'admin:reset', owner, null, 'Zurückgesetzt.').then((ok) => { if (ok !== null) reloadAdmin(); }));
 
 function adminDoor(door) {
     return [
         ...notices(), el('div', { class: 'pair' }, button('Hinteleportieren', () => go('admin:goto', door.id), 'ui-btn--primary', { 'data-id': 'goto' }),
             sureButton('door', 'Tür hierher setzen', 'Wirklich hierher', drawAdmin, () => setPoint(`door:${door.id}`, 'door', 'Die Tür ist jetzt hier.'))),
         el('p', { class: 'ui-muted' }, 'Stell dich direkt vor die Haustür, mit dem Rücken zu ihr. So schaut man später beim Rausgehen auf die Straße.'),
+        resetPoint(`door:${door.id}`, door),
         section('Bewohnt', list(door.taken).length ? el('div', { class: 'rows' }, list(door.taken).map((home) => row(home.label, home.owner,
             sureButton(`e-${home.place}`, 'Räumen', 'Wirklich räumen', drawAdmin, async () => { if (await act(drawAdmin, 'admin:evict', home.place, null, 'Geräumt. Die Sachen liegen noch 30 Tage bereit.') !== null) reloadAdmin(); }, 'ui-btn--danger')))) : el('p', { class: 'ui-muted' }, 'Hier wohnt niemand.')),
     ];
@@ -25,6 +27,7 @@ function adminRoom(room) {
         ...notices(), !inside && button('Innenraum ansehen', () => go('admin:room', room.id), 'ui-btn--primary', { 'data-id': 'room' }),
         el('p', { class: 'ui-muted' }, inside ? 'Stell dich an die richtige Stelle und setz den Punkt.' : 'Geh zuerst hinein, dann lassen sich die Punkte setzen. Sie gelten für alle Wohnungen mit diesem Innenraum.'),
         section('Punkte', el('div', { class: 'rows' }, POINTS.map(([kind, label]) => row(label, null, sureButton(kind, 'Hierher setzen', 'Wirklich hierher', drawAdmin, () => setPoint(`room:${room.id}`, kind, `${label} ist jetzt hier.`)))))),
+        resetPoint(`room:${room.id}`, room),
     ];
 }
 

@@ -63,7 +63,7 @@ end)
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
 for _, name in ipairs({ 'door', 'take', 'end', 'rent', 'key', 'lock', 'alarm', 'sell', 'member:add', 'member:remove', 'answer', 'bell', 'bell:open', 'pick', 'picked', 'search', 'seal', 'unseal',
-    'stash', 'old', 'wardrobe', 'outfit:save', 'outfit:wear', 'outfit:delete', 'admin:list', 'admin:point', 'admin:evict' }) do ALLOWED[name] = true end
+    'stash', 'old', 'wardrobe', 'outfit:save', 'outfit:wear', 'outfit:delete', 'admin:list', 'admin:point', 'admin:reset', 'admin:evict' }) do ALLOWED[name] = true end
 
 RegisterNUICallback('ready', function(_, cb) uiReady = true cb({ ok = true }) end)
 RegisterNUICallback('close', function(_, cb) cb({ ok = true }) HideWindow() end)
