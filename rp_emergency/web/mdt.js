@@ -93,6 +93,15 @@ const POLICE_AREAS = {
         item: (car) => mItem(`v-${car.id}`, car.plate, `${car.label}, ${car.owner}`, mdt.view?.id === car.id, () => select(car)),
         detail: (car) => [facts([['Kennzeichen', car.plate], ['Modell', car.label], ['Halter', car.owner], ['Standort', car.state]]), mBtn('Akte des Halters öffnen', () => jump(car.characterId), '', 'owner')],
     },
+    homes: {
+        title: 'Häuser', load: 'mdt:homes', search: 'Adresse oder Name', none: 'Keine bewohnte Adresse gefunden.', recent: 'Bewohnte Adressen',
+        item: (home) => mItem(`h-${home.place}`, home.label, home.sealed ? `${home.owner}, versiegelt` : home.owner, mdt.view?.place === home.place, () => select(home)),
+        detail: (home) => [
+            facts([[home.rent ? 'Mieter' : 'Besitzer', home.owner], list(home.members).length > 0 && ['Mitbewohner', list(home.members).join(', ')], ['Alarmanlage', home.alarm ? 'Ja' : 'Nein'], home.sealed && ['Versiegelt', home.sealed]].filter(Boolean)),
+            el('div', { class: 'pair' }, mBtn('Akte öffnen', () => jump(home.characterId), '', 'owner'), mBtn('Route setzen', () => UI.post('route', { x: home.x, y: home.y }), '', 'route')),
+            mList('Verlauf', list(home.events).map((entry) => mLine({ search: 'Durchsuchung', seal: 'Versiegelt', unseal: 'Freigegeben', break: 'Einbruch, Alarm ausgelöst' }[entry.kind], [entry.day, entry.name, entry.text].filter(Boolean).join(', '))), 'Keine Einträge.'),
+        ],
+    },
     weapons: {
         title: 'Waffen', load: 'mdt:weapons', search: 'Seriennummer, Waffe oder Käufer', none: 'Keine Waffe gefunden.', recent: 'Zuletzt verkauft',
         item: (weapon) => mItem(`w-${weapon.serial}`, weapon.serial, `${weapon.label}, ${weapon.owner}`, mdt.view?.serial === weapon.serial, () => select(weapon)),

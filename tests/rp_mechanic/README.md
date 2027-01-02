@@ -1,0 +1,1 @@
+Wie `tests/rp_emergency` ausführen. `mechanic.lua`: Server gegen MariaDB (frische Datenbank nehmen). `mechanic_client.lua`: Client mit nachgebauten Funktionen. `mechanic_ui.js`: Bilder der Fenster, Aufruf `node mechanic_ui.js <Ordner mit den Skripten> <Zielordner>`.

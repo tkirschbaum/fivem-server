@@ -13,7 +13,7 @@ Preise, Zeiten und Orte: `shared/config.lua`. Modelle: `shared/catalog.lua`.
 - `state`: `garage`, `world` (steht irgendwo, auch nach einem Neustart) oder `impound` (Abschlepphof).
 - Nach 120 Minuten, in denen niemand darin sitzt, geht es zum Abschlepphof, zerstört nach 5 Minuten. Zeit, in der der Server aus ist, zählt nicht. Der Besitzer kann es nach 10 Minuten Stillstand selbst holen lassen.
 - Ein- und Ausparken darf nur der Besitzer, in jeder Garage. Fahren und Abschließen darf, wer einen passenden Schlüssel bei sich hat.
-- Schäden werden nur schlimmer, bis ein Skript `Repair` aufruft. Bis es eine Werkstatt gibt, macht die Garage das Fahrzeug notdürftig fahrbereit (Motor mindestens 30 %, Abschlepphof 50 %).
+- Schäden werden nur schlimmer, bis ein Skript `Repair` aufruft. Repariert wird in der Werkstatt (`rp_mechanic`). Die Garage macht das Fahrzeug nur notdürftig fahrbereit (Motor mindestens 30 %, Abschlepphof 50 %).
 - Tasten (änderbar): `U` Schloss, `E` Garage, Einparken und Tanken, `K` Kofferraum.
 
 Admin: `/auto <SpielerID> <Modell>` (Recht `command.auto`), `/autoweg <Kennzeichen>` löscht samt Kofferraum. `/auto` ohne Angaben zeigt alle Modelle.
@@ -37,7 +37,9 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank. `id` ist di
 | `Transfer(id, charakterId)` * | neuer Besitzer, Schloss wird getauscht, danach `GiveKey` |
 | `DeleteVehicle(id)` * | löscht es samt Kofferraum |
 
-`props`: `color1, color2, pearl, wheelColor, rgb1, rgb2 ({r,g,b}), windowTint, livery, wheelType, mods ({{art, stufe}, ...}), toggles ({18, ...})`.
+`props`: `color1, color2, pearl, wheelColor, interiorColor, dashColor, rgb1, rgb2, neon, tyreSmoke ({r,g,b} oder false), windowTint, plateStyle, livery, wheelType, customTyres, xenonColor, mods ({{art, stufe}, ...}), toggles ({18 = Turbo, 20 = Reifenrauch, 22 = Xenon})`. Seit 1.5.0 gilt: Was nicht in `mods`, `toggles`, `neon` und `rgb1/2` steht, ist Serie. `SetProperties(id, {})` stellt den gespeicherten Stand am Auto wieder her.
+
+Client: `exports.rp_vehicles:ApplyProperties(entity, props)` zeigt `props` nur am Auto an (Vorschau in rp_mechanic), gespeichert wird nichts.
 
 Kauf und Verkauf erledigt `rp_dealer`.
 
@@ -47,6 +49,7 @@ Für Jobs, Polizei, Medic. Sie gehören einer Firma, stehen nicht in der Datenba
 
 | Funktion | Ergebnis |
 |---|---|
+| `SetPrivateGarage(id, {label, pos, reach}, {charakterId, ...})` | Garage am Haus: Nur diese Charaktere nutzen sie, eingeparkt wird im Umkreis von `reach` Metern (höchstens 30), ausgeparkt auf der Straße daneben. `false` statt des Orts entfernt sie. Geht beim Neustart verloren, also neu anmelden. Das Menü öffnet auf dem Client `exports.rp_vehicles:OpenGarage(id)` (ab 1.6.0) |
 | `CreateServiceVehicle(modell, {owner, label, plate, access={charakterId, ...}, props, tank, trunk={slots,weight}, type, idleMinutes}, {pos, spots}, vorschläge)` * | id (negativ). `owner` ist ein freier Name, z. B. der Beruf. Fehler wie bei `Release`. Der Kofferraum wird mit dem Fahrzeug gelöscht |
 | `SetServiceAccess(id, {charakterId, ...})` | wer fahren und aufschließen darf |
 
@@ -65,5 +68,5 @@ State Bags zum Lesen: `rpVehicle {id, plate, label, trunk}`, `rpLocked`, `rpDriv
 
 Fehlercodes: `not_ready, not_found, invalid, unknown_model, invalid_plate, plate_taken, character_not_found, already_impounded, busy, database_error`, bei Schlüsseln auch die von `rp_inventory`.
 
-Noch nicht enthalten: Werkstatt, Boote, Fluggeräte.
+Noch nicht enthalten: Boote, Fluggeräte.
 Tests: `tests/rp_vehicles`.

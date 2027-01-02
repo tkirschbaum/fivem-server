@@ -1,0 +1,38 @@
+/* Nur Anordnung. Farben und Bausteine kommen aus rp_ui. */
+#stage { position: absolute; inset: 0; cursor: grab; }
+#stage:active { cursor: grabbing; }
+#options, #order { position: absolute; top: 50%; width: 25rem; transform: translateY(-50%); }
+#options { left: 3vw; height: min(48rem, 92vh); }
+#order { right: 3vw; max-height: 92vh; }
+#dialog { position: absolute; top: 50%; left: 50%; width: 30rem; max-height: 90vh; transform: translate(-50%, -50%); }
+
+.tabs { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ui-line); }
+.grid-3 { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); font-size: .8125rem; }
+.ui-field > .ui-slider { margin-top: .5rem; }
+#options[inert] .scroll { opacity: .5; }
+.grid-3 button { padding: 0 .25rem; white-space: nowrap; }
+.scroll { flex: 1; min-height: 0; }
+.sections { display: grid; align-content: start; gap: 1.25rem; }
+.price { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.label { display: flex; justify-content: space-between; gap: 1rem; }
+.label .ui-muted { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.colours { display: grid; grid-template-columns: repeat(12, 1fr); gap: .375rem; }
+.colour { aspect-ratio: 1; padding: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); cursor: pointer; }
+.colour[aria-pressed='true'] { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+
+.lines { display: grid; gap: .5rem; max-height: 18rem; overflow-y: auto; }
+.lines > div, .total { display: flex; justify-content: space-between; gap: 1rem; }
+.lines dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.total { padding-top: .75rem; border-top: 1px solid var(--ui-line); font-size: 1.0625rem; font-weight: 600; }
+.payers { max-height: 11rem; overflow-y: auto; }
+.payers .ui-item { min-height: 2.75rem; }
+.actions { display: grid; gap: .75rem; }
+.actions__row { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+
+.key { display: inline-block; min-width: 1.5rem; padding: .0625rem .375rem; border: 1px solid var(--ui-line); border-radius: .25rem; background: var(--ui-surface); font-size: .75rem; font-weight: 600; text-align: center; }
+/* gleiche Stellen wie in den anderen Skripten */
+#hint { position: absolute; left: 50%; bottom: 13vh; display: flex; align-items: center; gap: .625rem; transform: translateX(-50%); }
+#progress { position: absolute; left: 50%; bottom: 18vh; width: 18rem; display: grid; gap: .5rem; transform: translateX(-50%); text-align: center; }
+.bar { height: .375rem; border-radius: 1rem; background: var(--ui-line); overflow: hidden; }
+.bar div { width: 0; height: 100%; background: var(--ui-blue); }

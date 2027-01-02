@@ -17,9 +17,13 @@ local function callback(name, fn)
 end
 AddEventHandler('playerDropped', function() busy[source] = nil end)
 
--- place: Nummer der Garage oder 'impound'
-local function placeOf(value)
+-- Garagen an Häusern: [id] = { label, pos, spots, access = { [charakterId] = true }, resource }
+local private = {}
+
+-- place: Nummer der Garage, 'impound' oder die id einer Garage am Haus
+local function placeOf(value, character)
     if value == 'impound' then return Config.Impound end
+    if private[value] then return private[value].access[character.id] and private[value] or nil end
     return Config.Garages[math.tointeger(tonumber(value)) or 0]
 end
 
@@ -27,6 +31,43 @@ local function owned(character, id)
     local rec = Vehicles.all[math.tointeger(tonumber(id)) or 0]
     return rec and rec.owner == character.id and rec or nil
 end
+
+local function sendPrivate(src)
+    local character, list = Core.GetCharacter(src), {}
+    if not character then return end
+    for id, spot in pairs(private) do if spot.access[character.id] then list[#list + 1] = { id = id, label = spot.label, pos = spot.pos, reach = spot.reach } end end
+    TriggerClientEvent('rp_vehicles:client:privateGarages', src, list)
+end
+
+-- Für andere Skripte: Garage, die nur bestimmte Charaktere nutzen. spot = { label, pos, reach }, false entfernt sie.
+-- Ausgeparkt wird auf der Straße daneben. Zum Einparken reicht es, im Umkreis von reach Metern zu sein.
+exports('SetPrivateGarage', function(id, spot, characterIds)
+    if type(id) ~= 'string' or id == 'impound' or tonumber(id) then return false, 'invalid' end
+    local old, tell = private[id], {}
+    for characterId in pairs(old and old.access or {}) do tell[characterId] = true end
+    private[id] = nil
+    if spot then
+        if type(spot) ~= 'table' or type(spot.pos) ~= 'table' then return false, 'invalid' end
+        local access = {}
+        for _, characterId in ipairs(characterIds or {}) do access[characterId], tell[characterId] = true, true end
+        private[id] = {
+            label = tostring(spot.label or 'Garage'), pos = { x = spot.pos.x, y = spot.pos.y, z = spot.pos.z }, spots = {},
+            reach = math.min(tonumber(spot.reach) or 20.0, 30.0), access = access, resource = GetInvokingResource(),
+        }
+    end
+    for characterId in pairs(tell) do
+        local src = Core.GetSourceByCharacterId(characterId)
+        if src then sendPrivate(src) end
+    end
+    return true
+end)
+AddEventHandler('rp_characters:server:spawned', function(src) sendPrivate(src) end)
+RegisterNetEvent('rp_vehicles:server:privateGarages', function() sendPrivate(source) end)
+AddEventHandler('onResourceStop', function(resource)
+    local found = false
+    for id, spot in pairs(private) do if spot.resource == resource then private[id], found = nil, true end end
+    if found and resource ~= GetCurrentResourceName() then for _, src in ipairs(Core.GetActiveSources()) do sendPrivate(src) end end
+end)
 
 -- Bezahlen, danach fn. Klappt fn nicht, gibt es das Geld zurück.
 function Pay(src, account, amount, reason, fn)
@@ -57,7 +98,7 @@ local function view(src, rec)
 end
 
 callback('garage', function(src, character, place)
-    local spot = placeOf(place)
+    local spot = placeOf(place, character)
     if not spot or not Vehicles.near(src, spot.pos, 8.0) then return false, 'too_far' end
     local list = {}
     for _, rec in pairs(Vehicles.all) do if rec.owner == character.id then list[#list + 1] = view(src, rec) end end
@@ -113,7 +154,7 @@ local function towable(rec)
 end
 
 callback('take', function(src, character, place, id, account, suggestions)
-    local spot, rec = placeOf(place), owned(character, id)
+    local spot, rec = placeOf(place, character), owned(character, id)
     if not spot or not Vehicles.near(src, spot.pos, 10.0) then return false, 'too_far' end
     if not rec then return false, 'not_owner' end
     if rec.busy or rec.spawning then return false, 'busy' end
@@ -158,7 +199,7 @@ end)
 
 -- Einparken: Der Besitzer sitzt am Steuer.
 callback('store', function(src, character, place)
-    local spot = place ~= 'impound' and placeOf(place)
+    local spot = place ~= 'impound' and placeOf(place, character)
     local ped = GetPlayerPed(src)
     local vehicle = ped and ped ~= 0 and GetVehiclePedIsIn(ped, false) or 0
     if not spot or vehicle == 0 then return false, 'too_far' end
@@ -183,7 +224,7 @@ end)
 
 -- Ersatzschlüssel oder neues Schloss
 callback('key', function(src, character, place, id, account, newLock)
-    local spot, rec = placeOf(place), owned(character, id)
+    local spot, rec = placeOf(place, character), owned(character, id)
     if not spot or not Vehicles.near(src, spot.pos, 10.0) then return false, 'too_far' end
     if not rec then return false, 'not_owner' end
     if not exports.rp_inventory:CanCarry(src, 'keys', 1) then return false, 'no_space' end

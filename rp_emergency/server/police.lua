@@ -217,4 +217,9 @@ AddEventHandler('rp_jobs:server:dutyChanged', function(src, jobName, on)
 end)
 AddEventHandler('rp_characters:server:respawned', function(src) Police.release(src) end)
 exports('IsCuffed', function(src) return Police.cuffed[tonumber(src)] == true end)
+-- Wen dieser Polizist gerade abführt, sonst false
+exports('GetEscorted', function(src)
+    for target, officer in pairs(Police.escort) do if officer == tonumber(src) then return target end end
+    return false
+end)
 exports('IsJailed', function(src) return Jail.of(tonumber(src)) ~= nil end)

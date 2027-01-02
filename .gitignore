@@ -9,6 +9,7 @@
 oxmysql/
 rp_cars/stream/
 rp_cars/data/
+gnd_mechanics/stream/
 *.rar
 *.zip
 node_modules/

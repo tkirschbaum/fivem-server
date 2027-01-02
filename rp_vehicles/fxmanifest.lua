@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_vehicles'
 description 'Eigene Fahrzeuge: Garagen, Schlüssel, Kofferraum, Tank und Abschlepphof'
-version '1.4.0'
+version '1.6.0'
 
 dependencies {
     '/onesync',

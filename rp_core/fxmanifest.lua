@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_core'
 description 'Fundament des Roleplay-Servers: Spieler, Charaktere, Geld'
-version '1.4.0'
+version '1.5.0'
 
 dependencies {
     '/server:12913',
