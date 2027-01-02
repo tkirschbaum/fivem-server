@@ -55,7 +55,7 @@ Fehler kommen als `false, 'fehlercode'`. * wartet auf die Datenbank.
 | `DeleteStash(id)` * | löscht ein Lager samt Inhalt |
 | `CanChangeClothes(src, aussehen)` | true, wenn die getragene Kleidung beim Umziehen in die Tasche passt, sonst `false, code, name` |
 | `ChangeClothes(src, aussehen)` * | zieht die Kleidung aus dem Aussehen an, die alten Teile kommen in die Tasche. Für Kleidungsläden, alles oder nichts. |
-| `CreateDrop(coords, {{name, anzahl, meta}, ...})` | legt Items in die Welt |
+| `CreateDrop(coords, {{name, anzahl, meta}, ...})` | legt Items in die Welt. `coords.bucket` wählt die Dimension (ab 1.18.0). Abgelegtes sieht nur, wer in derselben Dimension ist |
 
 Kauf: erst `CanCarry`, dann `Core.RemoveMoney`, dann `AddItem`; schlägt `AddItem` fehl, Geld zurückgeben.
 Merkmale (`meta`): Waffen `serial`, `ammo`; Weste `armour`; Kleidung `body, style, texture`, Oberteil dazu `arms` und `undershirt`. Ausweis und Führerschein `name, birthdate, gender, number`. Bankkarte `card, account, name`, ausgestellt nur von `rp_bank`. Paket `tour, stop`, vergeben nur von `rp_jobs`. Handy `number, device`, vergeben nur von `rp_phone`. Waffenschein `name, birthdate, gender, number, character`, ausgestellt nur von `rp_shops`.

@@ -82,6 +82,11 @@ Do.on('police', 'mdt:vehicles', function(_, _, _, text)
     return withNames(list)
 end)
 
+-- Bewohnte Wohnungen und Häuser mit Durchsuchungen, aus rp_housing
+Do.on('police', 'mdt:homes', function(_, _, _, text)
+    if GetResourceState('rp_housing') ~= 'started' then return {} end
+    return exports.rp_housing:FindHomes(Trim(text, 60)) or {}
+end)
 Do.on('police', 'mdt:weapons', function(_, _, _, text)
     text = Trim(text, 60)
     local list, seen = Records.weapons({ text = text }, LIMIT), {}

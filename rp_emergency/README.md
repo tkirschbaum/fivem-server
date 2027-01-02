@@ -49,3 +49,4 @@ Ein eigener Ort `armory` oder `desk` in der Config trennt Waffenkammer und Diens
 ## Für andere Skripte (Server)
 - `exports.rp_emergency:AddCall(job, { title, text, coords })`: Notruf an alle im Dienst, zum Beispiel bei einem Überfall. `job` ist `police` oder `medic`.
 - `exports.rp_emergency:IsCuffed(src)` und `IsJailed(src)`.
+- `exports.rp_emergency:GetEscorted(src)`: Server-ID der Person, die dieser Polizist gerade abführt, sonst false (ab 1.11.0).

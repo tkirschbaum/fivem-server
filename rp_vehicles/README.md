@@ -49,6 +49,7 @@ Für Jobs, Polizei, Medic. Sie gehören einer Firma, stehen nicht in der Datenba
 
 | Funktion | Ergebnis |
 |---|---|
+| `SetPrivateGarage(id, {label, pos, reach}, {charakterId, ...})` | Garage am Haus: Nur diese Charaktere nutzen sie, eingeparkt wird im Umkreis von `reach` Metern (höchstens 30), ausgeparkt auf der Straße daneben. `false` statt des Orts entfernt sie. Geht beim Neustart verloren, also neu anmelden. Das Menü öffnet auf dem Client `exports.rp_vehicles:OpenGarage(id)` (ab 1.6.0) |
 | `CreateServiceVehicle(modell, {owner, label, plate, access={charakterId, ...}, props, tank, trunk={slots,weight}, type, idleMinutes}, {pos, spots}, vorschläge)` * | id (negativ). `owner` ist ein freier Name, z. B. der Beruf. Fehler wie bei `Release`. Der Kofferraum wird mit dem Fahrzeug gelöscht |
 | `SetServiceAccess(id, {charakterId, ...})` | wer fahren und aufschließen darf |
 

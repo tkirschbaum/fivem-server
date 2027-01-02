@@ -4,7 +4,7 @@ Handy mit Telefon, Nachrichten, Kontakten, Bank und Einstellungen. Andere Skript
 
 ## Einrichten
 
-In der `server.cfg` nach `rp_inventory` (ab 1.6.0), `rp_bank` (ab 1.2.0) und `rp_voice`: `ensure rp_phone`. Dazu `rp_ui` ab 1.4.0. Die Tabellen `phones`, `phone_contacts`, `phone_messages`, `phone_calls` legt das Skript selbst an.
+In der `server.cfg` nach `rp_core` (ab 1.5.0), `rp_inventory` (ab 1.6.0), `rp_bank` (ab 1.2.0) und `rp_voice`: `ensure rp_phone`. Dazu `rp_ui` ab 1.4.0. Die Tabellen `phones`, `phone_contacts`, `phone_messages`, `phone_calls` legt das Skript selbst an.
 Taste (änderbar): `F1`. Zahlen und Grenzen: `shared/config.lua`.
 
 ## Regeln
@@ -16,6 +16,7 @@ Taste (änderbar): `F1`. Zahlen und Grenzen: `shared/config.lua`.
 - **Anrufe** klingeln 30 Sekunden und laufen über `rp_voice`. Sie enden bei Tod, Verlassen und wenn das Handy weg ist.
 - **Nachrichten** kommen auch an, wenn der Empfänger nicht im Spiel ist.
 - Laufen und Fahren geht bei offenem Handy, beim Tippen steht die Figur.
+- In Wohnungen und Laboren (eigene Dimension) geht das Handy auch. Als Standort gilt dort die Haustür (`Core.GetPlace`). Nur in Charakterauswahl und Probefahrt ist es aus.
 - Der Server prüft bei jeder Anfrage, ob der Spieler das Handy bei sich hat und es entsperrt ist.
 
 ## Server: `exports.rp_phone:<Name>(...)`
