@@ -52,4 +52,15 @@ local left = 3 answers['rp_weed:pack'] = function() left = left - 1 return { tru
 answers['rp_weed:fill'] = { true, 20 } fire('rp_weed:client:use', 'fill', 5) eq(notices[#notices], 'Die Gießkanne reicht jetzt für 20 Pflanzen.', 'Kanne')
 -- Abmelden und Stoppen räumen auf
 fire('rp_weed:client:view', { pot() }, 0) run(1200) eq(#models(), 1, 'da') fire('onResourceStop', 'rp_weed') eq(#models(), 0, 'aufgeräumt')
+-- Große Pflanzen: Die Maße reichen 3 Meter unter den Topf (Nullpunkt = Unterkante), oder der Topf hängt 3,5 Meter über dem Nullpunkt
+local SIZE, REAL = {}, {} local lrg = joaat('bkr_prop_weed_lrg_01b')
+GetModelDimensions = function(m) return vector3(-1, -1, SIZE[m] or -0.2), vector3(1, 1, 2) end
+StartExpensiveSynchronousShapeTestLosProbe = function(_, _, _, _, _, _, flags) return flags end
+local solid = true GetShapeTestResult = function() if solid then for e, d in pairs(E) do if REAL[d.model] then return 2, 1, vector3(0, 0, d.pos.z + REAL[d.model]), vector3(0, 0, -1), e end end end return 2, 0, vector3(0, 0, 0), vector3(0, 0, 0), 0 end
+local function height(m) for e, d in pairs(E) do if e > 200 and d.model == m then return d.pos.z end end end
+local function grown(id, x) return pot { id = id, x = x, planted = true, goal = 7200, grown = 7200 } end
+local function fresh() fire('rp_weed:client:view', {}, 0) run(1200) end
+for _, case in ipairs { { -3.0, 0.0, true, 0.0 }, { 0.0, 3.5, true, -3.5 }, { -3.0, nil, false, 0.0 } } do
+    fresh() fire('onResourceStop', 'rp_weed') local h = assert(io.open('../rp_weed/client/pots.lua')) local code = h:read 'a' h:close() assert(load(code, 'pots'))()
+    SIZE[lrg], REAL[lrg], solid = case[1], case[2], case[3] fire('rp_weed:client:view', { grown(21, 1) }, 0) run(2500) eq(height(lrg), case[4], 'steht am Boden') run(3000) eq(height(lrg), case[4], 'bleibt dort') end
 local list = {} for k in pairs(unknown) do list[#list + 1] = k end table.sort(list) print('OK. Nicht nachgebaut: ' .. table.concat(list, ' '))

@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'rp_weed'
 description 'Hanf anbauen: Töpfe überall aufstellen, pflanzen, gießen, ernten und abpacken'
-version '1.0.0'
+version '1.0.1'
 
 dependencies {
     '/onesync',

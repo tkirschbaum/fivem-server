@@ -1,4 +1,4 @@
-# rp_weed 1.0.0
+# rp_weed 1.0.1
 
 Hanf anbauen, ohne Fraktion und ohne Labor. Entscheidungen von Tobias, 02.01.2027: überall pflanzen, keine Grenze je Person, Gangs brauchen dieselben Zutaten.
 

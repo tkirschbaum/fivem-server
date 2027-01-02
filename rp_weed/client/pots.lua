@@ -29,15 +29,35 @@ local function drop(id)
     objects[id] = nil
 end
 
--- Steht mit der Unterseite auf z, egal wo das Modell seinen Nullpunkt hat.
+-- Wie weit die sichtbare Unterseite unter dem Nullpunkt liegt. Die Maße der großen Pflanzen reichen weit unter
+-- ihren Topf, damit allein würden sie schweben. Deshalb einmal je Modell von unten gegen das Objekt tasten.
+local bottoms = {}
+local function bottom(model, object, low)
+    if bottoms[model] then return bottoms[model] end
+    local at, found = GetEntityCoords(object), nil
+    for _ = 1, 10 do
+        Wait(0)
+        if not DoesEntityExist(object) then return low end
+        local ray = StartExpensiveSynchronousShapeTestLosProbe(at.x, at.y, at.z + low - 1.0, at.x, at.y, at.z + 8.0, 16, 0, 7)
+        local _, hit, point, _, entity = GetShapeTestResult(ray)
+        if (hit == 1 or hit == true) and entity == object then found = point.z - at.z break end
+    end
+    if found and math.abs(found - low) < 0.3 then found = low end -- passt schon
+    bottoms[model] = found or (low < -1.5 and 0.0 or low)
+    if bottoms[model] ~= low then print(('Pflanzenmodell %s: Maß %.2f, ertastet %s, benutzt %.2f'):format(model, low, found and ('%.2f'):format(found) or 'nichts', bottoms[model])) end
+    return bottoms[model]
+end
+
+-- Stellt ein Modell mit der Unterseite auf z, egal wo es seinen Nullpunkt hat.
 function Pots.object(model, x, y, z, heading)
     if not model or not Load(RequestModel, HasModelLoaded, model) then return nil end
-    local low = GetModelDimensions(model)
-    local object = CreateObjectNoOffset(model, x, y, z - low.z, false, false, false)
+    local low = GetModelDimensions(model).z
+    local object = CreateObjectNoOffset(model, x, y, z - (bottoms[model] or low), false, false, false)
     SetEntityAsMissionEntity(object, true, true)
     SetEntityHeading(object, heading + 0.0)
     FreezeEntityPosition(object, true)
     SetModelAsNoLongerNeeded(model)
+    if model ~= models.empty and not bottoms[model] then SetEntityCoordsNoOffset(object, x, y, z - bottom(model, object, low), false, false, false) end
     return object
 end
 function Pots.emptyModel() modelOf({ state = 'empty' }) return models.empty end
@@ -48,7 +68,7 @@ local function show(pot)
     local object = Pots.object(model, pot.x, pot.y, pot.z, pot.h)
     drop(pot.id)
     if not object then return end
-    if pots[pot.id] then objects[pot.id] = { object = object, model = model } else DeleteEntity(object) end -- inzwischen weg
+    if pots[pot.id] == pot then objects[pot.id] = { object = object, model = model } else DeleteEntity(object) end -- inzwischen weg
 end
 
 function Pots.clear()
