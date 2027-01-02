@@ -39,7 +39,7 @@ Do.read('member', 'app', function(src, id, faction)
     end
     table.sort(online, function(a, b) if a.level ~= b.level then return a.level > b.level end return a.name < b.name end)
     reading[src] = GetGameTimer()
-    return { name = faction.name, color = faction.color, message = faction.message, alias = alias, online = online, size = Factions.size(faction), messages = messages, length = C.length }
+    return { name = faction.name, color = faction.color, message = faction.message, alias = alias, online = online, size = Factions.size(faction), messages = messages, attacks = War.lines(faction) }
 end)
 
 Do.read('member', 'chat:send', function(src, id, faction, _, text)

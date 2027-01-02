@@ -185,6 +185,20 @@ exports('GetStashContents', function(id)
     return Inv.contents(stash.items)
 end)
 
+-- Legt Items in ein Lager, auch wenn es niemand offen hat. Alles oder nichts. slots: Plätze, falls das Lager noch nie offen war
+exports('AddToStash', function(id, name, count, slots)
+    count = validCount(count)
+    if type(id) ~= 'string' or id == '' or #id > 70 or not Items[name] or not count then return false, 'invalid' end
+    local stash = loadStash(id)
+    if not stash then return false, 'database_error' end
+    stash.slots = math.max(stash.slots, math.tointeger(slots) or 0)
+    local left, err = Inv.put(stash, Inv.newItem(name, count))
+    if left > 0 then return false, err end
+    Inv.changed(stash)
+    Inv.report(0, stash)
+    return true
+end)
+
 -- Öffnet ein Lager neben dem eigenen Inventar: Kofferraum, Schrank, Tresor.
 -- options: label, slots, maxWeight (Gramm), coords und reach (Meter; ohne coords keine Entfernungsprüfung),
 --          deny = { 'cash' }: diese Items darf dieser Spieler nur hineinlegen, nicht herausnehmen

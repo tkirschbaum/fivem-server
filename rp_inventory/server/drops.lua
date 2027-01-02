@@ -81,16 +81,17 @@ function Drops.changed(root)
     tell(root, 'rp_inventory:client:drop', describe(root))
 end
 
-function Drops.sendAll(src)
-    local all, bucket = {}, GetPlayerRoutingBucket(src)
+function Drops.sendAll(src, bucket)
+    local all = {}
+    bucket = bucket or GetPlayerRoutingBucket(src)
     for _, root in pairs(list) do if root.bucket == bucket then all[#all + 1] = describe(root) end end
     TriggerClientEvent('rp_inventory:client:drops', src, all)
 end
 
 -- Andere Welt, anderes am Boden
-AddEventHandler('onPlayerBucketChange', function(player)
+AddEventHandler('onPlayerBucketChange', function(player, bucket)
     local src = tonumber(player)
-    if src and Inv.players[src] then Drops.sendAll(src) end
+    if src and Inv.players[src] then Drops.sendAll(src, math.tointeger(tonumber(bucket))) end
 end)
 
 CreateThread(function()

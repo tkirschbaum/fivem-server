@@ -5,6 +5,7 @@
 -- member  = { id, name, rank = rankId }
 Factions = { list = {} }
 local factionOf = {} -- [charakterId] = faction
+local reminded = {} -- [charakterId:angriffId] = true, beim Anmelden schon erinnert
 
 function Factions.of(characterId) return factionOf[characterId] end
 
@@ -154,7 +155,7 @@ local function sendState(src, characterId)
     end
     if faction then
         local member = faction.members[characterId]
-        state.faction = { id = faction.id, name = faction.name, color = faction.color, places = faction.places, invite = Factions.has(faction, member, 'invite'), stash = Factions.has(faction, member, 'stash') }
+        state.faction = { id = faction.id, name = faction.name, color = faction.color, places = faction.places, invite = Factions.has(faction, member, 'invite'), war = Factions.has(faction, member, 'war'), stash = Factions.has(faction, member, 'stash') }
     end
     TriggerClientEvent('rp_gangs:client:state', src, state)
 end
@@ -178,5 +179,12 @@ function Factions.hello(src)
     if faction then
         faction.members[id].name = name
         DB.run('update', 'UPDATE faction_members SET name = ?, seen_at = NOW() WHERE character_id = ?', { name, id })
+        for _, line in ipairs(War.lines(faction)) do
+            local key = id .. ':' .. line.id
+            if line.with ~= '' and not reminded[key] then
+                reminded[key] = true
+                Factions.ring(src, line.attack and ('Heute um %s Uhr greift ihr %s an.'):format(line.time, line.name) or ('%s will heute um %s Uhr %s angreifen.'):format(line.with, line.time, line.name))
+            end
+        end
     end
 end

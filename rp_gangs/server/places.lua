@@ -26,6 +26,7 @@ end)
 AddEventHandler('rp_inventory:server:stashChanged', function(src, stashId, changes)
     local faction = Factions.list[math.tointeger(tonumber(tostring(stashId):match('^fraktion:(%d+):lager$')))]
     if not faction then return end
+    if src == 0 then return end -- Einnahmen aus einem Gebiet schreibt areas.lua selbst auf
     local _, name = CharacterId(src)
     for item, amount in pairs(changes) do Factions.log(faction, 'stash', name, nil, item, amount) end
 end)

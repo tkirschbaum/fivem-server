@@ -64,6 +64,34 @@ function DB.start()
             CONSTRAINT fk_faction_lockers_faction FOREIGN KEY (faction_id) REFERENCES factions (id),
             CONSTRAINT fk_faction_lockers_character FOREIGN KEY (character_id) REFERENCES characters (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- Gebiete. Zeiten in Sekunden seit 1970, paid_on: Tag der letzten Einnahme
+        [[CREATE TABLE IF NOT EXISTS faction_areas (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(40) NOT NULL,
+            income INT UNSIGNED NOT NULL,
+            labs VARCHAR(100) NOT NULL DEFAULT '',
+            points TEXT NOT NULL,
+            owner_id INT UNSIGNED NULL DEFAULT NULL,
+            protected_until INT UNSIGNED NOT NULL DEFAULT 0,
+            active_at INT UNSIGNED NOT NULL DEFAULT 0,
+            paid_on VARCHAR(10) NOT NULL DEFAULT '',
+            deleted_at TIMESTAMP NULL DEFAULT NULL,
+            CONSTRAINT fk_faction_areas_owner FOREIGN KEY (owner_id) REFERENCES factions (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- result: '' angekündigt oder läuft, 'won', 'lost', 'void' ausgefallen
+        [[CREATE TABLE IF NOT EXISTS faction_attacks (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            area_id INT UNSIGNED NOT NULL,
+            attacker_id INT UNSIGNED NOT NULL,
+            defender_id INT UNSIGNED NULL DEFAULT NULL,
+            starts_at INT UNSIGNED NOT NULL,
+            result VARCHAR(6) NOT NULL DEFAULT '',
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY ix_faction_attacks_result (result),
+            CONSTRAINT fk_faction_attacks_area FOREIGN KEY (area_id) REFERENCES faction_areas (id),
+            CONSTRAINT fk_faction_attacks_attacker FOREIGN KEY (attacker_id) REFERENCES factions (id),
+            CONSTRAINT fk_faction_attacks_defender FOREIGN KEY (defender_id) REFERENCES factions (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
         -- Deckname im Gruppenchat
         [[CREATE TABLE IF NOT EXISTS faction_aliases (
             character_id INT UNSIGNED NOT NULL PRIMARY KEY,
@@ -180,5 +208,11 @@ end
 
 function Do.read(level, name, fn) register(level, name, fn, function(call, ...) return table.pack(pcall(call, ...)) end) end
 function Do.change(level, name, fn) register(level, name, fn, alone) end
+-- Änderung ohne Anfrage, zum Beispiel aus einer Schleife
+function Do.alone(fn, ...)
+    local result = alone(fn, ...)
+    if not result[1] then print('^1[rp_gangs] ' .. tostring(result[2]) .. '^7') end
+    return table.unpack(result, 2, result.n)
+end
 
 AddEventHandler('playerDropped', function() working[source] = nil end)

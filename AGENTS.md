@@ -51,10 +51,11 @@ In Startreihenfolge, soweit sie voneinander abhängen. Maßgeblich sind die `dep
 | `rp_emergency` | Polizei (Polizeicomputer, Strafzettel, Fahndung) und Medic (Medic-Computer, Patientenakten, Rechnungen) | `AddCall`, `IsCuffed`, `IsJailed` |
 | `gnd_mechanics` | Gebäude der Werkstatt (fremdes Modell, `stream/` liegt nur auf dem Server) | |
 | `rp_mechanic` | Werkstatt: Mechaniker als Beruf, Tuning und Reparatur; ohne Mechaniker im Dienst macht man es selbst | `GlobalState.rpMechanics` |
-| `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Handy-App. Gebiete und Labore folgen | `GetFaction` |
+| `rp_gangs` | Fraktionen: Mitglieder, Ränge, Lager mit Lagerbuch, Spinde, Handy-App, Gebiete mit Angriffen. Labore folgen | `GetFaction` |
+| `rp_housing` | Wohnungen mieten, Häuser kaufen: Innenraum, Lager, Kleiderschrank, Garage, Klingel, Einbruch, Alarmanlage, Durchsuchung | `FindHomes`, `GetHome` |
 | `rp_gathering` | Freie Arbeit ohne Anstellung (Steinbruch) | Vorbild für Holzfäller usw. |
 
-Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Gebiete und Labore der Fraktionen (baut Claude in `rp_gangs`). Was davon wer baut, sprechen die beiden ab.
+Noch nicht gebaut: Tattoo-Studio (dafür muss `rp_appearance` erst Tattoos können), Safezone am Flughafen und an Krankenhäusern, Überfälle, Marktplatz-App mit Auktionen, Labore der Fraktionen (baut Claude in `rp_gangs`). Was davon wer baut, sprechen die beiden ab.
 
 ## Aufbau eines neuen Skripts
 
@@ -184,6 +185,8 @@ Maßstab sind die Autopreise (`rp_dealer/shared/prices.lua`). Alles Neue daran a
 | Abschleppen, Ersatzschlüssel, neues Schloss | 250 $, 100 $, 500 $ |
 | Benzin | 2 $ je Liter |
 | Waffenschein | 2.500 $ |
+| Wohnung mieten | 400 bis 1.500 $ je Woche |
+| Haus kaufen | 60.000 bis 1.200.000 $, Rückgabe 50 % |
 
 Kleine Dinge des Alltags stehen in `rp_shops/shared/config.lua`. Bezahlt wird erledigte Arbeit, nicht Warten. Geldquellen brauchen eine Grenze auf dem Server (Zeit, Strecke, Menge).
 
