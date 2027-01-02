@@ -1,8 +1,8 @@
-# rp_gangs 1.2.0
+# rp_gangs 1.3.0
 
-Fraktionen mit Mitgliedern, Rängen, Lager samt Lagerbuch, aufbrechbaren Spinden und einer Handy-App. Sie kämpfen um Gebiete, die Schwarzgeld bringen. Labore (Stufe 3) kommen dazu, ihre Seite im Kontrollzentrum ist noch leer.
+Fraktionen mit Mitgliedern, Rängen, Lager samt Lagerbuch, aufbrechbaren Spinden und einer Handy-App. Sie kämpfen um Gebiete, die Schwarzgeld bringen, und betreiben dort Labore.
 
-Braucht rp_core, rp_ui, rp_characters, rp_inventory ab 1.17.0, rp_wheel, rp_phone. In der server.cfg steht `ensure rp_gangs` nach `ensure rp_wheel`. Die Tabellen `factions`, `faction_ranks`, `faction_members`, `faction_places`, `faction_lockers`, `faction_log`, `faction_aliases`, `faction_chat`, `faction_areas` und `faction_attacks` legt das Skript selbst an. Zahlen, Rechte, Farben und Startränge stehen in `shared/config.lua`, die Regeln für Gebiete dort unter `Config.War`.
+Braucht rp_core ab 1.5.0, rp_ui, rp_characters, rp_inventory ab 1.19.0, rp_wheel, rp_phone. In der server.cfg steht `ensure rp_gangs` nach `ensure rp_wheel`. Die Tabellen `factions`, `faction_ranks`, `faction_members`, `faction_places`, `faction_lockers`, `faction_log`, `faction_aliases`, `faction_chat`, `faction_areas`, `faction_attacks`, `faction_labs`, `faction_batches`, `faction_spots` und `faction_wash` legt das Skript selbst an. Zahlen, Rechte, Farben und Startränge stehen in `shared/config.lua`, die Regeln für Gebiete dort unter `Config.War`, alles zu Laboren und Händlern in `shared/labs.lua`.
 
 Ersetzt das frühere rp_gangs 0.1.0. Dessen Tabellen `gang_*` werden nicht mehr benutzt und nicht angefasst.
 
@@ -25,16 +25,26 @@ Ersetzt das frühere rp_gangs 0.1.0. Dessen Tabellen `gang_*` werden nicht mehr 
 - **Geld:** einmal am Tag Schwarzgeld ins Lager, sobald jemand von den Besitzern zusammen 5 Minuten im Gebiet war, zum ersten Mal am Tag nach der Eroberung. Ist das Lager voll, versucht es der Server später noch einmal.
 - **Verfall:** War drei Tage niemand da, ist das Gebiet wieder frei. Höchstens 5 Gebiete je Fraktion.
 - Die Uhrzeiten sind die des Servers. Ein Neustart behält angekündigte Angriffe.
-- Schwarzgeld kann man noch nirgends ausgeben oder waschen.
+
+## Labore
+- **Einrichten:** Der Chef kauft im Kontrollzentrum ein Labor je Gebiet, nur die Arten, die das Gebiet erlaubt. Bezahlt wird mit Schwarzgeld und Bargeld aus seinen Taschen.
+- **Tür:** E am Eingang. Mitglieder gehen hinein und können auf- und absperren. Fremde brauchen den vierstelligen Code, ein Hack-Gerät oder eine offene Tür. Nach drei falschen Codes ist das Tastenfeld 15 Minuten gesperrt, und die Besitzer bekommen eine Nachricht. Den Code sieht und ändert nur der Chef.
+- **Hacken:** Mindestens zwei Besitzer müssen im Spiel sein. Sie erfahren es sofort. Klappt es, ist die Tür offen und zwei Stunden lang kein weiterer Hack möglich. Geht es schief, brennt das Gerät zu 50 % durch.
+- **Herstellen:** An der einen Stelle Rohstoffe ansetzen (nur Mitglieder, mehr Treffer bringen mehr Ware), warten, an der anderen abholen. Abholen und ans Laborlager kann jeder, der drin ist. Vier Ansätze zugleich. Sie laufen auch weiter, wenn niemand da ist oder der Server neu startet.
+- **Verloren:** Das Labor geht samt Ware und laufenden Ansätzen an den neuen Besitzer, mit neuem Code. Ist das Gebiet frei, wartet es auf den nächsten.
+- **Räume:** Innenräume von GTA Online, jedes Labor in seiner Dimension (Nummer des Gebiets, 1 bis 999). Ein Admin kann im Tablet unter „Labore und Händler“ jeden Raum ansehen und Eingänge, Händler und die Stellen im Raum versetzen.
+
+## Händler
+Schwarzhändler (Rohstoffe, Hack-Gerät), Drogenabnehmer, Hehler und Geldwäscher stehen an festen Orten, ohne Zeichen auf der Karte. Abnehmer zahlen Schwarzgeld, jeder Verkauf drückt den Preis eine Weile. Zu 10 % bekommt die Polizei einen Hinweis, höchstens alle 10 Minuten. Der Geldwäscher behält 30 % und nimmt je Person 30.000 $ am Tag.
 
 ## Für andere Skripte (Server)
 - `GetFaction(src)`: `{ id, name, color, rank, boss }` oder false
-- Lager: `fraktion:<id>:lager`, Spind: `fraktion:<id>:spind:<charakterId>` in rp_inventory
+- Lager: `fraktion:<id>:lager`, Spind: `fraktion:<id>:spind:<charakterId>`, Laborlager: `fraktion:labor:<gebiet>` in rp_inventory
 
 Aufbau: `server/factions.lua` hält alle Fraktionen im Speicher und ist die einzige Stelle, die Mitglieder und Ränge ändert. `Do.read` und `Do.change` (`server/base.lua`) melden Anfragen an; Änderungen laufen nacheinander. Eine neue Seite ist ein Eintrag in `PAGES` und `CONTENT` (`web/pages.js`), ein neues Recht ein Eintrag in `Config.Rights`.
 
-Grenze: Ob das Knacken geklappt hat, meldet der Client. Der Server prüft Ort, Zeit und Dietrich.
+Grenze: Ob das Knacken oder Hacken geklappt hat und wie viele Treffer es im Labor waren, meldet der Client. Der Server prüft Ort, Zeit und Gerät.
 
-`server/areas.lua` hält Gebiete, Anwesenheit und Einnahmen, `server/war.lua` die Angriffe. Beide laufen alle 5 Sekunden unter derselben Sperre wie die Änderungen (`Do.alone`).
+`server/areas.lua` hält Gebiete, Anwesenheit und Einnahmen, `server/war.lua` die Angriffe, `server/labs.lua` die Labore, `server/trade.lua` die Händler. Beide laufen alle 5 Sekunden unter derselben Sperre wie die Änderungen (`Do.alone`).
 
 Fehlercodes mit Text: `web/app.js` (`MESSAGES`).

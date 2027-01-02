@@ -17,6 +17,13 @@ const MESSAGES = {
     announce_time: 'Diese Uhrzeit geht nicht mehr.', area_attacked: 'Um dieses Gebiet wird heute schon gekämpft.', area_protected: 'Dieses Gebiet hat noch Schutz.',
     time_taken: 'Zu dieser Zeit kämpft ihr oder die Besitzer schon woanders. Wählt eine andere.', already_attacking: 'Ihr habt heute schon einen Angriff vor euch.', too_many_areas: 'Mehr Gebiete kann eine Fraktion nicht halten.',
     area_name: 'Gib dem Gebiet einen Namen mit 3 bis 30 Zeichen.', area_income: 'Gib die Einnahmen als Zahl bis 100.000 an.', area_points: 'Die Grenze braucht 3 bis 40 Ecken und darf sich nicht kreuzen.',
+    lab_gone: 'Dieses Labor gibt es nicht mehr.', wrong_code: 'Der Code stimmt nicht.', keypad_blocked: 'Das Tastenfeld ist gesperrt. Versuche es später noch einmal.', lab_empty: 'Hier ist niemand.',
+    no_device: 'Du hast kein Hack-Gerät dabei.', lab_guarded: 'Das Schloss wurde gerade erst überprüft. Versuche es später noch einmal.', owners_away: 'Das Schloss ist gerade ohne Strom. Versuche es später noch einmal.',
+    hack_failed: 'Das hat nicht geklappt. Das Gerät ist noch ganz.', device_broke: 'Das hat nicht geklappt. Das Gerät ist durchgebrannt.', not_inside: 'Das geht nur in so einem Labor.', not_yours: 'Hier kannst du nichts ansetzen.',
+    slot_taken: 'Dieser Platz ist schon belegt.', slot_empty: 'Hier ist nichts mehr.', not_ready: 'Das ist noch nicht fertig.', missing_items: 'Dir fehlen Rohstoffe.', only_boss: 'Das darf nur der Chef.', has_lab: 'Hier steht schon ein Labor.',
+    lab_not_here: 'Dieses Labor geht hier nicht.', no_door: 'Für dieses Gebiet ist noch kein Eingang festgelegt. Sag einem Admin Bescheid.', code_format: 'Der Code braucht genau vier Ziffern.', lab_busy: 'Holt zuerst alles ab, was noch läuft.',
+    not_enough: 'So viel hast du nicht dabei.', not_enough_dirty: 'So viel Schwarzgeld hast du nicht dabei.', wash_min: 'So wenig nimmt er nicht.', wash_limit: 'So viel nimmt er heute nicht mehr von dir.', not_outside: 'Stell dich dafür nach draußen.',
+    no_bag: 'Dafür brauchst du einen Rucksack oder eine Dufflebag mit freiem Platz.', hands_full: 'Du trägst schon etwas in den Händen.', no_space: 'Dafür hast du keinen Platz.', too_heavy: 'Das ist dir zu schwer.',
     already_open: 'Das Schloss ist schon kaputt.', not_broken: 'Das Schloss ist in Ordnung.', insufficient_funds: 'Du hast nicht genug Bargeld dabei.',
 };
 const message = (code) => MESSAGES[code] || 'Das hat nicht geklappt. Versuche es gleich noch einmal.';
@@ -94,7 +101,7 @@ async function pickLock(number) {
     if (small !== mine) return;
     mine.error = mine.done = null;
     if (!started.ok) { mine.error = started.error; return reloadLockers(); }
-    const won = await Lock.play($('window'), number, started.data);
+    const won = await Lock.play($('window'), `Spind ${number}`, 'Aufbrechen', started.data) === started.data.pins;
     if (small !== mine) return;
     const result = await ask('locker:picked', won);
     if (small !== mine) return;
@@ -141,6 +148,7 @@ UI.on('hint', (hint) => {
 UI.on('close', () => {
     small = null;
     Lock.stop();
+    Hack.stop();
     Panel.close();
     $('window').hidden = true;
 });

@@ -16,11 +16,11 @@ local function validate(data, own)
     return name, color
 end
 
-Do.read('admin', 'admin:list', function()
+Do.read('admin', 'admin:list', function(src)
     local list = {}
     for _, faction in pairs(Factions.list) do list[#list + 1] = view(faction) end
     table.sort(list, function(a, b) return a.name < b.name end)
-    return { factions = list, areas = Areas.view() }
+    return { factions = list, areas = Areas.view(), spots = Labs.spotList(), lab = Labs.kindInside(src) }
 end)
 
 -- data = { id oder nil, name, color }

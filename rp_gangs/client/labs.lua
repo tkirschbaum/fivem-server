@@ -1,0 +1,216 @@
+-- Labore: Tür, Raum unter der Karte, Handgriffe. Dazu die Händler.
+Labs = { moving = false }
+local current -- { id, kind, spots, slots, at } solange man drin ist
+local peds = {}
+local WORK = { dict = 'mini@repair', clip = 'fixing_a_ped' }
+
+local function move(pos)
+    local ped = PlayerPedId()
+    FreezeEntityPosition(ped, true)
+    SetEntityCoords(ped, pos.x, pos.y, pos.z - 0.9, false, false, false, false)
+    SetEntityHeading(ped, pos.h or 0.0)
+    SetGameplayCamRelativeHeading(0.0)
+    RequestCollisionAtCoord(pos.x, pos.y, pos.z)
+    local limit = GetGameTimer() + 5000
+    repeat Wait(100) until HasCollisionLoadedAroundEntity(ped) or GetGameTimer() > limit
+    FreezeEntityPosition(ped, false)
+end
+
+local function through(action)
+    while Labs.moving do Wait(50) end
+    Labs.moving = true
+    HideWindow()
+    DoScreenFadeOut(300)
+    Wait(350)
+    local ok, err = pcall(action)
+    Labs.moving = false
+    DoScreenFadeIn(500)
+    if not ok then print('^1[rp_gangs] ' .. tostring(err) .. '^7') end
+end
+
+-- Einrichtung je Art. Welche Teile es gibt, legt GTA fest.
+local FIXED = {
+    weed = { 'weed_upgrade_equip', 'weed_security_upgrade', 'weed_set_up', 'weed_drying', 'weed_chairs', 'weed_production' },
+    meth = { 'meth_lab_upgrade', 'meth_lab_setup', 'meth_lab_security_high' },
+    coke = { 'set_up', 'equipment_upgrade', 'coke_press_upgrade', 'production_upgrade', 'table_equipment_upgrade', 'security_high' },
+    money = { 'counterfeit_security', 'money_cutter', 'counterfeit_setup', 'special_chairs', 'dryera_off', 'dryerb_off' },
+    papers = { 'interior_upgrade', 'equipment_upgrade', 'security_high', 'set_up', 'clutter', 'chair01', 'chair02', 'chair03', 'chair04' },
+}
+-- Zu sehen, solange etwas läuft oder fertig ist
+local ACTIVE = { meth = { 'meth_lab_production' }, coke = { 'coke_cut_04', 'coke_cut_05' }, money = { 'counterfeit_upgrade_equip' }, papers = { 'production' } }
+local IDLE = { money = { 'counterfeit_upgrade_equip_no_prod' } }
+local shown = {}
+
+local function wanted()
+    local sets, kind, active = {}, current.kind, false
+    for _, name in ipairs(FIXED[kind]) do sets[name] = true end
+    local passed = (GetGameTimer() - current.at) / 1000
+    for _, slot in ipairs(current.slots) do
+        if not slot.free then
+            active = true
+            if kind == 'weed' then -- jeder Ansatz lässt zwei Beete wachsen
+                local part = math.max(0, slot.left - passed) / (Config.Kinds.weed.minutes * 60)
+                local stage = part <= 0 and 3 or part < 0.5 and 2 or 1
+                for _, bed in ipairs({ slot.slot, slot.slot + Config.Lab.slots }) do
+                    local letter = string.char(96 + bed)
+                    sets[('weed_growth%s_stage%d'):format(letter, stage)] = true
+                    sets[('light_growth%s_stage23_upgrade'):format(letter)] = true
+                end
+            end
+        end
+    end
+    for _, name in ipairs((active and ACTIVE or IDLE)[kind] or {}) do sets[name] = true end
+    return sets
+end
+
+local function dress()
+    if not current or current.interior == 0 then return end
+    local sets, changed = wanted(), false
+    for name in pairs(shown) do if not sets[name] then DeactivateInteriorEntitySet(current.interior, name) changed = true end end
+    for name in pairs(sets) do if not shown[name] then ActivateInteriorEntitySet(current.interior, name) changed = true end end
+    shown = sets
+    if changed then RefreshInterior(current.interior) end
+end
+
+local function leaveRoom()
+    if current then for name in pairs(shown) do DeactivateInteriorEntitySet(current.interior, name) end end
+    current, shown = nil, {}
+end
+
+-- Der Server hat ihn schon in die Dimension gesetzt. Fehlt der Raum, geht es zurück.
+local function arrive(data)
+    local kind, ped = Config.Kinds[data.kind], PlayerPedId()
+    local from, exit = GetEntityCoords(ped), data.spots.exit
+    leaveRoom()
+    if not IsIplActive(kind.ipl) then RequestIpl(kind.ipl) end
+    local limit, interior = GetGameTimer() + 4000, 0
+    repeat
+        interior = GetInteriorAtCoords(kind.center.x, kind.center.y, kind.center.z)
+        if interior == 0 then Wait(200) end
+    until interior ~= 0 or GetGameTimer() > limit
+    if interior ~= 0 then
+        PinInteriorInMemory(interior)
+        current = data
+        current.interior, current.at = interior, GetGameTimer()
+        dress()
+        move(exit)
+        Wait(700)
+        if GetEntityCoords(PlayerPedId()).z > exit.z - 2.5 then return end
+    end
+    leaveRoom()
+    move(Core.Await('rp_gangs:lab:leave') or { x = from.x, y = from.y, z = from.z })
+    Notice('lab_missing')
+end
+
+function Labs.enter(id, code)
+    local data, err = Core.Await('rp_gangs:lab:enter', id, code)
+    if not data then return false, err end
+    CreateThread(function() through(function() arrive(data) end) end)
+    return true
+end
+function Labs.leave()
+    through(function()
+        local door, err = Core.Await('rp_gangs:lab:leave')
+        if not door then return Notice(err) end
+        leaveRoom()
+        move(door)
+    end)
+end
+
+RegisterNetEvent('rp_gangs:client:labMoved', function(data) through(function() arrive(data) end) end)
+RegisterNetEvent('rp_gangs:client:labOut', function(door)
+    through(function()
+        leaveRoom()
+        move(door)
+    end)
+end)
+RegisterNetEvent('rp_gangs:client:labSlots', function(slots)
+    if not current then return end
+    current.slots, current.at = slots, GetGameTimer()
+    dress()
+end)
+RegisterNetEvent('rp_gangs:client:labSpot', function(name, spot) if current then current.spots[name] = spot end end)
+
+CreateThread(function()
+    while true do
+        Wait(5000)
+        if current and not Labs.moving then
+            local center = Config.Kinds[current.kind].center
+            if #(GetEntityCoords(PlayerPedId()) - vector3(center.x, center.y, center.z)) > 90.0 then leaveRoom() else dress() end -- Pflanzen wachsen weiter
+        end
+    end
+end)
+
+-- Handgriff am Tisch, solange das Fenster mit den Treffern offen ist
+function Labs.busy(on)
+    local ped = PlayerPedId()
+    if not on then return StopAnimTask(ped, WORK.dict, WORK.clip, 2.0) end
+    RequestAnimDict(WORK.dict)
+    local limit = GetGameTimer() + 2000
+    while not HasAnimDictLoaded(WORK.dict) and GetGameTimer() < limit do Wait(0) end
+    if HasAnimDictLoaded(WORK.dict) and IsOpen() then TaskPlayAnim(ped, WORK.dict, WORK.clip, 4.0, -4.0, -1, 49, 0.0, false, false, false) end
+end
+
+-- Fenster ----------------------------------------------------------------------------------------------
+
+local function window(kind, name, a)
+    local data, err = Core.Await('rp_gangs:' .. name, a)
+    if data then Show(kind, data) else Notice(err) end
+end
+
+-- Alles, was gerade mit E geht. try(ort, markierung, text, aktion) kommt aus places.lua
+function Labs.targets(try)
+    if Labs.moving then return end
+    if current then
+        local kind, spots = Config.Kinds[current.kind], current.spots
+        try(spots.exit, true, 'Ausgang', function() if current.id == 0 then Labs.leave() else window('labdoor', 'lab:door', current.id) end end)
+        try(spots.start, true, kind.start, function() window('labwork', 'lab:work', 'start') end)
+        try(spots.take, true, kind.take, function() window('labwork', 'lab:work', 'take') end)
+        try(spots.stash, true, 'Laborlager', function()
+            local ok, err = Core.Await('rp_gangs:lab:stash')
+            if not ok then Notice(err) end
+        end)
+        return
+    end
+    -- Fremde müssen die Türen selbst finden.
+    for _, lab in ipairs(State.labs or {}) do try(lab, lab.own, 'Labortür', function() window('labdoor', 'lab:door', lab.id) end) end
+    for id, spot in pairs(State.traders or {}) do try(spot, false, Config.Traders[id].label, function() window('trade', 'trade', id) end) end
+end
+function Labs.inside() return current ~= nil end
+
+-- Händler: Figuren nur, wenn man in der Nähe ist
+local function remove(id)
+    if peds[id] then DeleteEntity(peds[id].ped) peds[id] = nil end
+end
+function Labs.clear()
+    for id in pairs(peds) do remove(id) end
+    leaveRoom()
+end
+CreateThread(function()
+    while true do
+        Wait(1000)
+        local at = GetEntityCoords(PlayerPedId())
+        for id, trader in pairs(Config.Traders) do
+            local spot = not current and IsPlaying() and State.traders and State.traders[id]
+            local close = spot and #(at - vector3(spot.x, spot.y, spot.z)) < 60.0
+            if peds[id] and (not close or peds[id].spot.x ~= spot.x or peds[id].spot.y ~= spot.y) then remove(id) end
+            if close and not peds[id] then
+                local model = joaat(trader.ped)
+                RequestModel(model)
+                local limit = GetGameTimer() + 3000
+                while not HasModelLoaded(model) and GetGameTimer() < limit do Wait(50) end
+                if HasModelLoaded(model) then
+                    local ped = CreatePed(4, model, spot.x, spot.y, spot.z - 1.0, spot.h, false, false)
+                    SetEntityAsMissionEntity(ped, true, true)
+                    SetEntityInvincible(ped, true)
+                    SetBlockingOfNonTemporaryEvents(ped, true)
+                    SetPedCanRagdoll(ped, false)
+                    FreezeEntityPosition(ped, true)
+                    TaskStartScenarioInPlace(ped, 'WORLD_HUMAN_SMOKING', 0, true)
+                    SetModelAsNoLongerNeeded(model)
+                    peds[id] = { ped = ped, spot = spot }
+                end
+            end
+        end
+    end
+end)

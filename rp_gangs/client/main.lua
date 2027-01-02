@@ -7,6 +7,7 @@ local MESSAGES = {
     nobody_near = 'Die Person ist nicht mehr neben dir.', has_faction = 'Diese Person gehört schon zu einer Fraktion.', faction_full = 'Eure Fraktion ist voll.',
     no_free_area = 'Hier ist kein freies Gebiet.', fight_time = ('Gebiete nimmt man zwischen %d und %d Uhr ein.'):format(Config.War.fight[1], Config.War.fight[2]), too_few = ('Dafür müssen mindestens %d von euch hier sein.'):format(Config.War.attackers),
     area_protected = 'Hier herrscht gerade Ruhe. Versucht es an einem anderen Tag.', area_attacked = 'Um dieses Gebiet wird schon gekämpft.', time_taken = 'Ihr kämpft gerade schon woanders.',
+    lab_gone = 'Dieses Labor gibt es nicht mehr.', lab_missing = 'Der Raum konnte nicht geladen werden.', not_inside = 'Das geht hier nicht.', lab_empty = 'Hier ist nichts.',
     already_attacking = 'Ihr habt heute schon einen Angriff vor euch.', too_many_areas = ('Mehr als %d Gebiete könnt ihr nicht halten.'):format(Config.War.maxAreas),
 }
 function Notice(text, isError) TriggerEvent('rp_inventory:client:notice', { text = MESSAGES[text] or text, error = isError ~= false }) end
@@ -44,20 +45,26 @@ function HideWindow()
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
     Panel.closed()
+    Labs.busy(false)
 end
 
 -- Alles, was die Fenster beim Server anfragen dürfen
 local ALLOWED = {}
 for _, name in ipairs({ 'desk', 'control', 'log', 'answer', 'leave', 'member:rank', 'member:remove', 'rank:save', 'rank:up', 'rank:delete', 'settings', 'lockers', 'locker:open', 'locker:repair', 'locker:pick', 'locker:picked',
-    'admin:list', 'admin:save', 'admin:place', 'admin:boss', 'admin:dissolve', 'admin:area', 'admin:area:delete', 'attack' }) do ALLOWED[name] = true end
+    'admin:list', 'admin:save', 'admin:place', 'admin:boss', 'admin:dissolve', 'admin:area', 'admin:area:delete', 'attack',
+    'lab:door', 'lab:lock', 'lab:hack', 'lab:hacked', 'lab:work', 'lab:begin', 'lab:start', 'lab:take', 'lab:buy', 'lab:code', 'lab:drop', 'trade', 'trade:buy', 'trade:sell', 'trade:wash', 'admin:spot', 'admin:lab' }) do ALLOWED[name] = true end
 
 RegisterNUICallback('ready', function(_, cb)
     uiReady = true
-    cb({ ok = true, data = { rights = Config.Rights, places = Config.Places, colors = Config.Colors, maxRanks = Config.MaxRanks, labs = Config.Labs, war = Config.War } })
+    cb({ ok = true, data = { rights = Config.Rights, places = Config.Places, colors = Config.Colors, maxRanks = Config.MaxRanks, labs = Config.Labs, war = Config.War, kinds = Config.Kinds } })
 end)
 RegisterNUICallback('close', function(_, cb) cb({ ok = true }) HideWindow() end)
 RegisterNUICallback('ask', function(data, cb)
     local name = tostring(data.name)
+    if opened and name == 'lab:enter' then
+        local entered, problem = Labs.enter(data.a, data.b)
+        return cb({ ok = entered, error = problem })
+    end
     if not opened or not ALLOWED[name] then return cb({ ok = false, error = 'invalid_data' }) end
     -- Das Inventar öffnet sich erst, wenn die Maus frei ist.
     if name == 'locker:open' then HideWindow() end
@@ -65,6 +72,14 @@ RegisterNUICallback('ask', function(data, cb)
     local ok = result ~= false and result ~= nil
     cb({ ok = ok, data = result, error = not ok and (err or 'internal_error') or nil })
     if name == 'locker:open' and not ok then Notice(err) end
+end)
+RegisterNUICallback('labLeave', function(_, cb)
+    cb({ ok = true })
+    Labs.leave()
+end)
+RegisterNUICallback('labBusy', function(data, cb)
+    cb({ ok = true })
+    Labs.busy(data.on == true)
 end)
 RegisterNUICallback('route', function(data, cb)
     cb({ ok = true })
@@ -102,6 +117,7 @@ RegisterNetEvent('rp_core:client:characterUnloaded', function()
     playing = false
     HideWindow()
     Fight.clear()
+    Labs.clear()
     State = { lockers = {} }
     Places.changed()
     PhoneApp.changed()
@@ -123,6 +139,7 @@ AddEventHandler('onResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end
     HideWindow()
     Fight.clear()
+    Labs.clear()
     State = { lockers = {} }
     Places.changed()
 end)

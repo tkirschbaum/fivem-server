@@ -2,6 +2,7 @@ CreateThread(function()
     DB.start()
     while not Factions.load() do Wait(5000) end
     while not Areas.load() do Wait(5000) end
+    while not Labs.load() do Wait(5000) end
     while not War.load() do Wait(5000) end
     DB.ready = true
     print('^5[rp_gangs]^7 ^2Bereit.^7')

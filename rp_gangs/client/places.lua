@@ -50,6 +50,8 @@ local function nearest(own)
         local distance = #(own - vector3(place.x, place.y, place.z))
         if distance < gap then best, gap = { pos = vector3(place.x, place.y, place.z), text = label, run = run, member = kind }, distance end
     end
+    Labs.targets(try)
+    if Labs.inside() then return best, gap end
     local faction = State.faction
     for _, place in ipairs(Config.Places) do
         local pos = faction and faction.places[place.kind]
@@ -91,4 +93,4 @@ RegisterCommand('fraktionsort', function()
     running = false
     if not ok then print('^1[rp_gangs] ' .. tostring(err) .. '^7') end
 end, false)
-RegisterKeyMapping('fraktionsort', 'Fraktion: Lager, Cheftisch, Spinde, Kontrollzentrum', 'keyboard', 'E')
+RegisterKeyMapping('fraktionsort', 'Fraktion: Lager, Cheftisch, Spinde, Labore, Händler', 'keyboard', 'E')

@@ -65,6 +65,7 @@ function Areas.setOwner(area, owner, protected)
     if not DB.run('update', 'UPDATE faction_areas SET owner_id = NULLIF(?, 0), protected_until = ?, active_at = ?, paid_on = ? WHERE id = ?', { owner and owner.id or 0, protected or 0, now, today, area.id }) then return false end
     area.owner, area.protected, area.active, area.paid = owner and owner.id, protected or 0, now, today -- Geld gibt es ab morgen
     presence[area.id] = nil
+    Labs.ownerChanged(area)
     return true
 end
 
@@ -202,6 +203,7 @@ Do.change('admin', 'admin:area:delete', function(src, _, id)
     local area = Areas.list[math.tointeger(tonumber(id))]
     if not area then return false, 'area_gone' end
     War.cancel(function(attack) return attack.area == area.id end)
+    if not Labs.remove(area.id) then return false, 'database_error' end
     if not DB.run('update', 'UPDATE faction_areas SET deleted_at = NOW(), owner_id = NULL WHERE id = ?', { area.id }) then return false, 'database_error' end
     Areas.list[area.id] = nil
     local _, admin = CharacterId(src)

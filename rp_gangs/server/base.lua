@@ -92,6 +92,38 @@ function DB.start()
             CONSTRAINT fk_faction_attacks_attacker FOREIGN KEY (attacker_id) REFERENCES factions (id),
             CONSTRAINT fk_faction_attacks_defender FOREIGN KEY (defender_id) REFERENCES factions (id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- Labore: eines je Gebiet. Der Besitzer ist der des Gebiets.
+        [[CREATE TABLE IF NOT EXISTS faction_labs (
+            area_id INT UNSIGNED NOT NULL PRIMARY KEY,
+            kind VARCHAR(12) NOT NULL,
+            code CHAR(4) NOT NULL,
+            locked TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            guarded_until INT UNSIGNED NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_faction_labs_area FOREIGN KEY (area_id) REFERENCES faction_areas (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        [[CREATE TABLE IF NOT EXISTS faction_batches (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            area_id INT UNSIGNED NOT NULL,
+            slot TINYINT UNSIGNED NOT NULL,
+            ready_at INT UNSIGNED NOT NULL,
+            amount SMALLINT UNSIGNED NOT NULL,
+            UNIQUE KEY ux_faction_batches_slot (area_id, slot),
+            CONSTRAINT fk_faction_batches_area FOREIGN KEY (area_id) REFERENCES faction_areas (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- Von Admins versetzte Orte: Eingänge, Stellen in den Laboren, Händler
+        [[CREATE TABLE IF NOT EXISTS faction_spots (
+            id VARCHAR(24) NOT NULL PRIMARY KEY,
+            x DOUBLE NOT NULL, y DOUBLE NOT NULL, z DOUBLE NOT NULL, h DOUBLE NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
+        -- Gewaschenes Geld je Person und Tag
+        [[CREATE TABLE IF NOT EXISTS faction_wash (
+            character_id INT UNSIGNED NOT NULL,
+            day VARCHAR(10) NOT NULL,
+            amount INT UNSIGNED NOT NULL,
+            PRIMARY KEY (character_id, day),
+            CONSTRAINT fk_faction_wash_character FOREIGN KEY (character_id) REFERENCES characters (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]],
         -- Deckname im Gruppenchat
         [[CREATE TABLE IF NOT EXISTS faction_aliases (
             character_id INT UNSIGNED NOT NULL PRIMARY KEY,

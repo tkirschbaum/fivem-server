@@ -55,12 +55,12 @@ Do.read('member', 'desk', function(src, id, faction)
     }
 end)
 
-Do.read('member', 'control', function(src, id, faction)
+Do.read('member', 'control', function(src, id, faction, member)
     local ok, err = Factions.at(src, faction, 'control')
     if not ok then return false, err end
     return {
         me = own(faction, id), faction = { id = faction.id, name = faction.name, color = faction.color, places = faction.places },
-        areas = Areas.view(), attacks = War.lines(faction), times = War.times(),
+        areas = Areas.view(), attacks = War.lines(faction), times = War.times(), labs = Labs.view(faction, member),
     }
 end)
 

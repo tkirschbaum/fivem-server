@@ -74,3 +74,19 @@
 .fight__top { display: flex; justify-content: space-between; gap: 1rem; }
 .fight__bar { height: .5rem; border-radius: 1rem; background: var(--ui-red); overflow: hidden; }
 .fight__bar i { display: block; height: 100%; background: var(--ui-green); transition: width .5s; }
+
+.keypad { display: grid; gap: 1rem; justify-items: center; }
+.keypad__code { display: flex; gap: .75rem; }
+.keypad__code i { width: 1rem; height: 1rem; border: 2px solid var(--ui-line); border-radius: 50%; }
+.keypad__code .set { background: var(--ui-blue); border-color: var(--ui-blue); }
+.keypad__keys { display: grid; grid-template-columns: repeat(3, 5rem); gap: .5rem; }
+.count { width: 3.5rem; flex: none; text-align: center; }
+.row .ui-item__text { flex: 1; min-width: 0; }
+
+.hack { text-align: center; }
+.hack__target { font-size: 2rem; letter-spacing: .125rem; font-variant-numeric: tabular-nums; }
+.hack__time { height: .375rem; background: var(--ui-line); border-radius: 1rem; overflow: hidden; }
+.hack__time i { display: block; height: 100%; background: var(--ui-blue); animation: hack-time linear forwards; transform-origin: left; }
+@keyframes hack-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.hack__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.hack__grid .ui-btn { padding: 0; font-variant-numeric: tabular-nums; }

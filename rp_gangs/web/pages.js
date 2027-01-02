@@ -5,7 +5,7 @@ const Panel = (() => {
     const PAGES = {
         desk: [['dashboard', 'Überblick', 'keypad'], ['members', 'Mitglieder', 'contacts'], ['money', 'Finanzen', 'cash'], ['settings', 'Einstellungen', 'settings']],
         control: [['territories', 'Territorien', 'pin'], ['labs', 'Labore', 'drop']],
-        admin: [['admin', 'Fraktionen', 'shield'], ['areas', 'Gebiete', 'pin']],
+        admin: [['admin', 'Fraktionen', 'shield'], ['areas', 'Gebiete', 'pin'], ['spots', 'Labore und Händler', 'drop']],
     };
     const can = (right) => state.view.me.rights[right] === true;
     const field = (label, control, hint) => el('label', { class: 'ui-field' }, el('span', { class: 'ui-label' }, label), control, hint && el('span', { class: 'ui-hint' }, hint));
@@ -167,7 +167,39 @@ const Panel = (() => {
         ];
     }
 
-    const labs = () => [el('p', { class: 'ui-muted' }, 'Ein Labor bekommt ihr mit einem Gebiet. Noch habt ihr keins.')];
+    function labs() {
+        const own = list(state.view.labs), boss = state.view.me.boss, chosen = own.find((entry) => entry.area === state.selected) || own[0];
+        if (!chosen) return [el('p', { class: 'ui-muted' }, 'Labore richtet ihr in euren Gebieten ein. Noch habt ihr keins.')];
+        const kinds = config.kinds || {}, label = (id) => config.labs.find((lab) => lab.id === id)?.label || id;
+        const status = (slot) => (slot.free ? 'Frei' : slot.left > 0 ? `${slot.amount} Stück, noch ${Math.ceil(slot.left / 60)} min` : `${slot.amount} Stück fertig`);
+        const route = chosen.door && button('Eingang auf der Karte zeigen', () => UI.post('route', chosen.door), '', { 'data-id': 'route' });
+        const empty = () => [section('Labor einrichten', rows(list(chosen.allowed).map((kind) => row(label(kind), UI.money(kinds[kind]?.price || 0), boss && button(state.sure === `buy-${kind}` ? 'Sicher?' : 'Einrichten', () => {
+            if (state.sure !== `buy-${kind}`) { state.sure = `buy-${kind}`; return draw(); }
+            act('lab:buy', chosen.area, kind, 'Das Labor steht. Der Code ist hier zu sehen.');
+        }, state.sure === `buy-${kind}` ? 'ui-btn--confirm' : '', { 'data-id': `buy-${kind}` }))), 'Hier ist kein Labor erlaubt.')), el('p', { class: 'ui-muted' }, boss ? 'Bezahlt wird mit dem, was du bei dir hast: zuerst Schwarzgeld, dann Bargeld.' : 'Einrichten kann es nur der Chef.'), route];
+        const full = () => [
+            section(label(chosen.kind), el('dl', { class: 'ui-facts' }, [['Tür', chosen.locked ? 'Abgesperrt' : 'Offen'], chosen.code && ['Code', chosen.code]].filter(Boolean).map(([key, value]) => el('div', {}, el('dt', {}, key), el('dd', {}, value)))), route),
+            section('Plätze', rows(list(chosen.slots).map((slot) => row(`Platz ${slot.slot}`, status(slot))))),
+            section('Im Laborlager', rows(list(chosen.stock).map((entry) => row(entry.label, null, el('span', { class: 'amount' }, `${entry.count}x`))), 'Leer.')),
+            boss && section('Neuer Code', el('div', { class: 'search' }, el('input', { class: 'ui-input', 'data-id': 'code', inputmode: 'numeric', maxlength: 4, 'aria-label': 'Neuer Code', value: state.code || '', oninput: (event) => { event.target.value = event.target.value.replace(/\D/g, ''); state.code = event.target.value; } }),
+                button('Code ändern', async () => { const code = state.code || ''; state.code = ''; await act('lab:code', chosen.area, code, 'Der neue Code gilt.'); }, 'ui-btn--confirm', { 'data-id': 'save-code' }))),
+            boss && danger('drop-lab', 'Labor abreißen', 'Wirklich abreißen? Das Geld ist weg', () => act('lab:drop', chosen.area, null, 'Abgerissen.')),
+        ];
+        return [el('div', { class: 'split list-side' },
+            section('Eure Gebiete', el('div', { class: 'ui-list' }, own.map((entry) => item(`l-${entry.area}`, entry === chosen, () => { state.code = ''; choose(entry.area); }, text(entry.name, entry.kind ? label(entry.kind) : 'Kein Labor'))))),
+            el('div', { class: 'stack' }, [...notices(state), ...(chosen.kind ? full() : empty())].filter(Boolean)))];
+    }
+
+    // Orte für Admins: dorthin stellen, dann hier klicken
+    function spots() {
+        const all = list(state.view.spots), here = state.view.lab, names = { exit: 'Ausgang', start: 'Ansetzen', take: 'Abholen', stash: 'Laborlager' };
+        const place = (id) => button('Hierher', () => act('admin:spot', id, null, 'Der Ort ist gesetzt.'), '', { 'data-id': `spot-${id}` });
+        const group = (id) => rows(all.filter((spot) => spot.group === id).map((spot) => row(spot.label, spot.x == null ? 'Noch nicht festgelegt' : null, spot.x != null && button('Route', () => UI.post('route', { x: spot.x, y: spot.y }), '', { 'data-id': `route-${spot.id}` }), place(spot.id))), 'Keine.');
+        return [...notices(state), el('p', { class: 'ui-muted' }, 'Stell dich an die richtige Stelle, schau in die gewünschte Richtung und klick auf „Hierher“.'),
+            el('div', { class: 'split' }, section('Eingänge der Labore', group('doors')), el('div', { class: 'stack' }, section('Händler', group('traders')),
+                here ? section(`In diesem Labor: ${config.labs.find((lab) => lab.id === here)?.label}`, rows(Object.entries(names).map(([name, label]) => row(label, null, place(`${here}:${name}`)))))
+                    : section('Labor ansehen', rows(config.labs.map((lab) => row(lab.label, null, button('Hinein', async () => { const result = await ask('admin:lab', lab.id); if (!result.ok && state) { state.error = result.error; draw(); } }, '', { 'data-id': `visit-${lab.id}` })))))))];
+    }
 
     function rankForm() {
         const { form } = state, rank = list(state.view.ranks).find((entry) => entry.id === form.id);
@@ -239,7 +271,7 @@ const Panel = (() => {
 
     // Fenster ------------------------------------------------------------------------------------------------
 
-    const CONTENT = { dashboard, members, territories, money, labs, settings, admin, areas };
+    const CONTENT = { dashboard, members, territories, money, labs, settings, admin, areas, spots };
     function draw() {
         if (!state) return;
         const { view, page } = state, { faction } = view;

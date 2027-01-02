@@ -157,6 +157,7 @@ local function sendState(src, characterId)
         local member = faction.members[characterId]
         state.faction = { id = faction.id, name = faction.name, color = faction.color, places = faction.places, invite = Factions.has(faction, member, 'invite'), war = Factions.has(faction, member, 'war'), stash = Factions.has(faction, member, 'stash') }
     end
+    state.labs, state.traders = Labs.places(faction)
     TriggerClientEvent('rp_gangs:client:state', src, state)
 end
 
@@ -170,6 +171,14 @@ function Factions.sync(characterId)
 end
 
 function Factions.syncAll() for _, src in ipairs(Core.GetActiveSources()) do Factions.sync(CharacterId(src)) end end
+
+-- Nur neue Orte, ohne offene Lager zu schließen
+function Factions.refreshAll()
+    for _, src in ipairs(Core.GetActiveSources()) do
+        local id = CharacterId(src)
+        if id then sendState(src, id) end
+    end
+end
 
 function Factions.hello(src)
     local id, name = CharacterId(src)
