@@ -225,6 +225,7 @@ function facts(item, def) {
     if (def.stack > 1 && item.name !== 'cash') list.push(['Stapelbar', `bis ${def.stack}`]);
     if (def.clip) list.push(['Magazin', `${meta.ammo || 0} / ${def.clip}`]);
     if (def.ammo) list.push(['Munition', defOf(def.ammo).label]);
+    if (meta.evidence) list.push(['Beweisnummer', meta.evidence]);
     if (meta.serial) list.push(['Seriennummer', meta.serial]);
     if (meta.armour != null) list.push(['Schutz', `${meta.armour} %`]);
     if (def.use && def.use.uses) list.push(['Übrig', `${meta.left || def.use.uses} / ${def.use.uses}`]);

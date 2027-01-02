@@ -3,7 +3,7 @@
 Hanf anbauen, ohne Fraktion und ohne Labor. Entscheidungen von Tobias, 02.01.2027: überall pflanzen, keine Grenze je Person, Gangs brauchen dieselben Zutaten.
 
 ## Einrichten
-`ensure rp_weed` nach `rp_inventory`, am besten nach `rp_gangs`. Braucht `rp_inventory` ab 1.21.0 und `rp_minigames`. Die Tabelle `weed_pots` legt das Skript selbst an. Zeiten und Mengen: `shared/config.lua`. Tasten (änderbar): `E` Handgriff, `X` abbrechen.
+`ensure rp_weed` nach `rp_inventory`, am besten nach `rp_gangs`. Braucht `rp_inventory` ab 1.22.0 und `rp_minigames`. Die Tabelle `weed_pots` legt das Skript selbst an. Zeiten und Mengen: `shared/config.lua`. Tasten (änderbar): `E` Handgriff, `X` abbrechen.
 
 ## Ablauf
 1. **Einkaufen:** Blumentopf, Erde, Schere, Gießkanne und Tütchen im Baumarkt, Hanfsamen beim Schwarzhändler (`rp_gangs`).

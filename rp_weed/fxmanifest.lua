@@ -12,7 +12,7 @@ dependencies {
     'rp_core',
     'rp_ui',
     'rp_characters',
-    'rp_inventory', -- ab 1.21.0
+    'rp_inventory', -- ab 1.22.0
     'rp_minigames',
 }
 
