@@ -39,6 +39,19 @@ local FIXED = {
 -- Zu sehen, solange etwas läuft oder fertig ist
 local ACTIVE = { meth = { 'meth_lab_production' }, coke = { 'coke_cut_04', 'coke_cut_05' }, money = { 'counterfeit_upgrade_equip' }, papers = { 'production' } }
 local IDLE = { money = { 'counterfeit_upgrade_equip_no_prod' } }
+-- Das blendet GTA von sich aus ein oder es passt nicht zu unserer Einrichtung: beim Betreten erst alles aus
+local CLEAR = {
+    weed = { 'weed_standard_equip', 'weed_low_security' },
+    meth = { 'meth_lab_basic', 'meth_lab_empty', 'meth_lab_production' },
+    coke = { 'security_low', 'equipment_basic', 'production_basic', 'table_equipment', 'coke_press_basic', 'coke_cut_01', 'coke_cut_02', 'coke_cut_03', 'coke_cut_04', 'coke_cut_05' },
+    money = { 'counterfeit_low_security', 'counterfeit_standard_equip', 'counterfeit_standard_equip_no_prod', 'counterfeit_upgrade_equip', 'counterfeit_upgrade_equip_no_prod' },
+    papers = { 'interior_basic', 'equipment_basic', 'security_low', 'production' },
+}
+for bed = 1, 9 do
+    local letter = string.char(96 + bed)
+    for stage = 1, 3 do CLEAR.weed[#CLEAR.weed + 1] = ('weed_growth%s_stage%d'):format(letter, stage) end
+    for _, name in ipairs({ 'weed_hose%s', 'light_growth%s_stage23_standard', 'light_growth%s_stage23_upgrade' }) do CLEAR.weed[#CLEAR.weed + 1] = name:format(letter) end
+end
 local shown = {}
 
 local function wanted()
@@ -54,6 +67,7 @@ local function wanted()
                 for _, bed in ipairs({ slot.slot, slot.slot + Config.Lab.slots }) do
                     local letter = string.char(96 + bed)
                     sets[('weed_growth%s_stage%d'):format(letter, stage)] = true
+                    sets[('weed_hose%s'):format(letter)] = true
                     sets[('light_growth%s_stage23_upgrade'):format(letter)] = true
                 end
             end
@@ -92,6 +106,7 @@ local function arrive(data)
         PinInteriorInMemory(interior)
         current = data
         current.interior, current.at = interior, GetGameTimer()
+        for _, name in ipairs(CLEAR[data.kind]) do DeactivateInteriorEntitySet(interior, name) end
         dress()
         move(exit)
         Wait(700)
