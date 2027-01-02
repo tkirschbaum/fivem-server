@@ -169,7 +169,7 @@ end)
 Do.on('duty', 'mdt:units', function(src, _, job)
     local units = {}
     for _, other in ipairs(exports.rp_jobs:GetOnDuty(job.name)) do
-        local character, coords = Core.GetCharacter(other), Position(other)
+        local character, coords = Core.GetCharacter(other), Core.GetPlace(other)
         if character and coords then
             local entity = VehicleOf(other)
             local vehicle = entity ~= 0 and exports.rp_vehicles:GetVehicleByEntity(entity)

@@ -76,7 +76,7 @@ Sessions.on('send', 'unlocked', function(src, data, phone)
 
     local coords, text
     if data.location then
-        local position = GetEntityCoords(GetPlayerPed(src))
+        local position = Core.GetPlace(src) or GetEntityCoords(GetPlayerPed(src))
         coords, text = { x = position.x, y = position.y }, 'Standort'
     else
         text = Messages.clean(data.text, Config.MessageLength)
@@ -93,7 +93,7 @@ Sessions.on('send', 'unlocked', function(src, data, phone)
     local message, err = save(phone.number, to, text, coords)
     if not message then return false, err end
     if service then
-        local position = GetEntityCoords(GetPlayerPed(src))
+        local position = Core.GetPlace(src) or GetEntityCoords(GetPlayerPed(src))
         TriggerEvent('rp_phone:server:serviceMessage', to, {
             src = src, from = phone.number, text = text, isLocation = coords ~= nil, coords = { x = position.x, y = position.y, z = position.z },
         })

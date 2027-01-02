@@ -53,6 +53,27 @@ exports('SetSpawned', function(src, spawned)
     return true
 end)
 
+-- Innenräume, die es mehrfach gibt (Wohnungen): place = Ort davor { x, y, z, heading }, nil beendet es.
+-- Dieser Ort wird gespeichert, dort steht man nach dem nächsten Einloggen.
+exports('SetPlace', function(src, place)
+    local character = Characters.getLoaded(src)
+    if not character then return false, 'no_character' end
+    if place ~= nil and not (type(place) == 'table' and tonumber(place.x) and tonumber(place.y) and tonumber(place.z)) then return false, 'invalid_data' end
+    character.place = place and { x = place.x + 0.0, y = place.y + 0.0, z = place.z + 0.0, heading = (tonumber(place.heading) or 0) + 0.0 } or nil
+    return true
+end)
+
+-- Wo jemand auf der Karte ist. In einem Innenraum mit SetPlace der Ort davor.
+exports('GetPlace', function(src)
+    local character = Characters.getLoaded(src)
+    if not character then return false, 'no_character' end
+    if character.place then return { x = character.place.x, y = character.place.y, z = character.place.z } end
+    local ped = GetPlayerPed(character.source)
+    if not ped or ped == 0 then return false, 'no_character' end
+    local coords = GetEntityCoords(ped)
+    return { x = coords.x, y = coords.y, z = coords.z }
+end)
+
 exports('GetMoney', function(src, account, walletOnly) return Money.get(src, account, walletOnly) end)
 exports('AddMoney', function(src, account, amount, reason)
     return Money.add(src, account, amount, reason, caller())

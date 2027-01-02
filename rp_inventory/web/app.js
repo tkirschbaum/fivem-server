@@ -229,6 +229,7 @@ function facts(item, def) {
     if (def.use && def.use.uses) list.push(['Übrig', `${meta.left || def.use.uses} / ${def.use.uses}`]);
     if (item.filled != null && item.name !== 'wallet') list.push(['Inhalt', `${item.filled} / ${def.slots} Plätze`]);
     if (meta.model) list.push(['Fahrzeug', meta.model]);
+    if (meta.home) list.push(['Passt zu', meta.label]);
     if (meta.plate) list.push(['Kennzeichen', meta.plate]);
     if (item.name === 'phone' && meta.number) list.push(['Nummer', String(meta.number).replace(/(\d{3})(\d{3})/, '$1 $2')]);
     if (meta.name) list.push(['Name', meta.name]);
