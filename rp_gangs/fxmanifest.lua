@@ -3,28 +3,25 @@ game 'gta5'
 lua54 'yes'
 
 name 'rp_gangs'
-description 'Persistente Fraktionen und Gang-Tablet'
-version '0.1.0'
+description 'Fraktionen mit Mitgliedern, Rängen, Lager, Spinden und Tablet'
+version '1.0.0'
 
-dependencies { '/onesync', 'oxmysql', 'rp_core', 'rp_ui', 'rp_characters', 'rp_inventory', 'rp_vehicles' }
+dependencies { '/onesync', 'oxmysql', 'rp_core', 'rp_ui', 'rp_characters', 'rp_inventory', 'rp_wheel' }
 
-shared_scripts { '@rp_core/import.lua', 'config/general.lua' }
-client_scripts { 'bridge/client.lua', 'client/main.lua' }
+shared_scripts { '@rp_core/import.lua', 'shared/config.lua' }
+
 server_scripts {
-    '@oxmysql/lib/MySQL.lua',
-    'config/rules.lua',
-    'bridge/server.lua',
-    'server/database.lua',
-    'server/security.lua',
+    'server/base.lua',
+    'server/factions.lua',
+    'server/places.lua',
+    'server/lockers.lua',
+    'server/tablet.lua',
     'server/members.lua',
-    'server/progression.lua',
-    'server/economy.lua',
-    'server/garage.lua',
-    'server/diplomacy.lua',
-    'server/missions.lua',
-    'server/territories.lua',
+    'server/admin.lua',
     'server/main.lua',
 }
 
+client_scripts { 'client/main.lua', 'client/tablet.lua', 'client/places.lua', 'client/wheel.lua' }
+
 ui_page 'web/index.html'
-files { 'web/index.html', 'web/style.css', 'web/locales.js', 'web/app.js' }
+files { 'web/index.html', 'web/style.css', 'web/app.js', 'web/map.js', 'web/pages.js', 'web/lock.js' }

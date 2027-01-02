@@ -36,6 +36,7 @@ Config.Types = {
             { name = 'pickaxe', price = 120 },
             { name = 'bucket', price = 25 },
             { name = 'ducttape', price = 8 },
+            { name = 'lockpick', price = 75 },
             { name = 'weapon_flashlight', price = 40 },
             { name = 'lighter', price = 3 },
             { name = 'backpack', price = 150 },
